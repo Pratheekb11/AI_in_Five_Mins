@@ -363,3 +363,22 @@ its own final-position logits against the same model run through
 `@huggingface/transformers`. It refuses to write anything if any logit differs
 by more than 0.02; the last run agreed to about 6e-5. Model card and licence:
 https://huggingface.co/distilbert/distilgpt2 (Apache 2.0).
+
+## write.json (AI engineer, chapter 1: Watch a model learn to write)
+
+- Script: `data/scripts/build-write.mjs`, about ten minutes, seeded (20260802),
+  byte-identical on rerun.
+- Input: `data/raw/alice.txt`, Project Gutenberg ebook 11, public domain.
+  Lower-cased, reduced to a 36-character alphabet. First 90% practice text,
+  last 10% held out and never trained on.
+- Model: character-level MLP (Bengio et al. 2003; makemore Part 2 shape).
+  Context 5, embedding 10, hidden 128 tanh, 11,532 parameters. Plain SGD,
+  batch 32, 4,000 steps, one fixed learning rate per run. Loss measured on
+  2,000 fixed positions every 100 steps.
+- Twelve runs in four kinds (too small, healthy, too big, memorising). Each
+  broken run shares a seed with a healthy run and differs in exactly one
+  setting; `fixTheRun.test.ts` fails if that stops being true. A run whose
+  curve does not show its kind is dropped by the script.
+- `public/code/learn-to-write.py` is the same model in NumPy for readers. Its
+  numbers differ slightly (different random dice); it was run to the same
+  shape (1.96 on new text after 4,000 steps) before shipping.

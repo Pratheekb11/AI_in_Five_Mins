@@ -285,6 +285,18 @@ const SEO: Record<string, LessonSeo> = {
       "AI explained for beginners",
     ],
   },
+  "learn-to-write": {
+    title: "Loss, learning rate and overfitting, by hand",
+    description:
+      "Train a real neural network from scratch on Alice in Wonderland, then fix broken training runs yourself. Loss, learning rate and overfitting, with code to run.",
+    keywords: [
+      "learning rate explained",
+      "what is loss in machine learning",
+      "how to read a loss curve",
+      "overfitting validation loss",
+      "train a neural network from scratch",
+    ],
+  },
   "how-models-learn": {
     title: "How do AI models learn?",
     description:

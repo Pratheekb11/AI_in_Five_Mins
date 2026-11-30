@@ -13,7 +13,9 @@ export function HabitCard({ habit }: { habit: Habit }) {
       aria-label="Next time you use an AI assistant"
       className="plate mx-auto mb-6 max-w-xl p-4 text-left sm:p-5"
     >
-      <p className="label text-ink-faint">Next time you use ChatGPT</p>
+      <p className="label text-ink-faint">
+        {habit.kicker ?? "Next time you use ChatGPT"}
+      </p>
       <p className="font-display mt-1 text-lg leading-snug font-bold sm:text-xl">
         {habit.line}
       </p>

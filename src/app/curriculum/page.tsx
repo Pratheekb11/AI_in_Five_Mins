@@ -77,7 +77,9 @@ function TrackSection({ track, lessons }: { track: Track; lessons: Lesson[] }) {
           ? "Start here, in order"
           : track === "close"
             ? "Then take it to work"
-            : track === "ml"
+            : track === "engineer"
+              ? "New, released one chapter at a time"
+              : track === "ml"
               ? "Ten modules, one dataset"
               : "Optional depth, reachable from inside a chapter"}
       </p>

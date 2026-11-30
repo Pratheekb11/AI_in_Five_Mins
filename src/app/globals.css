@@ -553,6 +553,18 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
+/* A measured line drawing itself left to right, as a training run would
+   have written it. Needs `pathLength="1"` on the path. */
+@keyframes draw-line {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+.draw-line {
+  stroke-dasharray: 1;
+  animation: draw-line 1.8s cubic-bezier(0.33, 0, 0.2, 1) both;
+}
+
 /* The blank waiting to be filled in: a game's unanswered slot, a figure's
    undrawn token. It is an invitation, so it has to keep moving. */
 .ink-pulse {

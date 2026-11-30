@@ -10,7 +10,7 @@ export type LessonStatus = "ready" | "building";
   Nothing is "building" right now, and while that stays true there is no
   `lessons/[slug]` route.
 */
-export type Track = "chapter" | "close" | "how" | "ml";
+export type Track = "chapter" | "close" | "engineer" | "how" | "ml";
 
 export type Lesson = {
   slug: string;
@@ -41,6 +41,8 @@ export type Lesson = {
 };
 
 export type Habit = {
+  /** The heading above the habit. Defaults to the assistant-user one. */
+  kicker?: string;
   /** The habit, as an instruction. */
   line: string;
   /** A prompt somebody would actually type before this chapter. */
@@ -59,6 +61,11 @@ export const TRACKS: Record<Track, { title: string; blurb: string }> = {
     title: "Before you go",
     blurb:
       "The part you take to work. A puzzle that changes every day, your own week sorted into what you would hand over, and a hard look at what you are willing to paste in.",
+  },
+  engineer: {
+    title: "Become an AI engineer",
+    blurb:
+      "From a model's very first lesson to shipping an agent you have actually tested. Real training runs, the real theory, and code you can run yourself, released one chapter at a time. Each chapter leaves you one thing you can use at work the next day.",
   },
   ml: {
     title: "Machine learning from scratch",
@@ -386,6 +393,28 @@ export const LESSONS: Lesson[] = [
     feynman: "How much data do I have, and what is the next one worth?",
   },
 
+  // ------------------------------------------------------- the AI engineer --
+  {
+    slug: "learn-to-write",
+    track: "engineer",
+    number: 1,
+    title: "Watch a model learn to write",
+    standfirst:
+      "A real neural network, trained from scratch on Alice in Wonderland. Loss, learning rate and memorising, read straight off the curve every training dashboard shows you.",
+    nugget: "Watch the new-text line, not the practice one.",
+    machine: "Fix the Run",
+    minutes: 6,
+    ink: "blue",
+    status: "ready",
+    feynman: "What is a loss number, and what does the learning rate change?",
+    habit: {
+      kicker: "Next time you train or fine-tune a model",
+      line: "Judge it by the held-out loss, not the training loss.",
+      instead: "Training loss keeps going down, so it is working.",
+      try: "Training and held-out loss are both going down, together. Stop where held-out loss stops falling.",
+    },
+  },
+
   // --------------------------------------------------------- down the rabbit hole --
   {
     slug: "what-is-ai",
@@ -463,6 +492,25 @@ export const LESSONS: Lesson[] = [
   },
 ];
 
+/**
+ * A track released one chapter at a time names the chapter being built, so
+ * its last built chapter can point there instead of falling through into the
+ * next track of the reading order.
+ */
+export type ComingNext = { number: number; title: string };
+
+const COMING_NEXT: Partial<Record<Track, ComingNext>> = {
+  engineer: { number: 2, title: "Backpropagation: who gets the blame" },
+};
+
+export function comingNext(slug: string): ComingNext | undefined {
+  const lesson = getLesson(slug);
+  if (!lesson) return undefined;
+  const soon = COMING_NEXT[lesson.track];
+  const built = lessonsIn(lesson.track).filter((l) => l.status === "ready");
+  return soon && built.at(-1)?.slug === slug ? soon : undefined;
+}
+
 export function getLesson(slug: string): Lesson | undefined {
   return LESSONS.find((l) => l.slug === slug);
 }
@@ -478,9 +526,9 @@ export function lessonsIn(track: Track): Lesson[] {
  * rabbit hole explains the machine you have been using all afternoon; this is
  * a different and longer undertaking, and nobody arrives at it by accident.
  */
-export const TRACK_ORDER: Track[] = ["chapter", "close", "how", "ml"];
+export const TRACK_ORDER: Track[] = ["chapter", "close", "engineer", "how", "ml"];
 
-/** Every lesson, end to end, across the four tracks. */
+/** Every lesson, end to end, across every track. */
 export const READING_ORDER: Lesson[] = TRACK_ORDER.flatMap(lessonsIn);
 
 /**

@@ -50,6 +50,13 @@ export const VIDEOS: Record<string, Video> = {
     channel: "3Blue1Brown",
     why: "Watch what a network learning from examples actually looks like inside.",
   },
+  // ---------------------------------------------------------- AI engineer --
+  "learn-to-write": {
+    youtubeId: "TCH_1BHY58I",
+    title: "Building makemore Part 2: MLP",
+    channel: "Andrej Karpathy",
+    why: "The same kind of model as this chapter's, a character-level network, built line by line in Python.",
+  },
   "how-models-learn": {
     youtubeId: "IHZwWFHWa-w",
     title: "Gradient descent, how neural networks learn",

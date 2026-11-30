@@ -11,7 +11,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { TodaysPuzzleCard } from "@/components/TodaysPuzzleCard";
 import type { HuntData } from "@/lib/game/hunt";
-import { getLesson, lessonsIn } from "@/lib/lessons";
+import { getLesson, LESSONS, lessonsIn, TRACK_ORDER } from "@/lib/lessons";
 import {
   start as dealPredictor,
   type PredictorData,
@@ -175,7 +175,8 @@ export default function Home() {
               href="/curriculum"
               className="label underline underline-offset-2"
             >
-              See everything: all four tracks, 25 modules
+              See everything: all {TRACK_ORDER.length} tracks, {LESSONS.length}{" "}
+              modules
             </Link>
           </div>
         </section>

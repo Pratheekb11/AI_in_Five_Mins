@@ -39,6 +39,43 @@ cannot name one, it is not ready to be built.
 
 ---
 
+## What went wrong last time, and the tests every chapter must now pass
+
+Feedback on the first track, from people who then never came back:
+*"the game did not teach me anything back"*, *"the game seemed irrelevant to
+the topic"*, *"I lost interest midway"*, *"I did not like the content"*. The
+kind words that came with it were people being polite. **The only honest
+signal is behaviour: they did not return.**
+
+So no chapter ships until it passes all five:
+
+1. **The game's action is the skill.** What you tap is what an engineer
+   actually does at work (diagnose a run, pick a fix, choose what goes in the
+   context). Never a quiz wearing a game costume.
+2. **Every round teaches back.** After you choose, you see the consequence of
+   your choice in real data (the fixed run drawing over the broken one), plus
+   the one-line rule. You leave a round knowing something you did not before.
+3. **Five minutes, then a natural stop.** Reel about 60 seconds, four rounds of
+   about 20 seconds, a closer. Depth lives in folds, never on the spine.
+4. **Something worth coming back for.** Each chapter leaves a reference you
+   will want again: a cheat sheet, runnable code, a decision chart. A reason to
+   return is designed in, not hoped for.
+5. **Judged by behaviour, never by compliments.** Per chapter, from PostHog:
+   share of arrivals who finish the game, `beat_view` drop-off by screen, check
+   answered right, and return visits within 14 days. A chapter that loses most
+   people on one screen gets that screen fixed before the next chapter starts.
+
+### Retention, designed in
+
+- The track is a **series**, released on a schedule, so there is always a
+  next chapter worth coming back for. The posting cadence below is part of the
+  product, not marketing.
+- The audience has an **ongoing** need (their job), unlike the first track,
+  which answered a one-time curiosity.
+- Open question for the owner: an optional "tell me when the next chapter is
+  out" (email or RSS). It breaks nothing, needs no account, and is the only
+  lever that reaches somebody after they close the tab.
+
 ## House rules that carry over (non-negotiable)
 
 - **No invented numbers.** Every number on a page comes from a computation in
@@ -100,10 +137,11 @@ Everything later in the track is this loop with one part changed.
   - Idea: a model is a function with knobs. Loss is how surprised it is by the
     real next letter. Training is nudging every knob to be less surprised.
     The learning rate is how big each nudge is.
-  - Game: *Read the curve.* Real training runs of a small character model on
-    Alice in Wonderland. You see a loss curve draw itself and diagnose it:
-    steps too big, steps too small, learning well, or memorising. Then the
-    model's own writing at the end of that run settles it.
+  - Game: *Fix the Run.* Real training runs of a small character model on
+    Alice in Wonderland. A loss curve draws itself; you choose what to change:
+    smaller steps, bigger steps, more text, or leave it alone. Then the real
+    run with exactly that change (same seed, same starting knobs) draws over
+    it, and the model's writing goes from "tnilt tnilt" to nearly English.
   - Monday takeaway: read any loss curve in five seconds (the curve every
     fine-tuning dashboard shows you).
   - Builds on: `how-models-learn` (one dial). This is thousands of dials.

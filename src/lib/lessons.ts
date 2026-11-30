@@ -408,10 +408,10 @@ export const LESSONS: Lesson[] = [
     status: "ready",
     feynman: "What is a loss number, and what does the learning rate change?",
     habit: {
-      kicker: "Next time you train or fine-tune a model",
-      line: "Judge it by the held-out loss, not the training loss.",
+      kicker: "Next time you see a training chart",
+      line: "Judge it by the new-text line (validation loss), not the practice one.",
       instead: "Training loss keeps going down, so it is working.",
-      try: "Training and held-out loss are both going down, together. Stop where held-out loss stops falling.",
+      try: "Validation loss is still falling alongside training loss. If it turns up, stop at its lowest point.",
     },
   },
 

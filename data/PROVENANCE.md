@@ -366,8 +366,8 @@ https://huggingface.co/distilbert/distilgpt2 (Apache 2.0).
 
 ## write.json (AI engineer, chapter 1: Watch a model learn to write)
 
-- Script: `data/scripts/build-write.mjs`, about ten minutes, seeded (20260802),
-  byte-identical on rerun.
+- Script: `data/scripts/build-write.mjs`, about seven minutes, seeded
+  (20260802), byte-identical on rerun.
 - Input: `data/raw/alice.txt`, Project Gutenberg ebook 11, public domain.
   Lower-cased, reduced to a 36-character alphabet. First 90% practice text,
   last 10% held out and never trained on.
@@ -375,10 +375,19 @@ https://huggingface.co/distilbert/distilgpt2 (Apache 2.0).
   Context 5, embedding 10, hidden 128 tanh, 11,532 parameters. Plain SGD,
   batch 32, 4,000 steps, one fixed learning rate per run. Loss measured on
   2,000 fixed positions every 100 steps.
-- Twelve runs in four kinds (too small, healthy, too big, memorising). Each
-  broken run shares a seed with a healthy run and differs in exactly one
-  setting; `fixTheRun.test.ts` fails if that stops being true. A run whose
-  curve does not show its kind is dropped by the script.
+- Twenty-four runs: for each of three seeds, a ladder of five learning rates
+  on the whole book, plus rungs 1 to 3 on a 2,000 / 3,000 / 2,500 character
+  slice. Four kinds are dealt (too small, healthy, too big, memorising); the
+  rest exist so that every choice in the game shows its real consequence.
+  Neighbouring rungs differ in exactly one setting; `fixTheRun.test.ts`
+  fails if that stops being true, and fails if `signature()` (the cheat
+  sheet's rules) misreads any dealt run. A run whose curve does not show its
+  kind is not dealt.
+- `words`: words of 3+ letters in each sample that occur in the book.
+  `copied`: spans of 15+ characters found word for word in that run's own
+  practice text.
+- The reel is a separate run: seed 1, learning rate 0.1, 20,000 steps, the
+  rate cut to a tenth after step 15,000. 12 of its 23 words are real at the end.
 - `public/code/learn-to-write.py` is the same model in NumPy for readers. Its
   numbers differ slightly (different random dice); it was run to the same
   shape (1.96 on new text after 4,000 steps) before shipping.

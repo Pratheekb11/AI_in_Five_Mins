@@ -1,16 +1,21 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+  amongText,
+  CHEAT_SHEET,
+  consequence,
   current,
+  dealt,
   finalOf,
   FIX_ORDER,
-  fixedRunFor,
   next,
   peakOf,
   pick,
   RIGHT_FIX,
   type RunKind,
+  signature,
   start,
+  stopStep,
   type WriteData,
 } from "./fixTheRun";
 
@@ -18,39 +23,103 @@ const data: WriteData = JSON.parse(
   readFileSync("public/data/write.json", "utf8"),
 );
 
-const rollsFor = (seed: number) =>
-  Array.from({ length: 12 }, (_, i) => ((seed * 37 + i * 19) % 100) / 100);
+/* mulberry32: a real spread of rolls, the way Math.random would give them. */
+const rollsFor = (seed: number) => {
+  let a = seed + 1;
+  return Array.from({ length: 24 }, () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  });
+};
 
 const KINDS: RunKind[] = ["big", "small", "memorise", "healthy"];
 
 describe("fix the run: the deal", () => {
-  it("deals four runs, one of each kind, whatever the rolls", () => {
-    for (let seed = 0; seed < 60; seed++) {
-      const kinds = start(data, rollsFor(seed)).rounds.map((r) => r.kind);
-      expect(kinds).toHaveLength(4);
-      expect([...kinds].sort()).toEqual([...KINDS].sort());
+  it("deals four different runs, all of a dealt kind", () => {
+    for (let seed = 0; seed < 80; seed++) {
+      const rounds = start(data, rollsFor(seed)).rounds;
+      expect(rounds).toHaveLength(4);
+      expect(new Set(rounds.map((r) => r.id)).size).toBe(4);
+      for (const r of rounds) expect(KINDS).toContain(r.kind);
     }
   });
 
-  it("varies the order and the runs between games", () => {
-    const deals = new Set(
-      Array.from({ length: 60 }, (_, seed) =>
-        start(data, rollsFor(seed))
-          .rounds.map((r) => r.id)
-          .join(","),
-      ),
-    );
-    expect(deals.size).toBeGreaterThan(10);
+  it("can repeat a kind, so the last round is never free by elimination", () => {
+    const repeats = Array.from({ length: 80 }, (_, seed) => {
+      const kinds = start(data, rollsFor(seed)).rounds.map((r) => r.kind);
+      return new Set(kinds).size < 4;
+    });
+    expect(repeats.some(Boolean)).toBe(true);
   });
 
-  it("gives every dealt run a fixed twin that started from the same knobs", () => {
-    for (let seed = 0; seed < 60; seed++) {
-      for (const run of start(data, rollsFor(seed)).rounds) {
-        const fixed = fixedRunFor(data, run);
-        expect(fixed, run.id).toBeDefined();
-        expect(fixed!.kind).toBe("healthy");
-        expect(fixed!.seed).toBe(run.seed);
+  it("never deals one kind more than twice", () => {
+    for (let seed = 0; seed < 200; seed++) {
+      const kinds = start(data, rollsFor(seed)).rounds.map((r) => r.kind);
+      for (const k of KINDS) expect(kinds.filter((x) => x === k).length).toBeLessThanOrEqual(2);
+    }
+  });
+
+  it("varies between games", () => {
+    const deals = new Set(
+      Array.from({ length: 80 }, (_, seed) =>
+        start(data, rollsFor(seed)).rounds.map((r) => r.id).join(),
+      ),
+    );
+    expect(deals.size).toBeGreaterThan(30);
+  });
+});
+
+describe("fix the run: every choice has a real consequence", () => {
+  it("lands the right fix on the healthy run with the same seed", () => {
+    for (const run of dealt(data)) {
+      const after = consequence(data, run, RIGHT_FIX[run.kind!]).run!;
+      expect(after, run.id).toBeDefined();
+      expect(after.kind).toBe("healthy");
+      expect(after.seed).toBe(run.seed);
+    }
+  });
+
+  it("changes exactly one setting between a run and each consequence", () => {
+    for (const run of dealt(data)) {
+      for (const fix of FIX_ORDER) {
+        const after = consequence(data, run, fix).run;
+        if (!after || after.id === run.id) continue;
+        expect(after.seed).toBe(run.seed);
+        if (fix === "more") {
+          expect(after.learningRate).toBe(run.learningRate);
+          expect(after.trainChars).toBeGreaterThan(run.trainChars);
+        } else {
+          expect(after.data).toBe(run.data);
+          expect(after.trainChars).toBe(run.trainChars);
+          if (fix === "smaller") expect(after.learningRate).toBeLessThan(run.learningRate);
+          if (fix === "bigger") expect(after.learningRate).toBeGreaterThan(run.learningRate);
+        }
       }
+    }
+  });
+
+  it("has a run, or an honest reason, for every choice on every dealt run", () => {
+    for (const run of dealt(data)) {
+      for (const fix of FIX_ORDER) {
+        const c = consequence(data, run, fix);
+        expect(c.run !== null || c.note.length > 0, `${run.id} ${fix}`).toBe(true);
+      }
+    }
+  });
+
+  it("keeps the run as it is when nothing is changed", () => {
+    for (const run of dealt(data)) {
+      expect(consequence(data, run, "nothing").run).toBe(run);
+    }
+  });
+});
+
+describe("the cheat sheet, as rules", () => {
+  it("sorts every dealt run into the kind it really is", () => {
+    for (const run of dealt(data)) {
+      expect(signature(run, data.blind), run.id).toBe(run.kind);
     }
   });
 });
@@ -58,14 +127,12 @@ describe("fix the run: the deal", () => {
 describe("fix the run: the rules", () => {
   const scene = start(data, rollsFor(3));
   const run = current(scene)!;
-  const right = RIGHT_FIX[run.kind];
+  const right = RIGHT_FIX[run.kind!];
   const wrong = FIX_ORDER.find((f) => f !== right)!;
 
   it("pays for the right fix and nothing for a wrong one", () => {
     expect(pick(scene, right).score).toBe(100);
-    expect(pick(scene, right).right).toBe(1);
     expect(pick(scene, wrong).score).toBe(0);
-    expect(pick(scene, wrong).streak).toBe(0);
   });
 
   it("takes only one pick per run", () => {
@@ -77,29 +144,26 @@ describe("fix the run: the rules", () => {
     expect(next(scene)).toBe(scene);
     let s = scene;
     for (let i = 0; i < s.rounds.length; i++) {
-      s = next(pick(s, RIGHT_FIX[current(s)!.kind]));
+      s = next(pick(s, RIGHT_FIX[current(s)!.kind!]));
     }
     expect(s.done).toBe(true);
     expect(s.score).toBe(400);
-    expect(s.bestStreak).toBe(4);
   });
+});
 
-  it("maps each kind of run to the change that fixes it", () => {
-    expect(RIGHT_FIX).toEqual({
-      big: "smaller",
-      small: "bigger",
-      memorise: "more",
-      healthy: "nothing",
-    });
+describe("where a memorising run should have stopped", () => {
+  it("is the step where new-text loss was lowest", () => {
+    for (const run of dealt(data).filter((r) => r.kind === "memorise")) {
+      const step = stopStep(run);
+      const lowest = Math.min(...run.curve.map(([, , h]) => h));
+      expect(run.curve.find(([s]) => s === step)![2]).toBe(lowest);
+      expect(step).toBeLessThan(finalOf(run)[0]);
+    }
   });
 });
 
 /* The shipped data has to show what the game says it shows. */
 describe("write.json is honest", () => {
-  const healthyEnd = Math.max(
-    ...data.runs.filter((r) => r.kind === "healthy").map((r) => finalOf(r)[2]),
-  );
-
   it("puts guessing blind at ln(alphabet size)", () => {
     expect(data.blind).toBeCloseTo(Math.log(data.corpus.alphabet.length), 3);
   });
@@ -113,49 +177,47 @@ describe("write.json is honest", () => {
     }
   });
 
-  it("has steps-too-big runs that end worse than guessing blind", () => {
-    for (const run of data.runs.filter((r) => r.kind === "big")) {
-      expect(finalOf(run)[2], run.id).toBeGreaterThan(data.blind);
+  it("has every dealt kind, at least twice", () => {
+    for (const kind of KINDS) {
+      expect(dealt(data).filter((r) => r.kind === kind).length, kind).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it("has big runs that go worse than guessing blind", () => {
+    for (const run of dealt(data).filter((r) => r.kind === "big")) {
       expect(peakOf(run)).toBeGreaterThan(data.blind);
     }
   });
 
-  it("has steps-too-small runs still falling, well short of healthy", () => {
-    for (const run of data.runs.filter((r) => r.kind === "small")) {
-      const end = finalOf(run)[2];
-      const threeQuarters = run.curve[Math.floor((run.curve.length - 1) * 0.75)][2];
-      expect(end, run.id).toBeGreaterThan(healthyEnd + 0.4);
-      expect(end, run.id).toBeLessThan(threeQuarters);
-    }
-  });
-
-  it("has memorising runs where practice falls and new text turns back up", () => {
-    for (const run of data.runs.filter((r) => r.kind === "memorise")) {
-      const [, train, heldOut] = finalOf(run);
-      const lowest = Math.min(...run.curve.map(([, , h]) => h));
-      expect(train, run.id).toBeLessThan(heldOut - 1);
-      expect(heldOut, run.id).toBeGreaterThan(lowest + 0.3);
-    }
-  });
-
-  it("has healthy runs where practice and new text agree", () => {
-    for (const run of data.runs.filter((r) => r.kind === "healthy")) {
-      const [, train, heldOut] = finalOf(run);
-      expect(Math.abs(train - heldOut), run.id).toBeLessThan(0.15);
-      expect(heldOut, run.id).toBeLessThan(data.blind - 1.3);
-    }
-  });
-
-  it("changes exactly one setting between a broken run and its fix", () => {
-    for (const run of data.runs.filter((r) => r.kind !== "healthy")) {
-      const fixed = fixedRunFor(data, run)!;
-      if (run.kind === "memorise") {
-        expect(run.learningRate).toBe(fixed.learningRate);
-        expect(run.trainChars).toBeLessThan(fixed.trainChars);
-      } else {
-        expect(run.trainChars).toBe(fixed.trainChars);
-        expect(run.learningRate).not.toBe(fixed.learningRate);
+  it("counts only words that are really in the book", () => {
+    for (const c of data.reel.checkpoints) {
+      for (const [a, b] of c.words.spans) {
+        expect(b - a).toBeGreaterThanOrEqual(3);
+        expect(c.text.slice(a, b)).toMatch(/^[a-z]+$/);
       }
+      expect(c.words.real).toBe(c.words.spans.length);
     }
+    const first = data.reel.checkpoints[0].words.real;
+    const lastReal = data.reel.checkpoints.at(-1)!.words.real;
+    expect(lastReal).toBeGreaterThan(first);
+  });
+});
+
+describe("the cheat sheet, as words", () => {
+  it("has one line per kind", () => {
+    expect(CHEAT_SHEET.map((c) => c.kind).sort()).toEqual([...KINDS].sort());
+  });
+});
+
+describe("amongText", () => {
+  it("counts characters while the model beats guessing blind", () => {
+    expect(amongText(data.blind, data.blind)).toBe("picking 1 of 36");
+    expect(amongText(Math.log(7), data.blind)).toBe("picking 1 of 7");
+  });
+  it("keeps a decimal near certainty, so 1.4 never reads as 1", () => {
+    expect(amongText(Math.log(1.4), data.blind)).toBe("picking 1 of 1.4");
+  });
+  it("says so plainly once it is worse than guessing blind", () => {
+    expect(amongText(33.9, data.blind)).toBe("worse than guessing blind");
   });
 });

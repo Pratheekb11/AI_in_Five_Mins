@@ -6,7 +6,13 @@ import { Fold, LessonStageShell, type Beat } from "@/components/lesson/stage";
 import { Check } from "@/components/lesson/checks/Check";
 import { WriteReel } from "@/components/machines/WriteReel";
 import type { CheckBeat } from "@/lib/check";
-import { finalOf, peakOf, start as dealRuns, type WriteData } from "@/lib/game/fixTheRun";
+import {
+  CHEAT_SHEET,
+  dealt,
+  finalOf,
+  stopStep,
+  type WriteData,
+} from "@/lib/game/fixTheRun";
 import { getLesson } from "@/lib/lessons";
 import { lessonMetadata } from "@/lib/metadata";
 import { readGameData } from "@/lib/server/gameData";
@@ -19,31 +25,39 @@ const video = videoFor("learn-to-write")!;
 export const metadata = lessonMetadata(lesson);
 
 const data = readGameData<WriteData>("write.json");
-const initialScene = dealRuns(
-  data,
-  Array.from({ length: 12 }, () => Math.random()),
-);
 const code = readFileSync(
   path.join(process.cwd(), "public", "code", "learn-to-write.py"),
   "utf8",
 );
 
 /* Every number the copy quotes, read off the shipped runs. */
-const run = (id: string) => data.runs.find((r) => r.id === id)!;
-const healthy = run(data.reel.run);
+const runs = dealt(data);
+const healthy = runs.find((r) => r.kind === "healthy" && r.seed === data.reel.seed)!;
 const [, healthyTrain, healthyNew] = finalOf(healthy);
 const blind = data.blind.toFixed(2);
 const alphabet = data.corpus.alphabet.length;
-const biggest = data.runs
+const biggest = runs
   .filter((r) => r.kind === "big")
-  .reduce((a, b) => (peakOf(a) > peakOf(b) ? a : b));
-const memo = data.runs.find((r) => r.kind === "memorise" && r.seed === healthy.seed)!;
+  .reduce((a, b) => (a.learningRate > b.learningRate ? a : b));
+/* The big runs climb early, then sit on a plateau instead of going on up. */
+const EARLY = 300;
+const earlyPeak = Math.max(
+  ...biggest.curve.filter(([s]) => s > 0 && s <= EARLY).map(([, , h]) => h),
+);
+const biggestEnd = finalOf(biggest)[2];
+const memo = runs.find((r) => r.kind === "memorise" && r.seed === healthy.seed)!;
 const [, memoTrain, memoNew] = finalOf(memo);
-const crawl = data.runs.find((r) => r.kind === "small" && r.seed === healthy.seed)!;
+const memoStop = stopStep(memo);
+const memoBest = memo.curve.find(([s]) => s === memoStop)![2];
+const crawl = runs.find((r) => r.kind === "small" && r.seed === healthy.seed)!;
 const crawlEnd = finalOf(crawl)[2];
 /* The first recorded step where the healthy run was already lower than the
    crawling run ever got. */
 const passedAt = healthy.curve.find(([, , h]) => h <= crawlEnd)![0];
+/* Characters seen in training, over characters available: passes, or epochs. */
+const seen = data.model.batch * data.model.steps;
+const epochs = (r: { trainChars: number }) => seen / r.trainChars;
+const bits = (nats: number) => nats / Math.LN2;
 const fmt = (n: number) => n.toLocaleString("en-GB");
 const m = data.model;
 
@@ -67,37 +81,45 @@ const SOURCES: Source[] = [
     url: "https://github.com/karpathy/makemore",
     used: "The initialisation used here (a nearly silent output layer, so training starts at guessing blind) and the teaching order.",
   },
+  {
+    title: "Trainer: TrainingArguments",
+    publisher: "Hugging Face Transformers documentation",
+    url: "https://huggingface.co/docs/transformers/main_classes/trainer",
+    used: "The real-world defaults quoted in the maths: learning rate 5e-5, the AdamW optimiser, a linear learning-rate schedule.",
+  },
 ];
 
 const CHECK: CheckBeat[] = [
   {
     kind: "sort",
-    prompt: "Five training dashboards. What would you do about each one?",
+    prompt: "Six training charts, described. What would you do about each one?",
     buckets: [
-      { id: "lower", label: "Lower the learning rate", hint: "steps too big" },
+      { id: "lower", label: "Smaller nudges", hint: "lower the learning rate" },
+      { id: "raise", label: "Bigger nudges", hint: "raise the learning rate" },
       { id: "more", label: "More data, or stop earlier", hint: "memorising" },
-      { id: "leave", label: "Leave it running", hint: "healthy" },
+      { id: "keep", label: "Keep it", hint: "healthy" },
     ],
     items: [
-      { id: "jump", text: "Loss jumps above where it started within 200 steps", bucket: "lower" },
-      { id: "swing", text: "Loss swings up and down wildly and never settles", bucket: "lower" },
-      { id: "rising", text: "Training loss still falling, validation rising since step 300", bucket: "more" },
-      { id: "gap", text: "Training loss far below validation, and the gap keeps growing", bucket: "more" },
-      { id: "together", text: "Both losses falling steadily, close together", bucket: "leave" },
+      { id: "jump", text: "Loss jumps above where it started within the first 200 steps", bucket: "lower" },
+      { id: "flat", text: "Still high at the end, and the curve has barely bent", bucket: "raise" },
+      { id: "rising", text: "Practice loss still falling, new-text loss rising since step 300", bucket: "more" },
+      { id: "gap", text: "Practice loss far below new-text loss, and the gap keeps growing", bucket: "more" },
+      { id: "knee", text: "Sharp early drop, then a gentle slope, both lines together", bucket: "keep" },
+      { id: "jagged", text: "Loss for each batch is jagged, but its average falls steadily", bucket: "keep" },
     ],
     because:
-      "Overshooting shows up as loss going the wrong way or thrashing, and smaller steps fix it. A widening gap between practice and new text is memorising, and only more data or an earlier stop fixes that. Two lines falling together is the shape you want.",
+      "Overshooting sends loss above where it started, early: smaller nudges. A curve that has barely bent was given nudges too small to get anywhere. A new-text line that turns up while practice keeps falling is memorising: more data, an earlier stop, or anything that makes memorising harder, like weight decay, dropout or a smaller model. Jagged batch-by-batch loss is noise from sampling 32 places at a time; it only matters if the average climbs.",
   },
   {
     kind: "choice",
-    prompt: `A character model with a ${alphabet}-character alphabet reports a loss of ${blind}. What does that tell you?`,
+    prompt: `After 1,000 steps, a character model with a ${alphabet}-character alphabet reports a loss of ${blind} on new text. What does that tell you?`,
     options: [
-      "Guessing blind, an even bet on each",
-      `It is right ${blind}% of the time`,
-      "It has learned about half of English",
+      "No better than guessing blind yet",
+      `Doing well, since ${blind} is a low loss`,
+      "Memorising, since a good loss is near 0",
     ],
     answer: 0,
-    because: `The loss of an even bet over ${alphabet} characters is ln ${alphabet} = ${blind}. Every run on this page starts exactly there, and a run that ends above it has learned less than nothing.`,
+    because: `An even bet over ${alphabet} characters scores ln ${alphabet} = ${blind} on average. Every run on this page starts exactly there. Still being there after 1,000 steps means nothing has been learned: check the learning rate first.`,
   },
 ];
 
@@ -114,7 +136,9 @@ export default function LearnToWriteLesson() {
           </h1>
           <p className="text-ink-soft text-[0.9375rem] leading-snug">
             Trained from nothing on <em>Alice in Wonderland</em>. Its only
-            goal: be less surprised by the next letter.
+            goal: be less surprised by the next letter. That surprise is the{" "}
+            <strong>loss</strong>, and the line measures it on text the model
+            never trains on.
           </p>
           <WriteReel data={data} />
         </div>
@@ -123,12 +147,45 @@ export default function LearnToWriteLesson() {
     {
       id: "game",
       cta: "What you learned",
-      node: <FixTheRun initialData={data} initialScene={initialScene} />,
+      node: <FixTheRun initialData={data} />,
     },
   ];
 
   const tail = (
     <>
+      <section
+        aria-labelledby="cheat-sheet"
+        className="plate prose-measure mb-4 space-y-3 p-4 sm:p-5"
+      >
+        <h2 id="cheat-sheet" className="display-md">
+          Your cheat sheet
+        </h2>
+        <p className="text-ink-soft text-[0.9375rem] leading-snug">
+          Read any loss chart in this order: where it starts, the first few
+          hundred steps, then whether the two lines part.
+        </p>
+        <ul className="space-y-2 text-[0.9375rem] leading-snug">
+          {CHEAT_SHEET.map((c) => (
+            <li key={c.kind}>
+              <strong>{c.shape}.</strong> {c.fix}
+            </li>
+          ))}
+        </ul>
+        <p className="label text-ink-faint pt-1">The same words a dashboard uses</p>
+        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[0.875rem] leading-snug">
+          <dt className="font-semibold">practice text</dt>
+          <dd>training set; its line is the training loss</dd>
+          <dt className="font-semibold">new text</dt>
+          <dd>validation (or held-out) set; its line is the validation loss</dd>
+          <dt className="font-semibold">nudge size</dt>
+          <dd>learning rate</dd>
+          <dt className="font-semibold">one step</dt>
+          <dd>one nudge of every knob (every <em>parameter</em>), from one batch of examples</dd>
+          <dt className="font-semibold">one pass</dt>
+          <dd>an <em>epoch</em>: the model has seen its whole training set once</dd>
+        </dl>
+      </section>
+
       <div data-section="deeper" className="space-y-4">
         <Fold
           title="The maths, step by step"
@@ -145,7 +202,10 @@ export default function LearnToWriteLesson() {
               <span className="font-data">
                 {alphabet}×{m.embed} + {m.context * m.embed}×{m.hidden} + {m.hidden} + {m.hidden}×{alphabet} + {alphabet} = {fmt(m.params)}
               </span>{" "}
-              knobs. A large language model is the same idea with billions.
+              knobs. Engineers call them <em>parameters</em>. A large language
+              model is the same idea with billions of them, plus{" "}
+              <em>attention</em>, which lets it look back over thousands of
+              tokens instead of {m.context} characters.
             </p>
             <p>
               <strong>2. Scores become probabilities.</strong> The{" "}
@@ -159,8 +219,13 @@ export default function LearnToWriteLesson() {
               <span className="font-data">−ln p(the character that actually came)</span>.
               Put 100% on it and the loss is 0. Put a tiny chance on it and the
               loss is large. Training reports the average over many characters.
-              This is called <em>cross-entropy</em>, and it is the loss behind
-              every language model you have used.
+              This is called <em>cross-entropy</em>, and it is the loss every
+              language model is first trained on. Why this one: minimising it
+              is the same as making the real text as likely as possible under
+              the model (<em>maximum likelihood</em>), and it is lowest only
+              when the model&rsquo;s chances are honest. Overconfidence is
+              punished hard: a character it gave 1% costs 4.6, one it gave
+              0.01% costs 9.2.
             </p>
             <p>
               <strong>4. Guessing blind has a number.</strong> An even bet puts{" "}
@@ -174,7 +239,12 @@ export default function LearnToWriteLesson() {
               <span className="font-data">e^{healthyNew.toFixed(2)} ≈ {Math.round(Math.exp(healthyNew))}</span>,
               as unsure as picking between {Math.round(Math.exp(healthyNew))}{" "}
               characters instead of {alphabet}. Engineers call that number{" "}
-              <em>perplexity</em>.
+              <em>perplexity</em>. Two cautions. This uses the natural log, so
+              the unit is <em>nats</em>; divide by ln 2 for bits, and{" "}
+              {healthyNew.toFixed(2)} nats is {bits(healthyNew).toFixed(2)} bits
+              per character. And perplexity only compares models that predict
+              the same pieces: a model reading whole word-pieces (tokens) has a
+              different, larger number for the same text.
             </p>
             <p>
               <strong>5. The gradient says which way is downhill.</strong> For
@@ -192,54 +262,103 @@ export default function LearnToWriteLesson() {
               its gradient:{" "}
               <span className="font-data">w ← w − η × ∂loss/∂w</span>. The
               Greek η (eta) is the <em>learning rate</em>. Here the gradient is
-              averaged over {m.batch} random places in the book at a time,
-              which is why it is called <em>stochastic</em> gradient descent:
-              a noisy but cheap estimate of downhill.
+              averaged over {m.batch} random places in the book at a time (a{" "}
+              <em>batch</em>), which is why it is called <em>stochastic</em>{" "}
+              gradient descent: a noisy but cheap estimate of downhill. The
+              charts here are smooth because every point is measured on the
+              same {fmt(m.evalPositions)} positions. A real dashboard plots each
+              batch&rsquo;s own loss, which is jagged. Jagged with a falling
+              average is noise. A climb that keeps going is a problem.
             </p>
             <p>
-              <strong>7. Why big steps blow up.</strong> Picture the simplest
-              valley, <span className="font-data">loss = a·w²/2</span>. One
-              nudge gives <span className="font-data">w ← (1 − η·a)·w</span>.
+              <strong>7. Why big nudges go wrong.</strong> Picture the simplest
+              valley, <span className="font-data">loss = a·w²/2</span>, where{" "}
+              <span className="font-data">a</span> is how sharply it curves.
+              One nudge gives <span className="font-data">w ← (1 − η·a)·w</span>.
               If <span className="font-data">η·a</span> is more than 2, the
-              bracket is below −1: every step lands farther from the bottom
-              than the last, on the other side. That is the steps-too-big
-              curve, and why the worst run here reached{" "}
-              {Math.round(peakOf(biggest))} at a learning rate of{" "}
-              {biggest.learningRate}.
+              bracket is below −1 and every step lands farther from the bottom
+              than the last. In a network, <span className="font-data">a</span>{" "}
+              is the sharpest curve in any direction (the largest eigenvalue of
+              the Hessian, <span className="font-data">λ_max</span>), so the
+              limit is <span className="font-data">η &lt; 2/λ_max</span>.
             </p>
             <p>
-              <strong>8. Why small steps crawl.</strong> The step is
+              That explains the trigger, not the whole chart. At a learning
+              rate of {biggest.learningRate}, new-text loss shot from {blind} to{" "}
+              {earlyPeak.toFixed(1)} within {EARLY} steps, then did not run off
+              to infinity: it ended at {biggestEnd.toFixed(1)}. The overshoot
+              pushed the neurons to the ends of their range, where{" "}
+              <span className="font-data">tanh</span> is flat and passes back
+              almost no gradient (chapter 2 shows why), and the output locked
+              onto a few characters with total confidence. The run is stuck,
+              repeating itself, not exploding. Either way, the fix is the same.
+            </p>
+            <p>
+              <strong>8. Why small nudges crawl.</strong> The step is
               proportional to η, so a learning rate a hundred times smaller
               moves every knob a hundredth as far. After {fmt(m.steps)} steps
               at {crawl.learningRate}, the crawling run had reached{" "}
               {crawlEnd.toFixed(2)} on new text, a level the run at{" "}
-              {healthy.learningRate} had already passed by step {passedAt}.
+              {healthy.learningRate} had already passed by step {passedAt}. A
+              curve that flattens high even with sensible nudges can mean
+              something else: the model is too small for the job. Then the
+              lever is a bigger model, not a bigger learning rate.
             </p>
             <p>
-              <strong>9. Why memorising happens.</strong> The memorising runs
-              practise on as little as {fmt(memo.trainChars)} characters with{" "}
-              {fmt(m.params)} knobs: more knobs than characters, so it can
-              store the text instead of learning English. Its practice loss
-              reached {memoTrain.toFixed(2)} while new text rose to{" "}
+              <strong>9. Why memorising happens.</strong> Every run sees{" "}
+              {m.batch} × {fmt(m.steps)} = {fmt(seen)} characters in training.
+              The healthy run has {fmt(healthy.trainChars)} to practise on, so
+              that is about {epochs(healthy).toFixed(1)} pass (<em>epoch</em>)
+              over its text. The memorising run has {fmt(memo.trainChars)}, so
+              it goes over the same text about {Math.round(epochs(memo))}{" "}
+              times, with {fmt(m.params)} knobs to store it in. Its practice
+              loss reached {memoTrain.toFixed(2)} while new text rose to{" "}
               {memoNew.toFixed(2)}
-              {memoNew > data.blind ? ", worse than guessing blind" : ""}. The fixes are
-              more data, or stopping at the step where new-text loss was lowest
-              (<em>early stopping</em>). Only a held-out set can tell you which
-              step that was.
+              {memoNew > data.blind ? ", worse than guessing blind" : ""}. Its
+              best new-text loss was {memoBest.toFixed(2)}, at step{" "}
+              {fmt(memoStop)}: stopping there is <em>early stopping</em>. Other
+              fixes make memorising harder: more data, <em>weight decay</em>{" "}
+              (pull every knob gently toward zero), <em>dropout</em> (switch off
+              random neurons during training), or a smaller model.
+            </p>
+            <p>
+              <strong>10. Validation is not the last word.</strong> The
+              new-text line plays the part of a <em>validation set</em>: you
+              look at it to make decisions, like when to stop. Every decision
+              made by watching it leaks a little of it into your choices, so
+              serious work keeps a third slice, the <em>test set</em>, and looks
+              at it once, at the end.
+            </p>
+            <p>
+              <strong>11. What changes at work.</strong> This page uses the
+              plainest method, one fixed learning rate for the whole run, so the
+              curves are easy to read. Real training uses <em>AdamW</em>, which
+              sizes each knob&rsquo;s nudge by its own recent history, and a{" "}
+              <em>schedule</em> that changes the learning rate during the run
+              (the reel cut it to a tenth for its last quarter). So the numbers
+              here do not transfer: Hugging Face&rsquo;s Trainer defaults to a
+              learning rate of 5e-5 with AdamW and a linear schedule, thousands
+              of times smaller than this page&rsquo;s healthy{" "}
+              {healthy.learningRate}. The shapes do transfer. Too big still
+              jumps, too small still crawls, memorising still parts the lines.
             </p>
           </div>
         </Fold>
 
         <Fold
           title="Run it yourself"
-          note="The same model in about 60 lines of NumPy. No deep learning library, so every step is visible."
+          note="The same model in about 80 lines of NumPy. No deep learning library, so every step is visible."
         >
           <div className="space-y-3">
             <p className="text-ink-soft text-[0.9375rem]">
               Run it, then change one thing at a time: the learning rate to
-              0.001, then to 5, then train on{" "}
-              <span className="font-data">text[:2000]</span>. You will have
-              made all four curves from the game yourself.{" "}
+              0.001, then to 5. To make it memorise, train on only the first
+              2,000 characters by changing the training line to{" "}
+              <span className="font-data">pos = rng.integers(C, C + 2000, B)</span>.
+              You will have made all four curves from the game yourself. The
+              page&rsquo;s own numbers come from a JavaScript copy of this model
+              in the site&rsquo;s build, with a different random number
+              generator, so yours will be close but not identical.{" "}
               <a
                 href="/code/learn-to-write.py"
                 download
@@ -270,9 +389,9 @@ export default function LearnToWriteLesson() {
               GPT-2 start at?
               <details className="text-ink-soft mt-1">
                 <summary className="cursor-pointer underline underline-offset-2">Answer</summary>
-                ln 50,257 ≈ 10.8. If a GPT-2-sized run starts much higher than
-                that, the initialisation is wrong. Karpathy&rsquo;s makemore
-                Part 3 opens with exactly this check.
+                ln 50,257 ≈ 10.8. If a run starts much higher than that, the
+                initialisation is wrong. Karpathy&rsquo;s makemore Part 3 opens
+                with the same check for 27 characters: ln 27 ≈ 3.30.
               </details>
             </li>
             <li>
@@ -281,7 +400,9 @@ export default function LearnToWriteLesson() {
               <details className="text-ink-soft mt-1">
                 <summary className="cursor-pointer underline underline-offset-2">Answer</summary>
                 Here a = 3, and it diverges when η·a &gt; 2, so η must stay
-                below 2/3. Steeper valleys need smaller steps.
+                below 2/3. At exactly 2/3 it bounces between w and −w for ever.
+                The fastest is η = 1/3: η·a = 1, and one step lands on the
+                bottom. Steeper valleys need smaller nudges.
               </details>
             </li>
             <li>
@@ -289,10 +410,10 @@ export default function LearnToWriteLesson() {
               {healthyNew.toFixed(2)}. Healthy or memorising?
               <details className="text-ink-soft mt-1">
                 <summary className="cursor-pointer underline underline-offset-2">Answer</summary>
-                Healthy: those are the reel&rsquo;s own final numbers. A gap
-                of a tenth is normal. Memorising looks like a gap of a whole
-                unit or more, and a new-text line that is rising, not just
-                higher.
+                Healthy: those are a healthy run&rsquo;s own final numbers. A
+                small gap is normal, since practice text is the text it learned
+                from. What marks memorising is not the size of the gap but its
+                direction: a new-text line that has turned and is rising.
               </details>
             </li>
             <li>
@@ -364,7 +485,7 @@ export default function LearnToWriteLesson() {
         </Fold>
       </div>
 
-      <Fold title="Check yourself" note="Two questions. It marks itself, and nothing is sent anywhere.">
+      <Fold title="Check yourself" note="Two questions. It marks itself.">
         <Check slug={lesson.slug} beats={CHECK} />
       </Fold>
     </>

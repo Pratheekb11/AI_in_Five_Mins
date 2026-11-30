@@ -10,23 +10,22 @@
  * chapter's page is one of these runs: the loss curves, the learning rates,
  * the text each model wrote.
  *
- * Twelve runs, in four kinds, each checked before it is kept:
+ * Twenty-four runs: for each of three seeds, a ladder of five learning rates
+ * on the whole book, plus three of them on a small slice. Four kinds are
+ * dealt in the game, each checked before it is:
  *   small     learning rate far too low: still crawling when the budget ends
  *   healthy   a sensible learning rate: falls fast, practice and unseen agree
  *   big       learning rate far too high: overshoots past guessing blind
  *   memorise  sensible rate, tiny slice of the book: practice falls, unseen rises
- *
- * A broken run and its fix share a seed, so they start from the same knobs,
- * and differ in exactly one setting: the learning rate, or for a memorising
- * run the amount of text. That is why each memorising run borrows the learning
- * rate of the healthy run with its seed.
+ * The rest are shown only as the real consequence of a player's choice.
+ * Plus one long run for the reel: the healthy model, five times longer.
  *
  * Seeded throughout, so a rerun writes this file byte for byte.
  *
  * Input: data/raw/alice.txt (Project Gutenberg ebook 11, public domain).
  *   curl -Lo data/raw/alice.txt https://www.gutenberg.org/files/11/11-0.txt
  *
- * Run: node data/scripts/build-write.mjs   (about ten minutes)
+ * Run: node data/scripts/build-write.mjs   (about fifteen minutes)
  */
 
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -86,7 +85,14 @@ function rng(seed) {
 
 const round4 = (x) => Math.round(x * 10000) / 10000;
 
-function train({ learningRate, seed, trainChars = null, checkpoints = [] }) {
+function train({
+  learningRate,
+  seed,
+  trainChars = null,
+  checkpoints = [],
+  steps = STEPS,
+  decayAt = null,
+}) {
   const r = rng(SEED + seed);
   const gauss = () => {
     let u = 0;
@@ -182,14 +188,18 @@ function train({ learningRate, seed, trainChars = null, checkpoints = [] }) {
   const record = (step) => {
     const tr = loss(0, trainEnd, SEED + 1);
     const ho = loss(SPLIT, DATA.length, SEED + 2);
+    /* A run that has gone to infinity stops being recorded: JSON has no
+       Infinity, and the chart already says where it left. */
+    if (!Number.isFinite(tr) || !Number.isFinite(ho)) return false;
     curve.push([step, round4(tr), round4(ho)]);
     if (checkpoints.includes(step))
       samples.push({ step, train: round4(tr), heldOut: round4(ho), text: write(SAMPLE_CHARS) });
-    return Number.isFinite(tr) && Number.isFinite(ho);
+    return true;
   };
 
   record(0);
-  for (let step = 1; step <= STEPS; step++) {
+  for (let step = 1; step <= steps; step++) {
+    const rate = decayAt !== null && step > decayAt ? learningRate / 10 : learningRate;
     gEmb.fill(0);
     gW1.fill(0);
     gb1.fill(0);
@@ -230,7 +240,7 @@ function train({ learningRate, seed, trainChars = null, checkpoints = [] }) {
       [W2, gW2],
       [b2, gb2],
     ])
-      for (let i = 0; i < w.length; i++) w[i] -= learningRate * g[i];
+      for (let i = 0; i < w.length; i++) w[i] -= rate * g[i];
 
     if (step % EVERY === 0 && !record(step)) break;
   }
@@ -242,31 +252,54 @@ const SAMPLE_CHARS = 140;
 
 /* ------------------------------------------------------------- the runs -- */
 
-const PLAN = [
-  { id: "small-a", kind: "small", learningRate: 0.001, seed: 1 },
-  { id: "small-b", kind: "small", learningRate: 0.002, seed: 2 },
-  { id: "small-c", kind: "small", learningRate: 0.005, seed: 3 },
-  { id: "healthy-a", kind: "healthy", learningRate: 0.1, seed: 1 },
-  { id: "healthy-b", kind: "healthy", learningRate: 0.2, seed: 2 },
-  { id: "healthy-c", kind: "healthy", learningRate: 0.3, seed: 3 },
-  { id: "big-a", kind: "big", learningRate: 5, seed: 1 },
-  { id: "big-b", kind: "big", learningRate: 10, seed: 2 },
-  { id: "big-c", kind: "big", learningRate: 30, seed: 3 },
-  { id: "memorise-a", kind: "memorise", learningRate: 0.1, seed: 1, trainChars: 2000 },
-  { id: "memorise-b", kind: "memorise", learningRate: 0.2, seed: 2, trainChars: 3000 },
-  { id: "memorise-c", kind: "memorise", learningRate: 0.3, seed: 3, trainChars: 2500 },
-];
+/*
+ * Every seed gets a ladder of learning rates, each rung a real run, so that
+ * whatever a player chooses ("smaller nudges", "bigger nudges", "more text"),
+ * the game can show what that change really did: one rung down, one rung up,
+ * or the same rung on the whole book instead of a slice. Same seed means the
+ * same starting knobs, so each pair of runs differs in exactly one setting.
+ *
+ * Rung:     0 tiny   1 small   2 healthy   3 big   4 huge
+ * Dealt:              small     healthy     big           (on the whole book)
+ *                               memorise                  (on a slice)
+ * Rungs 0 and 4, and the slice at rungs 1 and 3, are never dealt; they are
+ * only ever shown as the consequence of a choice.
+ */
+const LADDERS = {
+  1: { rates: [0.0001, 0.001, 0.1, 5, 50], slice: 2000 },
+  2: { rates: [0.0002, 0.002, 0.2, 10, 100], slice: 3000 },
+  3: { rates: [0.0005, 0.005, 0.3, 30, 300], slice: 2500 },
+};
+const DEALT = { 1: "small", 2: "healthy", 3: "big" };
 
-/** The healthy run the reel replays, with the model's writing along the way. */
-const REEL_RUN = "healthy-a";
-const REEL_STEPS = [0, 100, 500, 1500, 4000];
+const PLAN = [];
+for (const [seedText, { rates, slice }] of Object.entries(LADDERS)) {
+  const seed = Number(seedText);
+  rates.forEach((learningRate, rung) =>
+    PLAN.push({ id: `s${seed}-r${rung}`, seed, rung, data: "full", learningRate, kind: DEALT[rung] ?? null }),
+  );
+  for (const rung of [1, 2, 3])
+    PLAN.push({
+      id: `s${seed}-r${rung}-slice`,
+      seed,
+      rung,
+      data: "slice",
+      learningRate: rates[rung],
+      trainChars: slice,
+      kind: rung === 2 ? "memorise" : null,
+    });
+}
+
+/* The reel: the healthy seed-1 model, trained five times longer, with the
+   nudge cut to a tenth for the last quarter (the usual "decay"). */
+const REEL = { seed: 1, learningRate: 0.1, steps: 20000, decayAt: 15000 };
+const REEL_STEPS = [0, 100, 500, 2000, 20000];
 
 const BLIND = Math.log(V);
-
 const last = (c) => c[c.length - 1];
 const at = (c, frac) => c[Math.floor((c.length - 1) * frac)];
 
-/** Each kind has to look like what it is called, or the run is dropped. */
+/** Each dealt kind has to look like what it is called, or it is not dealt. */
 function honest(kind, curve, healthyEnd) {
   const [, tr, ho] = last(curve);
   switch (kind) {
@@ -275,7 +308,7 @@ function honest(kind, curve, healthyEnd) {
     case "healthy":
       return ho < BLIND - 1.3 && Math.abs(tr - ho) < 0.15;
     case "big":
-      return curve.slice(1).some(([, t, h]) => t > BLIND && h > BLIND);
+      return curve.slice(1, 4).some(([, t, h]) => t > BLIND && h > BLIND);
     case "memorise": {
       const lowest = Math.min(...curve.map(([, , h]) => h));
       return tr < ho - 1 && ho > lowest + 0.3;
@@ -284,32 +317,64 @@ function honest(kind, curve, healthyEnd) {
   return false;
 }
 
+/* Words of three letters or more that occur somewhere in the book: the
+   honest, checkable sense of "it wrote a real word". */
+const VOCAB = new Set(book.match(/[a-z]+/g));
+function realWords(text) {
+  const spans = [];
+  let total = 0;
+  for (const m of text.matchAll(/[a-z]+/g)) {
+    if (m[0].length < 3) continue;
+    total += 1;
+    if (VOCAB.has(m[0])) spans.push([m.index, m.index + m[0].length]);
+  }
+  return { spans, real: spans.length, total };
+}
+
+/* Spans of the sample that appear word for word, 15 characters or more, in
+   the text the run trained on: the checkable sense of "it recited". */
+const COPY = 15;
+function copied(text, source) {
+  const hit = new Uint8Array(text.length);
+  for (let i = 0; i + COPY <= text.length; i++)
+    if (source.includes(text.slice(i, i + COPY))) hit.fill(1, i, i + COPY);
+  const spans = [];
+  for (let i = 0; i < text.length; i++) {
+    if (!hit[i]) continue;
+    let j = i;
+    while (j < text.length && hit[j]) j++;
+    spans.push([i, j]);
+    i = j;
+  }
+  return { spans, chars: hit.reduce((a, b) => a + b, 0) };
+}
+const trainedOn = (trainChars) => book.slice(0, CONTEXT + trainChars);
+
 const runs = [];
 for (const plan of PLAN) {
   const t0 = Date.now();
-  const { curve, samples, text } = train({
-    ...plan,
-    checkpoints: plan.id === REEL_RUN ? REEL_STEPS : [],
-  });
+  const { curve, text } = train(plan);
   console.log(
-    `${plan.id.padEnd(11)} lr ${String(plan.learningRate).padEnd(5)} end ${last(curve).slice(1).join(" / ")}  ${((Date.now() - t0) / 1000).toFixed(0)}s`,
+    `${plan.id.padEnd(13)} lr ${String(plan.learningRate).padEnd(6)} end ${last(curve).slice(1).join(" / ")}  ${((Date.now() - t0) / 1000).toFixed(0)}s`,
   );
-  runs.push({ ...plan, trainChars: plan.trainChars ?? SPLIT - CONTEXT, curve, text, samples });
+  runs.push({ ...plan, trainChars: plan.trainChars ?? SPLIT - CONTEXT, curve, text });
 }
 
 const healthyEnd = Math.max(
   ...runs.filter((r) => r.kind === "healthy").map((r) => last(r.curve)[2]),
 );
-const kept = runs.filter((r) => {
-  const ok = honest(r.kind, r.curve, healthyEnd);
-  if (!ok) console.warn(`dropped ${r.id}: its curve does not show "${r.kind}"`);
-  return ok;
-});
+for (const run of runs) {
+  if (run.kind && !honest(run.kind, run.curve, healthyEnd)) {
+    console.warn(`not dealt: ${run.id} does not show "${run.kind}"`);
+    run.kind = null;
+  }
+}
 for (const kind of ["small", "healthy", "big", "memorise"])
-  if (!kept.some((r) => r.kind === kind)) throw new Error(`no honest ${kind} run`);
+  if (!runs.some((r) => r.kind === kind)) throw new Error(`no honest ${kind} run`);
 
-const reelRun = kept.find((r) => r.id === REEL_RUN);
-if (!reelRun) throw new Error("reel run was dropped");
+const t0 = Date.now();
+const reelRun = train({ ...REEL, checkpoints: REEL_STEPS });
+console.log(`reel end ${last(reelRun.curve).slice(1).join(" / ")}  ${((Date.now() - t0) / 1000).toFixed(0)}s`);
 
 const out = {
   corpus: {
@@ -337,10 +402,18 @@ const out = {
   },
   /** ln(alphabet size): the loss of a model that spreads its bet evenly. */
   blind: round4(BLIND),
-  reel: { run: REEL_RUN, checkpoints: reelRun.samples },
-  runs: kept.map(({ samples: _s, ...r }) => r),
+  reel: {
+    ...REEL,
+    curve: reelRun.curve,
+    checkpoints: reelRun.samples.map((c) => ({ ...c, words: realWords(c.text) })),
+  },
+  runs: runs.map((r) => ({
+    ...r,
+    words: realWords(r.text),
+    copied: copied(r.text, trainedOn(r.trainChars)),
+  })),
 };
 
 await mkdir(dirname(OUT), { recursive: true });
 await writeFile(OUT, JSON.stringify(out) + "\n");
-console.log(`wrote ${OUT}: ${kept.length} runs, ${PARAMS} parameters, blind ${out.blind}`);
+console.log(`wrote ${OUT}: ${runs.length} runs, ${PARAMS} parameters, blind ${out.blind}`);

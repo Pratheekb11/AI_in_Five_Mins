@@ -9,7 +9,6 @@ const data: WriteData = JSON.parse(
 
 describe("write reel frames", () => {
   const frames = reelFrames(data);
-  const run = data.runs.find((r) => r.id === data.reel.run)!;
 
   it("has one frame per recorded checkpoint, in step order", () => {
     expect(frames.map((f) => f.step)).toEqual(
@@ -19,15 +18,15 @@ describe("write reel frames", () => {
 
   it("draws the curve only as far as the frame's step", () => {
     for (const frame of frames) {
-      expect(frame.points.length).toBeGreaterThan(0);
       expect(frame.points.at(-1)![0]).toBe(frame.step);
       expect(frame.points.every(([s]) => s <= frame.step)).toBe(true);
     }
   });
 
-  it("draws the real new-text curve of the reel's run", () => {
-    const last = frames.at(-1)!;
-    expect(last.points).toEqual(run.curve.map(([s, , h]) => [s, h]));
+  it("draws the reel run's real new-text curve", () => {
+    expect(frames.at(-1)!.points).toEqual(
+      data.reel.curve.map(([s, , h]) => [s, h]),
+    );
   });
 
   it("states uncertainty as a count of characters, e to the loss", () => {
@@ -43,9 +42,10 @@ describe("write reel frames", () => {
     }
   });
 
-  it("carries the text the model really wrote at that step", () => {
+  it("carries the text and the real-word count the build measured", () => {
     frames.forEach((frame, i) => {
       expect(frame.text).toBe(data.reel.checkpoints[i].text);
+      expect(frame.words).toEqual(data.reel.checkpoints[i].words);
     });
   });
 });

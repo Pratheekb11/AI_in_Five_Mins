@@ -29,7 +29,7 @@ One page serves both by **layering**, never by dumbing down:
 | The game | everybody | predict first, then real measured evidence |
 | The plain explanation | everybody | short, on the spine |
 | The maths | engineers | fold: "The maths, step by step" |
-| The code | engineers | fold: "Run it yourself", the exact code that made the page's numbers |
+| The code | engineers | fold: "Run it yourself", the same model in Python, run to the same shape before shipping |
 | Go further | anyone with an evening | fold: videos and papers, each with what to watch for |
 
 **The five-minute promise.** Somebody who stops after five minutes on any
@@ -99,11 +99,25 @@ Beat 2  Game        predict, then the real run judges you
 Beat 3  Closer      Monday takeaway (one card)
                     then folds:
                       The maths, step by step
-                      Run it yourself (Python, the code that made the numbers)
+                      Run it yourself (Python, the same model, checked to the same shape)
                       Exercises, with worked answers
                       Go further (videos, papers, with what to watch for)
                       Check yourself (2 to 3 beats)
 ```
+
+Definition of done, every chapter, in this order:
+
+1. Logic test-first (`src/lib/game/*.test.ts`), including a test that the
+   shipped data shows what the copy claims.
+2. A **brutal no-context review**: a subagent that has seen none of the
+   build reads the page as a beginner and as an engineer, recomputes the
+   numbers from the data, and is told to be merciless on learning. Every
+   valid finding is fixed before the chapter ships, not logged.
+3. A **phone-first sweep** on the production build: real touch walks at
+   360x660, 390x844 and 412x915, then 1280x800 and 1440x900. Zero page
+   scroll, zero sideways scroll, every Next on screen, no console errors,
+   progress recorded. Photograph the reveal of every round kind.
+4. Commit, push the branch, tick the box here.
 
 Budget per chapter: **10 to 15 minutes** on the site, plus **3 to 6 hours** of
 optional deep study through the folds. Whole track: about **8 hours on the
@@ -133,17 +147,19 @@ substitute a mock-up.
 The loop under every AI system: guess, measure how wrong, nudge, repeat.
 Everything later in the track is this loop with one part changed.
 
-- [ ] **1. Watch a model learn to write** `learn-to-write` *(in progress)*
+- [x] ~~**1. Watch a model learn to write**~~ `learn-to-write` *(shipped 2026-12-01, after a brutal review)*
   - Idea: a model is a function with knobs. Loss is how surprised it is by the
     real next letter. Training is nudging every knob to be less surprised.
     The learning rate is how big each nudge is.
   - Game: *Fix the Run.* Real training runs of a small character model on
     Alice in Wonderland. A loss curve draws itself; you choose what to change:
-    smaller steps, bigger steps, more text, or leave it alone. Then the real
-    run with exactly that change (same seed, same starting knobs) draws over
-    it, and the model's writing goes from "tnilt tnilt" to nearly English.
-  - Monday takeaway: read any loss curve in five seconds (the curve every
-    fine-tuning dashboard shows you).
+    smaller nudges, bigger nudges, more text, or keep it. Then the real run
+    with exactly your change (same seed, same starting knobs) draws over it,
+    right or wrong, beside the right fix.
+  - Monday takeaway: the four shapes of a loss chart and what each one asks
+    for, and the dashboard words for them (training vs validation loss,
+    learning rate, epoch). Numbers here are plain SGD and do not transfer;
+    the page says so and quotes the real defaults (5e-5, AdamW).
   - Builds on: `how-models-learn` (one dial). This is thousands of dials.
   - Study: Karpathy, *building makemore* (`PaCmpygFfXo`) and *makemore Part 2:
     MLP* (`TCH_1BHY58I`); 3Blue1Brown, *Gradient descent* (`IHZwWFHWa-w`);

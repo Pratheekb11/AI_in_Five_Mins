@@ -1,0 +1,260 @@
+# Roadmap 1: Become an AI Engineer
+
+A new track for AI in Five. From "what is a model" to shipping an agent you
+have evaluated, in 32 chapters across six parts.
+
+Working rule: one chapter at a time, shipped whole. When a chapter is live,
+tick its box and strike its title, like this: `- [x] ~~Chapter title~~`.
+
+Last updated: 2026-11-30.
+
+---
+
+## Who it is for, and the promise
+
+Two readers at once:
+
+1. **The newcomer** who has never trained anything and is not confident with
+   maths. They must be able to follow every chapter's main path with no
+   formula in sight.
+2. **The working engineer** (including the author, refreshing their own
+   skills) who wants the real theory: the formula, the code, the paper, the
+   failure mode they will meet at work.
+
+One page serves both by **layering**, never by dumbing down:
+
+| Layer | Who it is for | Where it lives |
+|---|---|---|
+| The picture | everybody | self-playing reel, first screen |
+| The game | everybody | predict first, then real measured evidence |
+| The plain explanation | everybody | short, on the spine |
+| The maths | engineers | fold: "The maths, step by step" |
+| The code | engineers | fold: "Run it yourself", the exact code that made the page's numbers |
+| Go further | anyone with an evening | fold: videos and papers, each with what to watch for |
+
+**The five-minute promise.** Somebody who stops after five minutes on any
+chapter leaves with one thing they can use at work tomorrow. Every chapter
+below names that thing (the *Monday takeaway*) before it is built. If a chapter
+cannot name one, it is not ready to be built.
+
+---
+
+## House rules that carry over (non-negotiable)
+
+- **No invented numbers.** Every number on a page comes from a computation in
+  `data/scripts/` (seeded, byte-identical on rerun) or a cited source.
+- **Predict, then evidence.** Every game makes you commit to a guess, then real
+  measured data settles it. No timers, no catching, no arcade skins.
+- **Layman first.** Few buttons, little text on the spine, self-playing
+  visuals, every quiz option a sensible whole answer.
+- **One object that morphs** in every animation, never a slideshow.
+- **Verify every link and video ID** before citing (oEmbed for YouTube,
+  `curl -sI` for pages).
+- **Fits the phone.** 360x660 and 1280x800 photographed before shipping.
+
+---
+
+## Chapter template (engineer track)
+
+```
+Beat 1  Reel        the idea in ~60 seconds, plays by itself
+Beat 2  Game        predict, then the real run judges you
+Beat 3  Closer      Monday takeaway (one card)
+                    then folds:
+                      The maths, step by step
+                      Run it yourself (Python, the code that made the numbers)
+                      Exercises, with worked answers
+                      Go further (videos, papers, with what to watch for)
+                      Check yourself (2 to 3 beats)
+```
+
+Budget per chapter: **10 to 15 minutes** on the site, plus **3 to 6 hours** of
+optional deep study through the folds. Whole track: about **8 hours on the
+site, 120 to 160 hours** with the deep study.
+
+---
+
+## Data strategy
+
+Every chapter needs real measurements. What we can measure, and where:
+
+| Kind of measurement | How | Used by |
+|---|---|---|
+| Training runs of small real models | pure JS in Node, seeded, on public-domain text (Alice, already in `data/raw/`) | Parts 1, 2, 3 |
+| Real model weights | `distilgpt2.safetensors` already in `data/raw/` | quantisation, LoRA sizes |
+| Embeddings and retrieval | GloVe (have it) or a small sentence model via `@huggingface/transformers` | RAG, memory |
+| Instruction-following behaviour | a small *instruct* model run locally in Node (e.g. Qwen2.5-0.5B-Instruct ONNX). **Feasibility to verify first.** DistilGPT-2 cannot follow instructions (measured). | agents, tools, context engineering |
+| Real assistant traces | recorded once from a hosted API, stored with model id and date | only where a small local model is not honest enough; needs an API key |
+
+If a chapter's measurement cannot be made, the chapter waits. We do not
+substitute a mock-up.
+
+---
+
+## Part 1. How machines learn
+
+The loop under every AI system: guess, measure how wrong, nudge, repeat.
+Everything later in the track is this loop with one part changed.
+
+- [ ] **1. Watch a model learn to write** `learn-to-write` *(in progress)*
+  - Idea: a model is a function with knobs. Loss is how surprised it is by the
+    real next letter. Training is nudging every knob to be less surprised.
+    The learning rate is how big each nudge is.
+  - Game: *Read the curve.* Real training runs of a small character model on
+    Alice in Wonderland. You see a loss curve draw itself and diagnose it:
+    steps too big, steps too small, learning well, or memorising. Then the
+    model's own writing at the end of that run settles it.
+  - Monday takeaway: read any loss curve in five seconds (the curve every
+    fine-tuning dashboard shows you).
+  - Builds on: `how-models-learn` (one dial). This is thousands of dials.
+  - Study: Karpathy, *building makemore* (`PaCmpygFfXo`) and *makemore Part 2:
+    MLP* (`TCH_1BHY58I`); 3Blue1Brown, *Gradient descent* (`IHZwWFHWa-w`);
+    Bengio et al. 2003, *A Neural Probabilistic Language Model*.
+- [ ] **2. Backpropagation: who gets the blame**
+  - Idea: the chain rule run backwards through a graph tells every knob how
+    much it contributed to the error. micrograd, by hand.
+  - Game: a small real expression graph; predict which input moves the output
+    most, then the computed gradients answer.
+  - Monday takeaway: what "vanishing" and "exploding" gradients mean when a
+    run dies, and the first two things to check.
+  - Study: Karpathy, *building micrograd* (`VMj-3S1tku0`), *Becoming a Backprop
+    Ninja* (`q8SA3rM6ckI`); 3Blue1Brown `Ilg3gGewQ5U`, `tIeHLnjs5U8`;
+    Rumelhart, Hinton & Williams 1986.
+- [ ] **3. Neurons, layers, and why you need a bend**
+  - Idea: stacked straight lines are still a straight line. Non-linearity is
+    what lets a network fit anything.
+  - Game: same data, linear model vs one hidden layer; predict which fits.
+  - Monday takeaway: when a bigger model will help and when it cannot.
+  - Study: 3Blue1Brown `aircAruvnKk`; makemore Part 3 (`P6sfmUTpUmc`).
+- [ ] **4. Supervised, unsupervised, self-supervised**
+  - Idea: where the labels come from. The third kind is how every LLM was made:
+    the next word is a free label, billions of times over.
+  - Game: sort real tasks by where their label comes from.
+  - Monday takeaway: spot which kind of problem you have before choosing a tool.
+  - Builds on: `features-and-labels`, `clustering`.
+- [ ] **5. Loss, accuracy, and the gap between them**
+  - Idea: loss is what training sees, accuracy is what you report, and they can
+    disagree. Cross-entropy, calibration, precision and recall.
+  - Game: two models, same accuracy, different loss; predict which you would ship.
+  - Monday takeaway: never report accuracy alone.
+  - Builds on: `accuracy-is-a-liar`.
+- [ ] **6. Validation: learning or memorising?**
+  - Idea: train, validation and test splits. Early stopping. Data leakage.
+  - Game: the chapter 1 model trained on a small slice; watch train loss fall
+    while held-out loss turns round. Predict the step where you should stop.
+  - Monday takeaway: the one split that must never be touched until the end.
+  - Builds on: `train-and-test`, `overfitting`, `cross-validation`.
+- [ ] **7. Learning rate, batch size, and the schedule**
+  - Idea: warmup, decay, Adam vs plain SGD, why batch size and learning rate
+    move together.
+  - Game: predict which schedule finishes lowest; real runs answer.
+  - Monday takeaway: the default settings worth trying first, and why.
+  - Study: Kingma & Ba 2014 (Adam); Loshchilov & Hutter 2016 (SGDR).
+
+## Part 2. Inside a language model
+
+Karpathy's *Zero to Hero* path, made playable.
+
+- [ ] **8. From counting to a neural net** (bigram model, makemore 1)
+- [ ] **9. Embeddings and context** (Bengio MLP, makemore 2)
+- [ ] **10. Tokenization for engineers** (build BPE; cost, multilingual, failure)
+  - Builds on chapter `tokens`. Study: *Let's build the GPT Tokenizer* (`zduSFxRajkE`).
+- [ ] **11. Attention and the transformer block** (nanoGPT)
+  - Builds on `attention`. Study: *Let's build GPT* (`kCc8FmEb1nY`), 3Blue1Brown
+    `wjZofJX0v4M`, `eMlx5fFNoYc`; Vaswani et al. 2017.
+- [ ] **12. How a chat model is made**: pretraining, instruction tuning,
+  preference tuning (RLHF, DPO), reasoning training
+  - Study: Karpathy, *Deep Dive into LLMs like ChatGPT* (`7xTGNNLPyMI`),
+    *State of GPT* (`bZQun8Y4L2A`); InstructGPT (2203.02155); DPO (2305.18290).
+- [ ] **13. Sampling: temperature, top-p, and why outputs vary**
+  - Builds on `how-llms-answer`.
+
+## Part 3. Adapting a model
+
+- [ ] **14. Prompt, retrieve, or fine-tune?** The decision, with costs.
+  - Monday takeaway: a one-page decision chart for your own use case.
+- [ ] **15. Fine-tuning: the same loop, starting warm**
+  - Real run: chapter 1's Alice model fine-tuned onto a second public-domain
+    text. Watch the style move, and watch what it forgets.
+- [ ] **16. LoRA: train a sliver**
+  - Idea: freeze the weights, learn a small low-rank change. Parameter
+    arithmetic for real layer sizes; rank vs loss on our own model.
+  - Study: Hu et al. 2021 (2106.09685); Umar Jamil (`PXWYUTMt-AU`); Chris
+    Alexiuk (`dA-NhCtrrVE`).
+- [ ] **17. QLoRA and quantisation**
+  - Idea: 16, 8 and 4 bits. Measured rounding error on DistilGPT-2's real
+    weights; memory arithmetic for 7B and 70B models.
+  - Study: Dettmers et al. 2023 (2305.14314); Mark Hennings (`t1caDsMzWBk`).
+- [ ] **18. Data for fine-tuning**: quality over quantity, chat templates,
+  dedupe, the held-out set.
+
+## Part 4. Building with LLMs
+
+- [ ] **19. The context window, as an engineer**: budget, cost, lost in the middle
+  - Builds on `context-is-everything`. Study: Liu et al. 2023 (2307.03172);
+    IBM, *Context Window* (`-QVoIxEpFkM`).
+- [ ] **20. Context engineering**: what goes in, in what order, and what gets
+  compacted
+  - Study: Anthropic, *Effective context engineering for AI agents*; Lamis
+    Mukta, AI DevCon (`TwSeuobsL7c`).
+- [ ] **21. Retrieval (RAG)**: chunking, embedding, search, rerank
+  - Real measurement: recall@k on a real corpus as chunk size changes.
+  - Study: Lewis et al. 2020 (2005.11401); IBM (`T-D1OfcDW1M`).
+- [ ] **22. Structured output and tool calling**: the model asks, your code acts
+- [ ] **23. What an agent is**: model + tools + loop + a reason to stop.
+  Workflows vs agents.
+  - Study: Anthropic, *Building effective agents*; *Building more effective AI
+    agents* (`uhJJgc-0iTQ`); ReAct (2210.03629).
+- [ ] **24. Build your first agent**: about 50 lines, with a real recorded trace
+- [ ] **25. Memory**: short-term, long-term, summaries; why memory makes answers
+  better, and when it makes them worse
+- [ ] **26. Skills, MCP, and progressive disclosure**
+  - Study: Anthropic, *Equipping agents for the real world with Agent Skills*;
+    *Claude Agent Skills Explained* (`fOxC44g8vig`); *The Model Context
+    Protocol* (`CQywdSdi5iA`); modelcontextprotocol.io.
+- [ ] **27. Multi-agent systems**: when splitting the work helps, and what it costs
+
+## Part 5. Shipping it
+
+- [ ] **28. Evals: the skill that separates demos from products**
+  - Error analysis first, binary pass/fail, LLM-as-judge and its traps.
+  - Study: Hamel Husain, *Your AI product needs evals*; *LLM Evals: Common
+    Mistakes* (`GL0XhAj5LPE`); Husain & Sedgh (`eLXF0VojuSs`); Lenny's Podcast
+    (`BsWxPI9UM4c`).
+- [ ] **29. Failure, safety, and prompt injection**
+  - Study: Simon Willison's prompt injection series.
+- [ ] **30. Cost, latency, and caching**: token arithmetic, prompt caching,
+  picking the model
+- [ ] **31. Observability and the feedback loop**: traces, logs, improving from
+  real use
+
+## Part 6. Capstone
+
+- [ ] **32. Build, evaluate and ship a small agent for your own job**
+
+---
+
+## Background reading for the whole track
+
+- Karpathy, *Neural Networks: Zero to Hero* (github.com/karpathy/nn-zero-to-hero)
+- Karpathy, *Intro to Large Language Models* (`zjkBMFhNj_g`), *How I use LLMs*
+  (`EWvNQjAaOHw`), *Software Is Changing (Again)* (`LCEmiRjPEtQ`)
+- Chip Huyen, *AI Engineering* (O'Reilly, 2025); companion repo
+  github.com/chiphuyen/aie-book
+- Hugging Face LLM course (huggingface.co/learn/llm-course)
+
+All video IDs above were checked with YouTube oEmbed and all links with
+`curl` on 2026-11-30.
+
+---
+
+## Launch cadence
+
+Each chapter ships on its own, with a post:
+
+1. Build, test, photograph phone and desktop.
+2. Merge, deploy, set the box above to done.
+3. Post on LinkedIn and X with one real number from the chapter as the hook,
+   and the link straight into the chapter, not the home page.
+4. Watch `beat_view` in PostHog for where people stop, and fix that screen
+   before building the next chapter.

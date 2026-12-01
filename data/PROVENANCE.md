@@ -482,3 +482,34 @@ https://huggingface.co/distilbert/distilgpt2 (Apache 2.0).
 - **GPT-2 count** in the page is computed from the published config
   (https://huggingface.co/openai-community/gpt2/blob/main/config.json):
   124,439,808 parameters, MLPs 56,669,184 (45.5%).
+
+## labels.json (AI engineer, chapter 4: Supervised, unsupervised, self-supervised)
+
+`node data/scripts/build-labels.mjs`, about two minutes, byte-identical on rerun.
+
+- **Data:** SMS Spam Collection v.1, the same 80/20 split (seed 20260802) as
+  every spam number on the site: 4,459 training messages, 1,115 held back,
+  156 of them spam.
+- **From your labels (supervised, from scratch):** logistic regression on
+  which words appear, vocabulary taken only from the labelled messages;
+  full batch, 300 epochs, rate 0.5, L2 0.001.
+- **Pretrained (self-supervised meanings, frozen):** each message is the
+  average of its words' GloVe 6B 50-d vectors (GloVe covers 94.4% of word
+  uses); logistic regression on those 50 numbers, rate 2. GloVe was learned
+  without labels from 6 billion tokens (Pennington et al. 2014,
+  https://aclanthology.org/D14-1162/).
+- **Budgets:** 10, 20, 50, 100, 200, 500, 1,000 and all 4,459 labels. Each
+  budget below the full set is drawn ten times (redrawn until it holds at
+  least one spam and one ham) and averaged. A mistake is a missed spam or a
+  false alarm. Pretrained makes fewer mistakes up to 200 labels (67 against
+  79), labels alone from 500 (45 against 64); at all 4,459, 31 against 60.
+- **Unsupervised:** k-means on the meaning vectors of the training messages,
+  k = 2 and k = 8, ten seeded starts, lowest inertia kept. Two groups were
+  26.3% and 5.6% spam (calling either spam does no better than flagging
+  nothing: 156 mistakes). Eight groups: one 66.8% spam; naming it spam,
+  which uses the labels, catches 86 of 156 with 103 mistakes.
+- **Not claimed:** that the crossover sits at 200-500 labels in general. It
+  belongs to this task and these two simple models; fine-tuning a whole
+  pretrained model is a different, usually stronger, baseline.
+- **Reel examples:** the first training spam and ham with at least eight
+  words and no run of seven or more digits (no phone numbers).

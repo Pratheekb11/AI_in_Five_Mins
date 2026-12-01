@@ -57,6 +57,12 @@ export const VIDEOS: Record<string, Video> = {
     channel: "3Blue1Brown",
     why: "Neurons, layers and activations drawn out, the picture this chapter measures.",
   },
+  "where-labels-come-from": {
+    youtubeId: "zjkBMFhNj_g",
+    title: "[1hr Talk] Intro to Large Language Models",
+    channel: "Andrej Karpathy",
+    why: "Pretraining on the next word, then fine-tuning on labelled examples: this chapter's three kinds of label in a real LLM.",
+  },
   backpropagation: {
     youtubeId: "VMj-3S1tku0",
     title: "The spelled-out intro to neural networks and backpropagation: building micrograd",

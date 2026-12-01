@@ -312,13 +312,25 @@ const SEO: Record<string, LessonSeo> = {
   "neurons-and-bends": {
     title: "Neurons, layers, and activation",
     description:
-      "Why stacked linear layers stay a straight line and a ReLU lets a network bend. Fit real data, from UK tax to Oxford weather, and find the MLP in GPT-2.",
+      "Why stacked linear layers stay a straight line and a ReLU lets a network bend. Fit real data, from Alice to Oxford sunshine, and find the MLP in GPT-2.",
     keywords: [
       "why neural networks need activation functions",
       "what is a ReLU",
       "linear layers collapse",
       "universal approximation",
       "transformer MLP",
+    ],
+  },
+  "where-labels-come-from": {
+    title: "Supervised vs unsupervised vs self-supervised",
+    description:
+      "Where a model's answers come from, measured on real spam: few labels, start pretrained; many, train your own. And why the next word is a free label.",
+    keywords: [
+      "supervised vs unsupervised learning",
+      "what is self-supervised learning",
+      "how are LLMs trained",
+      "pretrained embeddings few labels",
+      "k-means clustering",
     ],
   },
   "how-models-learn": {

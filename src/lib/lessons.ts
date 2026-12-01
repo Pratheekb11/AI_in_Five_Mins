@@ -440,7 +440,7 @@ export const LESSONS: Lesson[] = [
     number: 3,
     title: "Neurons, layers, and why you need a bend",
     standfirst:
-      "Stacked straight lines are still a straight line. Pick the smallest network that fits real data, from UK tax to thirty years of Oxford weather, and see where the bends live in GPT-2.",
+      "Stacked straight lines are still a straight line. Pick the smallest network that fits real data, from Alice in Wonderland to five years of Oxford sunshine, and see where the bends live in GPT-2.",
     nugget: "No bend, no curve: depth without an activation is one line.",
     machine: "Enough Bends?",
     minutes: 6,
@@ -452,6 +452,26 @@ export const LESSONS: Lesson[] = [
       line: "Check it can bend at all before you make it bigger.",
       instead: "Add more layers until it improves.",
       try: "Look for an activation between every pair of layers, then compare sizes on held-out data, not training data.",
+    },
+  },
+  {
+    slug: "where-labels-come-from",
+    track: "engineer",
+    number: 4,
+    title: "Supervised, unsupervised, self-supervised",
+    standfirst:
+      "Every model learns from answers. Who wrote them? Spend a label budget on real spam, and see why the next word is the free label that built every chatbot.",
+    nugget: "Labels are the cost. Few labels? Start from a model that learned without them.",
+    machine: "Label Budget",
+    minutes: 6,
+    ink: "pink",
+    status: "ready",
+    feynman: "Where does the answer come from in supervised, unsupervised and self-supervised learning, and why does it matter how many labels you have?",
+    habit: {
+      kicker: "Next time you start a model with few labels",
+      line: "Start from a pretrained model, then measure.",
+      instead: "Train from scratch on the hundred examples you have.",
+      try: "Put a pretrained encoder under a small classifier, and score it against a from-scratch baseline on the same held-out set.",
     },
   },
 
@@ -540,7 +560,7 @@ export const LESSONS: Lesson[] = [
 export type ComingNext = { number: number; title: string };
 
 const COMING_NEXT: Partial<Record<Track, ComingNext>> = {
-  engineer: { number: 4, title: "Supervised, unsupervised, self-supervised" },
+  engineer: { number: 5, title: "Loss, accuracy, and the gap between them" },
 };
 
 export function comingNext(slug: string): ComingNext | undefined {

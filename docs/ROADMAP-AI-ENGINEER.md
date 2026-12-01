@@ -174,7 +174,7 @@ Everything later in the track is this loop with one part changed.
   - Study: Karpathy, *building micrograd* (`VMj-3S1tku0`), *Becoming a Backprop
     Ninja* (`q8SA3rM6ckI`); 3Blue1Brown `Ilg3gGewQ5U`, `tIeHLnjs5U8`;
     Rumelhart, Hinton & Williams 1986.
-- [ ] **3. Neurons, layers, and why you need a bend**
+- [x] ~~**3. Neurons, layers, and why you need a bend**~~ `neurons-and-bends` *(shipped 2026-12-01, after two brutal reviews)*
   - Idea: stacked straight lines are still a straight line. Non-linearity is
     what lets a network fit anything.
   - Game: same data, linear model vs one hidden layer; predict which fits.

@@ -24,9 +24,13 @@ describe("habits", () => {
 
 describe("coming next", () => {
   it("points the last built engineer chapter at the chapter being built", () => {
-    const soon = comingNext("neurons-and-bends");
-    expect(soon?.number).toBe(4);
-    expect(soon?.title).toMatch(/supervised/i);
+    const soon = comingNext("where-labels-come-from");
+    expect(soon?.number).toBe(5);
+    expect(soon?.title).toMatch(/loss/i);
+  });
+
+  it("lets chapter 3 hand over to chapter 4 like any other lesson", () => {
+    expect(comingNext("neurons-and-bends")).toBeUndefined();
   });
 
   it("lets chapter 2 hand over to chapter 3 like any other lesson", () => {

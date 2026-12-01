@@ -2,12 +2,14 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   answerOf,
-  type Approach,
   current,
-  decisive,
   type LabelsData,
+  MARGIN,
   next,
   pick,
+  planRounds,
+  type PlanRound,
+  type Round,
   ROUND_SIZE,
   type Source,
   SOURCE_ORDER,
@@ -31,48 +33,73 @@ const rollsFor = (seed: number) => {
 const ANSWERS = (seed: number) => start(data, rollsFor(seed)).rounds;
 
 describe("label budget: the deal", () => {
-  it("deals three where-is-the-label tasks, then a small budget, then a large one", () => {
+  it("deals two where-is-the-label tasks and two spending rounds, all shuffled together", () => {
+    const firsts = new Set<string>();
     for (let seed = 0; seed < 80; seed++) {
       const rounds = ANSWERS(seed);
       expect(rounds).toHaveLength(ROUND_SIZE);
-      expect(rounds.slice(0, 3).every((r) => r.kind === "source")).toBe(true);
-      const ids = rounds.flatMap((r) => (r.kind === "source" ? [r.task] : []));
-      expect(new Set(ids).size).toBe(3);
-      const [small, large] = rounds.slice(3);
-      expect(small.kind === "budget" && small.answer).toBe("pretrained");
-      expect(large.kind === "budget" && large.answer).toBe("scratch");
+      expect(rounds.filter((r) => r.kind === "source")).toHaveLength(2);
+      expect(rounds.filter((r) => r.kind === "plan")).toHaveLength(2);
+      firsts.add(rounds.map((r) => r.kind).join());
+    }
+    expect(firsts.size).toBeGreaterThan(3);
+  });
+
+  it("one spending round is won by pretrained, the other by your own labels", () => {
+    for (let seed = 0; seed < 80; seed++) {
+      const plans = ANSWERS(seed).flatMap((r) => (r.kind === "plan" ? [r] : []));
+      expect(plans.map((r) => r.answer.approach).sort()).toEqual(["pretrained", "scratch"]);
     }
   });
 
-  it("deals only budgets where one side won at least 9 draws in 10", () => {
-    for (let seed = 0; seed < 80; seed++)
-      for (const r of ANSWERS(seed)) if (r.kind === "budget") expect(decisive(r.row)).toBe(true);
-    const close = data.curve.filter((r) => !decisive(r)).map((r) => r.labelled);
-    expect(close.length).toBeGreaterThan(0);
-  });
-
-  it("varies the tasks, their order and the budgets", () => {
+  it("varies the tasks, the targets and the order", () => {
     const deals = new Set(
       Array.from({ length: 80 }, (_, s) =>
         ANSWERS(s)
-          .map((r) => (r.kind === "source" ? r.task : r.row.labelled))
+          .map((r) => (r.kind === "source" ? r.task : r.target))
           .join(),
       ),
     );
-    expect(deals.size).toBeGreaterThan(25);
+    expect(deals.size).toBeGreaterThan(20);
   });
 
-  it("caps button-mashing: one answer every time averages well under half marks", () => {
-    for (const src of SOURCE_ORDER)
-      for (const approach of ["pretrained", "scratch"] as Approach[]) {
-        let total = 0;
-        for (let seed = 0; seed < 200; seed++) {
-          let s = start(data, rollsFor(seed));
-          while (!s.done) s = next(pick(s, current(s)!.kind === "source" ? src : approach));
-          total += s.right;
-        }
-        expect(total / 200, `${src}/${approach}`).toBeLessThan(3);
+  it("caps button-mashing: one source, or always the cheapest or dearest plan, stays under 3 of 4", () => {
+    const byLabels = (r: PlanRound, dir: 1 | -1) => [...r.plans].sort((a, b) => dir * (a.labelled - b.labelled))[0].id;
+    const strategies: [string, (r: Round) => string][] = [
+      ...SOURCE_ORDER.map((src): [string, (r: Round) => string] => [src, (r) => (r.kind === "source" ? src : r.plans[0].id)]),
+      ["cheapest", (r) => (r.kind === "source" ? "people" : byLabels(r, 1))],
+      ["dearest", (r) => (r.kind === "source" ? "itself" : byLabels(r, -1))],
+      ["pretrained", (r) => (r.kind === "source" ? "none" : r.plans.find((p) => p.approach === "pretrained")!.id)],
+    ];
+    for (const [name, choose] of strategies) {
+      let total = 0;
+      for (let seed = 0; seed < 200; seed++) {
+        let s = start(data, rollsFor(seed));
+        while (!s.done) s = next(pick(s, choose(current(s)!)));
+        total += s.right;
       }
+      expect(total / 200, name).toBeLessThan(3);
+    }
+  });
+});
+
+describe("label budget: spending rounds are clear on the measurements", () => {
+  it("the answer meets the target with room, and every cheaper offer misses it with room", () => {
+    const rounds = planRounds(data);
+    expect(rounds.length).toBeGreaterThan(2);
+    for (const r of rounds) {
+      expect(r.plans).toHaveLength(4);
+      expect(new Set(r.plans.map((p) => p.id)).size).toBe(4);
+      expect(r.answer.mistakes).toBeLessThanOrEqual(r.target * (1 - MARGIN));
+      for (const p of r.plans) {
+        if (p.id === r.answer.id) continue;
+        if (p.labelled <= r.answer.labelled) expect(p.mistakes).toBeGreaterThan(r.target * (1 + MARGIN));
+      }
+    }
+  });
+
+  it("only rows with ten random tries or the full set are used", () => {
+    for (const r of planRounds(data)) for (const p of r.plans) expect([10, 1]).toContain(p.draws);
   });
 });
 
@@ -85,14 +112,14 @@ describe("label budget: answers come from the measurements", () => {
   });
 
   it("the crossover is real: pretrained wins with few labels, your own model with many", () => {
-    expect(answerOf(data.curve[1])).toBe("pretrained");
+    expect(answerOf(data.curve[2])).toBe("pretrained");
     expect(answerOf(data.curve.at(-1)!)).toBe("scratch");
   });
 
-  it("two groups with no labels do not find the spam, and junking the spammier one is worse than nothing", () => {
+  it("two groups with no labels do not make a spam filter: junking the spammier one is far worse than labels", () => {
     const two = data.groups["2"];
     expect(Math.max(...two.spamShare)).toBeLessThan(50);
-    expect(two.topGroupMistakes).toBeGreaterThan(data.testSpam);
+    expect(two.topGroupMistakes).toBeGreaterThan(3 * data.curve.at(-1)!.wordsMistakes);
   });
 
   it("grouping Oxford months with no labels finds summer", () => {
@@ -124,17 +151,21 @@ describe("label budget: the rules", () => {
 
   it("pays 100 for the right call and nothing otherwise, one pick per round", () => {
     const r = current(scene)!;
-    const wrong = r.kind === "source" ? SOURCE_ORDER.find((s) => s !== r.answer)! : r.answer === "pretrained" ? "scratch" : "pretrained";
-    expect(pick(scene, r.answer).score).toBe(100);
+    const right = r.kind === "source" ? r.answer : r.answer.id;
+    const wrong = r.kind === "source" ? SOURCE_ORDER.find((s) => s !== r.answer)! : r.plans.find((p) => p.id !== right)!.id;
+    expect(pick(scene, right).score).toBe(100);
     const once = pick(scene, wrong);
     expect(once.score).toBe(0);
-    expect(pick(once, r.answer)).toBe(once);
+    expect(pick(once, right)).toBe(once);
     expect(next(scene)).toBe(scene);
   });
 
   it("ends after the last round", () => {
     let s = scene;
-    for (let i = 0; i < ROUND_SIZE; i++) s = next(pick(s, current(s)!.answer));
+    for (let i = 0; i < ROUND_SIZE; i++) {
+      const r = current(s)!;
+      s = next(pick(s, r.kind === "source" ? r.answer : r.answer.id));
+    }
     expect(s.done).toBe(true);
     expect(s.right).toBe(ROUND_SIZE);
   });
@@ -150,22 +181,11 @@ describe("label budget: the words", () => {
     }
   });
 
-  it("the spam task quotes what grouping cost", () => {
-    const r = { kind: "source" as const, task: "spam" as const, answer: TASKS.spam.answer };
-    expect(verdict(data, r, "none")).toContain(String(data.groups["2"].topGroupMistakes));
-  });
-
-  it("budget verdicts quote both counts and the draws won, and differ by pick", () => {
-    for (const row of data.curve.filter(decisive)) {
-      const r = { kind: "budget" as const, row, answer: answerOf(row) };
-      const both = (["pretrained", "scratch"] as Approach[]).map((c) => verdict(data, r, c));
-      expect(both[0]).not.toBe(both[1]);
-      for (const v of both) {
-        expect(v).toContain(String(row.wordsMistakes));
-        expect(v).toContain(String(row.meaningsMistakes));
-        if (row.draws > 1) expect(v).toMatch(/\d+ of 10 draws/);
-        expect(v).not.toMatch(/\u2014/);
-      }
+  it("every plan pick says what that plan measured, and differs by pick", () => {
+    for (const r of planRounds(data)) {
+      const said = r.plans.map((p) => verdict(data, r, p.id));
+      expect(new Set(said).size).toBe(4);
+      r.plans.forEach((p, i) => expect(said[i]).toContain(String(p.mistakes)));
     }
   });
 });

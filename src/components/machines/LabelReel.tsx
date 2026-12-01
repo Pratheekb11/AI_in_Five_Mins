@@ -8,7 +8,7 @@ import type { LabelsData } from "@/lib/game/labelBudget";
  * a person stamps it (supervised), the stamp goes and the messages fall into
  * groups (unsupervised), the text is cut before a word and the word becomes
  * its own label (self-supervised), then a person's stamp on top of free labels.
- * It teaches the three kinds and gives none of the game's answers away.
+ * The game then asks the same question of other cases.
  */
 
 const STAGES = ["stamp", "groups", "hidden", "together"] as const;
@@ -30,7 +30,7 @@ export function LabelReel({ data }: { data: LabelsData }) {
   const caption: Record<Stage, { label: string; caption: string }> = {
     stamp: {
       label: "Supervised",
-      caption: `A real text message, and its label: spam. Every one of the ${fmt(data.split.train + data.split.test)} messages in this collection came labelled by people. Learning from labelled examples is supervised learning. The labels cost people's time.`,
+      caption: `A real text message, and its label: spam. Every one of the ${fmt(data.split.train + data.split.test)} messages in this collection came labelled by people. Learning from labelled examples is supervised learning. Labels cost time: the spam here was found by hand, page by page, in people's complaints on a phone forum.`,
     },
     groups: {
       label: "Unsupervised",
@@ -41,8 +41,8 @@ export function LabelReel({ data }: { data: LabelsData }) {
       caption: `Cut the text before a word and ask for the next one. The answer was in the text all along, so the label is free: self-supervised learning. Chatbots learn to write this way, guessing the next word billions of times.`,
     },
     together: {
-      label: "Together",
-      caption: `Free labels first, to learn how text is written; then a few people's labels on top, for your task. That is pretraining, then fine-tuning. How many labels you can afford decides which pays off.`,
+      label: "Both",
+      caption: `Most real systems mix them: a model pretrained on huge amounts of text, mostly without labels, then something small trained on top with a few people's labels. How many labels you can afford decides how much that start is worth.`,
     },
   };
   const steps: ReelStep[] = STAGES.map((s, i) => {
@@ -63,7 +63,8 @@ export function LabelReel({ data }: { data: LabelsData }) {
       footnote={
         <>
           The message and the group sizes are real: SMS Spam Collection.
-          Groups by k-means on GloVe word meanings, with no labels.
+          Groups by k-means, with no labels, on each message as 384 numbers
+          from a pretrained text encoder.
         </>
       }
     >

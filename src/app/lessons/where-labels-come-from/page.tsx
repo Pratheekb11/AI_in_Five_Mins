@@ -24,12 +24,14 @@ const fmt = (n: number) => n.toLocaleString("en-GB");
 const row = (n: number) => data.curve.find((r) => r.labelled === n)!;
 const fewest = data.curve[0];
 const all = data.curve[data.curve.length - 1];
-const lastPretrained = data.curve.filter((r) => answerOf(r) === "pretrained").at(-1)!;
-const firstScratch = data.curve.find((r) => answerOf(r) === "scratch")!;
+const sureRow = (n: number) => data.curve.find((r) => r.labelled === n)!;
 const two = data.groups["2"];
+const spammy = two.spamShare.indexOf(Math.max(...two.spamShare));
 const eight = data.groups["8"];
 const topShare = Math.round(Math.max(...eight.spamShare));
 const r100 = row(100);
+/* The largest budget pretrained won in at least 9 of 10 random tries. */
+const lastSure = data.curve.filter((r) => answerOf(r) === "pretrained" && r.meaningsWins >= 9).at(-1)!.labelled;
 const [warm] = data.weather.groups;
 
 const SOURCES: Source[] = [
@@ -41,17 +43,10 @@ const SOURCES: Source[] = [
     licence: "Free to use with attribution to the authors' 2011 paper",
   },
   {
-    title: "GloVe: Global Vectors for Word Representation",
-    publisher: "Pennington, Socher & Manning (EMNLP 2014)",
-    url: "https://aclanthology.org/D14-1162/",
-    used: "Word meanings learned with no labels from 6 billion words: the grouping of messages, and the nearest words to \"ringtone\".",
-    licence: "Vectors released under the PDDL",
-  },
-  {
     title: "all-MiniLM-L6-v2",
     publisher: "sentence-transformers (Hugging Face model card)",
     url: "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2",
-    used: "The pretrained text encoder, frozen: 384 numbers per message. Pretrained on unlabelled text, then trained to match sentences that go together across a billion pairs. Nobody labelled anything spam.",
+    used: "The pretrained text encoder, frozen: 384 numbers per message, for the pretrained filters and for grouping with no labels. Trained on about a billion sentence pairs, mostly ones that occur naturally (a Reddit comment and its reply, a paper's title and abstract) plus some smaller human-labelled sets. Nothing labelled spam.",
     licence: "Apache 2.0",
   },
   {
@@ -74,31 +69,31 @@ const CHECK: CheckBeat[] = [
     kind: "sort",
     prompt: "Where does each model's answer come from?",
     buckets: [
-      { id: "sup", label: "Supervised", hint: "people wrote the answers" },
+      { id: "sup", label: "Supervised", hint: "a person's answer for each example" },
       { id: "unsup", label: "Unsupervised", hint: "no answers at all" },
-      { id: "self", label: "Self-supervised", hint: "hidden in the data itself" },
+      { id: "self", label: "Self-supervised", hint: "the answer is part of the example" },
     ],
     items: [
-      { id: "fraud", text: "Flag fraud, learning from past payments investigators marked as fraud", bucket: "sup" },
-      { id: "xray", text: "Read X-rays, learning from radiologists' diagnoses", bucket: "sup" },
-      { id: "shoppers", text: "Group customers by what they buy, with nothing else to go on", bucket: "unsup" },
+      { id: "fraud", text: "Flag fraud from the payments customers later disputed", bucket: "sup" },
+      { id: "reviews", text: "Read reviews, using the star ratings their writers gave", bucket: "sup" },
+      { id: "shoppers", text: "Group customers by what they buy", bucket: "unsup" },
       { id: "news", text: "Sort a year of news articles into topics nobody has listed yet", bucket: "unsup" },
-      { id: "write", text: "Learn to write by guessing the next word of web pages", bucket: "self" },
+      { id: "write", text: "Learn to write by predicting the next word of web pages", bucket: "self" },
       { id: "patch", text: "Learn about photos by filling in a patch that was cut out", bucket: "self" },
     ],
     because:
-      "Investigators and radiologists wrote answers: supervised. Grouping shoppers or articles has no answers to learn from: unsupervised. The next word and the missing patch were in the data already: self-supervised, free at any scale. Many books count self-supervised as a kind of unsupervised, since no person writes a label; what sets it apart is that it turns the data into a question with an answer.",
+      "A disputed payment and a star rating are people's answers, collected for free as a by-product: supervised. Grouping shoppers or articles has no answers to learn from: unsupervised. The next word and the missing patch were in the data already: self-supervised, free at any scale. Many books count self-supervised as a kind of unsupervised, since no person gives a label; what sets it apart is that it turns the data into a question with an answer.",
   },
   {
     kind: "choice",
     prompt: "You have 100 labelled support tickets to route to five teams. What do you try first?",
     options: [
-      "A pretrained text encoder with a small classifier on top, scored on held-out tickets",
-      "A model trained from scratch on the 100, since they are your own data, scored on held-out tickets",
-      "k-means into five groups, one per team, then check the groups on held-out tickets",
+      "A pretrained text encoder with a small classifier on top, scored with repeated cross-validation",
+      "A word-count model trained on the 100 tickets alone, scored with repeated cross-validation",
+      "Cluster the tickets into five groups, then name each group after the team it most resembles",
     ],
     answer: 0,
-    because: `At 100 labels in this chapter's measurement, starting pretrained made ${r100.meaningsMistakes} mistakes and learning from the labels alone ${r100.wordsMistakes}; pretrained won all ${r100.meaningsWins} draws. k-means finds its own five groups, not your five teams. Once you have thousands of tickets, measure the from-scratch model again.`,
+    because: `At 100 labels in this chapter's measurement, starting pretrained made ${r100.meaningsMistakes} mistakes and learning from the labels alone ${r100.wordsMistakes}; pretrained won ${r100.meaningsWins} of 10 random tries. Clustering finds its own five groups, not your five teams. Also worth trying now: ask a large language model to route each ticket with no training at all, and score it on the same tickets.`,
   },
 ];
 
@@ -136,29 +131,30 @@ export default function WhereLabelsComeFromLesson() {
         </h2>
         <ul className="space-y-2 text-[0.9375rem] leading-snug">
           <li><strong>Supervised:</strong> people wrote the answers. Use it when only a person knows the answer you want, like which texts you call junk.</li>
-          <li><strong>Unsupervised:</strong> no answers; it finds groups. On Oxford weather it found summer ({warm.aprToSep} of its {warm.months} warm months fall April to September). On spam, junking the spammier of two groups made {two.topGroupMistakes} mistakes, worse than junking nothing ({data.testSpam}). It finds structure, not your question.</li>
+          <li><strong>Unsupervised:</strong> no answers; it finds groups. On Oxford weather it found summer ({warm.aprToSep} of its {warm.months} warm months fall April to September). On spam, junking the spammier of two groups made {two.topGroupMistakes} mistakes: a little better than junking nothing ({data.testSpam}), far worse than a filter trained on the labels ({all.wordsMistakes}). It finds structure, not your question.</li>
           <li><strong>Self-supervised:</strong> the answer is in the data, like the next word. Free, so it scales to billions. It is how every chatbot is pretrained, and how the encoder here began.</li>
-          <li><strong>Few labels, start pretrained; many, measure your own too.</strong> With {fewest.labelled} labels: {fewest.meaningsMistakes} mistakes against {fewest.wordsMistakes}. With all {fmt(all.labelled)}: {all.meaningsMistakes} against {all.wordsMistakes}. The lines crossed between {lastPretrained.labelled} and {firstScratch.labelled}, for this task and these models.</li>
+          <li><strong>Few labels, start pretrained; many, measure your own too.</strong> With {fewest.labelled} labels: {fewest.meaningsMistakes} mistakes against {fewest.wordsMistakes}. With all {fmt(all.labelled)}: {all.meaningsMistakes} against {all.wordsMistakes}. Pretrained won clearly up to {lastSure} labels; your own model only with all {fmt(all.labelled)}. In between, the random tries split both ways: measure both. That holds for this task and these models.</li>
         </ul>
         <p className="label text-ink-faint pt-1">At work: a few hundred labels, both ways</p>
         <pre className="bg-paper-sunk border-ink/15 overflow-x-auto rounded-[2px] border p-2.5 text-[0.75rem] leading-snug"><code className="font-data">{`from sentence_transformers import SentenceTransformer
 from sklearn.feature_extraction.text import CountVectorizer
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import classification_report
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import RepeatedStratifiedKFold, cross_validate
+from sklearn.pipeline import make_pipeline
 
-tr, te, ytr, yte = train_test_split(texts, labels, test_size=0.2, stratify=labels)
-clf = lambda: LogisticRegression(max_iter=1000, class_weight="balanced")
+enc = SentenceTransformer("all-MiniLM-L6-v2")      # never saw your labels
+clf = lambda: LogisticRegression(max_iter=5000, class_weight="balanced")
+pretrained = (enc.encode(texts), clf())
+own = (texts, make_pipeline(CountVectorizer(binary=True), clf()))
 
-enc = SentenceTransformer("all-MiniLM-L6-v2")    # never saw your labels
-pre = clf().fit(enc.encode(tr), ytr)
-print(classification_report(yte, pre.predict(enc.encode(te))))
-
-bag = CountVectorizer().fit(tr)                   # your labels alone
-own = clf().fit(bag.transform(tr), ytr)
-print(classification_report(yte, own.predict(bag.transform(te))))`}</code></pre>
+cv = RepeatedStratifiedKFold(n_splits=5, n_repeats=10, random_state=0)
+for name, (X, model) in {"pretrained": pretrained, "own": own}.items():
+    s = cross_validate(model, X, labels, cv=cv, scoring=["precision", "recall"])
+    print(name, s["test_precision"].mean(), s["test_recall"].mean())`}</code></pre>
         <p className="text-[0.9375rem] leading-snug">
-          Read the rare class&rsquo;s recall and precision, not the accuracy line.
+          With a few hundred labels, one split leaves a handful of the rare
+          class to score on, so repeat the split many times, as this chapter
+          did, and read precision and recall, not accuracy.
           The encoder here is frozen: only the small classifier on top learns,
           which is why thousands of labels overtook it. Fine-tuning the encoder
           itself was not measured here; Howard and Ruder, fine-tuning a whole
@@ -186,11 +182,12 @@ print(classification_report(yte, own.predict(bag.transform(te))))`}</code></pre>
               squared distance from each point to its nearest centre as small as
               it can. On {fmt(data.split.train)} messages, two groups came out{" "}
               {fmt(two.sizes[0])} and {fmt(two.sizes[1])} strong, {Math.round(two.spamShare[0])}%
-              and {Math.round(two.spamShare[1])}% spam. The first holds{" "}
-              {two.spamCounts[0]} of the {two.trainSpam} training spam, so it
+              and {Math.round(two.spamShare[1])}% spam. One holds{" "}
+              {two.spamCounts[spammy]} of the {two.trainSpam} training spam, so it
               did find a spam-ish direction, but calling it spam makes{" "}
               {two.topGroupMistakes} mistakes on the held-back messages, against{" "}
-              {data.testSpam} for flagging nothing. With eight groups, one was{" "}
+              {data.testSpam} for flagging nothing and {all.wordsMistakes} for a
+              filter trained on the labels. With eight groups, one was{" "}
               {topShare}% spam, and a person naming it would catch{" "}
               {eight.spamCaught} of {eight.spamTotal} spam with {eight.mistakes}{" "}
               mistakes. Naming it is a label.
@@ -202,12 +199,11 @@ print(classification_report(yte, own.predict(bag.transform(te))))`}</code></pre>
               for the words before it:{" "}
               <span className="font-data">(w₁ … w_(t−1)) → w_t</span>, T − 1
               labels nobody wrote. A chatbot&rsquo;s pretraining is exactly this,
-              scored with cross-entropy. GloVe, used here for grouping, is a close
-              cousin: from 6 billion words it learned 50 numbers per word so that
-              words used near the same neighbours get similar numbers. The
-              encoder began the same way, on unlabelled text, then was trained
-              to match sentences that naturally go together (a question and its
-              answer, a title and its post) across a billion pairs.
+              scored with cross-entropy. The encoder used here began as a
+              language model pretrained the same way, then was trained to match
+              sentences that go together, mostly pairs that occur naturally (a
+              comment and its reply, a title and its post), across about a
+              billion pairs.
             </p>
             <p>
               <strong>4. Why pretrained wins with few labels.</strong> A message
@@ -219,21 +215,23 @@ print(classification_report(yte, own.predict(bag.transform(te))))`}</code></pre>
             </p>
             <p>
               <strong>5. Why the lines cross.</strong> The encoder is frozen, so
-              more labels only retrain the 385 weights on top: {lastPretrained.meaningsMistakes}{" "}
-              mistakes at {lastPretrained.labelled} labels, {all.meaningsMistakes} at{" "}
-              {fmt(all.labelled)}. From scratch keeps learning this task&rsquo;s own
-              words: {all.wordsMistakes} with every label. Between{" "}
-              {lastPretrained.labelled} and {firstScratch.labelled} the draws
+              more labels only retrain the 385 weights on top:{" "}
+              {sureRow(lastSure).meaningsMistakes} mistakes at {lastSure} labels,{" "}
+              {all.meaningsMistakes} at {fmt(all.labelled)}. From scratch keeps
+              learning this task&rsquo;s own words: {all.wordsMistakes} with every
+              label. Between {lastSure} and {fmt(all.labelled)} the random tries
               split both ways; that is the zone where you measure both. The cost
               of a label decides which side you can afford to be on.
             </p>
             <p>
               <strong>6. How it was measured.</strong> The same 80/20 split as every
-              spam number on this site. For each budget, ten random draws of that
+              spam number on this site. For each budget, ten random tries of that
               many labelled training messages (each with at least one spam), both
               models trained with class-balanced weights (spam is rare, so each
-              class counts equally), both scored on the {fmt(data.split.test)}{" "}
-              held-back messages, averaged, and each draw&rsquo;s winner counted.
+              class counts equally) until training loss stopped improving (by
+              less than one part in a million over 25 passes, at most 20,000),
+              both scored on the {fmt(data.split.test)}{" "}
+              held-back messages, averaged, and each try&rsquo;s winner counted.
               A mistake is a missed spam or a false alarm.
             </p>
           </div>

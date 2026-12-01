@@ -494,41 +494,87 @@ later runs read the cache.
   every spam number on the site: 4,459 training messages, 1,115 held back,
   156 of them spam.
 - **From your labels:** logistic regression on which words appear,
-  vocabulary taken only from the labelled messages; full batch, 300 epochs,
-  rate 0.5, L2 0.001.
+  vocabulary taken only from the labelled messages; full batch, rate 0.5,
+  L2 0.001.
 - **Pretrained:** all-MiniLM-L6-v2, frozen, mean-pooled and normalised: 384
   numbers per message (model card:
   https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2, pretrained on
   unlabelled text then trained contrastively on about a billion sentence
-  pairs; nothing labelled spam). Logistic regression on top, rate 2.
+  pairs, mostly naturally occurring (726M Reddit comment-reply pairs, paper
+  titles and abstracts) plus smaller human-labelled sets such as SNLI; nothing
+  labelled spam). Logistic regression on top, rate 2.
 - **Both** use class-balanced weights (each class half the loss): spam is
   13%, and without balancing the word model raised no false alarms at any
   budget, which flattered the encoder.
+- **Both are trained to convergence:** until the regularised training loss
+  improves by less than one part in a million over 25 passes, at most 20,000.
+  An earlier build stopped at a fixed 300 passes, which held the encoder back
+  and made 1,000 labels look like a clear win for your own model (9 of 10
+  tries). Converged, it is a coin flip.
 - **Budgets:** 10, 20, 50, 100, 200, 500, 1,000 and all 4,459 labels. Below
-  the full set, ten draws each (redrawn until a draw holds a spam and a ham);
-  mistakes averaged and each draw's winner counted. Pretrained wins 20, 50,
-  100 in 10 of 10 draws (102/142, 54/113, 45/84 mistakes); your own labels
-  win 1,000 in 9 of 10 (28/36) and the full set (22/38, one run). 10, 200
-  and 500 split (pretrained 8 of 10, 7 of 10; yours 6 of 10) and **are never dealt in the game**: a
-  round is dealt only if its winner took at least 9 draws in 10.
+  the full set, ten random tries each (redrawn until a try holds a spam and a
+  ham); mistakes averaged and each try's winner counted. Mistakes, pretrained
+  against your own: 10: 103/153, 20: 104/149, 50: 55/126, 100: 43/92,
+  200: 38/57, 500: 32/34, 1,000: 30/28, all: 31/18. Pretrained wins 9 or 10 of 10 tries
+  up to 200; 500 and 1,000 split; your own wins with every label.
+- **Spending rounds** are chosen by rule in `src/lib/game/labelBudget.ts`:
+  targets in steps of 5, the answer is the plan with the fewest labels that
+  meets the target with 8% to spare, and every plan with as few labels or
+  fewer misses it by 8%.
 - **Not claimed:** that the crossover sits at 200-500 labels in general. It
   belongs to this task and these two models; fine-tuning the encoder itself
   was not measured.
-- **Unsupervised, spam:** k-means on each training message's average GloVe
-  6B 50-d vector, k = 2 and 8, ten seeded starts, lowest inertia kept. Two
-  groups: 1,652 and 2,807 messages, 26.3% and 5.6% spam (434 of the 591
-  training spam in the first). Calling the spammier group spam makes 306
-  mistakes on the held-back messages, against 156 for flagging nothing.
-  Eight groups: one 66.8% spam.
+- **Unsupervised, spam:** k-means on the same frozen encoder's 384 numbers
+  per training message, k = 2 and 8, ten seeded starts, lowest inertia kept.
+  Two groups: 3,239 and 1,220 messages, 0.8% and 46.2% spam. Calling
+  the spammier group spam makes 145 mistakes on the held-back messages,
+  against 156 for flagging nothing and 18 for a filter trained on every label.
+  Eight groups: one 90.3% spam. (An earlier build clustered averaged
+  GloVe vectors instead, a weaker representation, and got 306.)
 - **Unsupervised, weather:** Met Office Oxford, 360 months 1996-2025,
   average high and sunshine, standardised, k-means k = 2, ten seeded starts.
   Warm group 172 months (20.2°C, 190 hours of sun), 167 of them April to
   September; cool group 188 (10.7°C, 86 hours).
-- **Self-supervised, words:** GloVe 6B 50-d (400,000 words), the five nearest
-  by cosine to "ringtone" among lowercase alphabetic words: downloads,
-  ringtones, perpetuum, spotify, itunes. Printed as measured.
 - **Self-supervised, characters:** chapter 1's numbers, read from
   `write.json`: 127,964 training characters, cross-entropy 3.5835 nats
   blind (36 characters) to 1.712 held out, about 5.5 in perplexity.
 - **Reel examples:** the first training spam and ham with at least eight
   words and no run of seven or more digits (no phone numbers).
+
+## loss.json (AI engineer, chapter 5: Loss, accuracy, and the gap between them)
+
+`node data/scripts/build-loss.mjs`, about 5 minutes, deterministic (no
+randomness after the split). Needs `data/raw/sms-minilm.json`, which
+`build-labels.mjs` writes on its first run.
+
+- **Data:** SMS Spam Collection v.1, the site's one 80/20 split (seed
+  20260802): 4,459 to train, 1,115 held back, 156 of them spam.
+- **Runs:** logistic regression on which words appear (vocabulary from the
+  training texts), full batch, learning rate 2, no regularisation, 3,000
+  passes, checkpoints at 1, 5, 10, 20, 50, 100, 200, 300, 500, 1,000, 1,500,
+  2,000 and 3,000. Once plain, once with class-balanced weights. At each
+  checkpoint: training accuracy and loss, and on the held-back texts accuracy,
+  mean cross-entropy (nats), caught, missed, false alarms, and mistakes made
+  with over 99% confidence.
+- **The gap:** plain run, 1,000 to 3,000 passes: held-out accuracy 98.30% to
+  98.39%, held-out loss 0.0627 to 0.0674, mistakes over 99% sure 4 to 6.
+  Training loss falls at every checkpoint from 100 on, in both runs.
+- **Other filters:** logistic regression on the frozen all-MiniLM-L6-v2
+  encoding (300 passes, rate 2, L2 0.001), plain and balanced; multinomial
+  naive Bayes with add-one smoothing (98.65%, 4 false alarms, loss 0.0990).
+- **Flag nothing:** a constant probability equal to the training spam share:
+  86.01% accuracy, loss 0.4050.
+- **Reel texts,** picked by rule from the plain run among held-out texts of
+  at most 140 characters with no phone number and no HTML entity: the spam
+  and the real text, each right at every checkpoint from 100 passes on, whose
+  probability moves most between 100 and 3,000 passes; and the spam the
+  filter is surest is not spam at 3,000 passes (a joke text the collection
+  labels spam, 0.000121).
+- **Game rounds** are chosen by rule in `src/lib/game/shipWhich.ts`: run
+  pairs from 100 passes on where held-out loss moves the same way at every
+  checkpoint between, by at least 2% in all, while accuracy stays within 0.1
+  points (for overconfidence, or rises, and the count of mistakes made over
+  99% sure goes up); ship pairs
+  within 2 accuracy points where one filter wins clearly on the job's own
+  number. Each game deals one ship call where accuracy points the right way
+  and one where it does not.

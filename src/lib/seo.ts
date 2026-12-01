@@ -333,6 +333,18 @@ const SEO: Record<string, LessonSeo> = {
       "k-means clustering",
     ],
   },
+  "loss-vs-accuracy": {
+    title: "Loss vs accuracy: which number to trust",
+    description:
+      "Accuracy can rise while loss gets worse. Read real training runs, ship real spam filters, and learn when to judge by loss, false alarms or misses.",
+    keywords: [
+      "loss vs accuracy",
+      "cross entropy loss explained",
+      "precision and recall",
+      "model calibration",
+      "validation loss increasing accuracy increasing",
+    ],
+  },
   "how-models-learn": {
     title: "How do AI models learn?",
     description:

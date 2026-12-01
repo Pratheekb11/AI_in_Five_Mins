@@ -461,7 +461,7 @@ export const LESSONS: Lesson[] = [
     title: "Supervised, unsupervised, self-supervised",
     standfirst:
       "Every model learns from answers. Who wrote them? Spend a label budget on real spam, and see why the next word is the free label that built every chatbot.",
-    nugget: "Labels are the cost. Few labels? Start from a model that learned without them.",
+    nugget: "Labels are the cost. Few labels? Start from a pretrained model, then measure.",
     machine: "Label Budget",
     minutes: 6,
     ink: "pink",
@@ -474,6 +474,27 @@ export const LESSONS: Lesson[] = [
       try: "Put a pretrained encoder under a small classifier, and score it against a from-scratch baseline on the same held-out set.",
     },
   },
+  {
+    slug: "loss-vs-accuracy",
+    track: "engineer",
+    number: 5,
+    title: "Loss, accuracy, and the gap between them",
+    standfirst:
+      "Accuracy is what you report; loss is what training sees. Read real training runs and ship real spam filters, and learn which number each job needs.",
+    nugget: "Never report accuracy alone. Train on loss, ship on the mistake the job pays for.",
+    machine: "Ship Which",
+    minutes: 6,
+    ink: "blue",
+    status: "ready",
+    feynman: "Why can accuracy go up while loss gets worse, and how do you choose which number to judge a model by?",
+    habit: {
+      kicker: "Next time someone shows you one accuracy number",
+      line: "Ask for the loss and the two kinds of mistake.",
+      instead: "Ship the model with the higher accuracy.",
+      try: "Print log_loss and the confusion matrix next to accuracy, and pick the number the job pays for before you look at any of them.",
+    },
+  },
+
 
   // --------------------------------------------------------- down the rabbit hole --
   {
@@ -560,7 +581,7 @@ export const LESSONS: Lesson[] = [
 export type ComingNext = { number: number; title: string };
 
 const COMING_NEXT: Partial<Record<Track, ComingNext>> = {
-  engineer: { number: 5, title: "Loss, accuracy, and the gap between them" },
+  engineer: { number: 6, title: "Validation: learning or memorising?" },
 };
 
 export function comingNext(slug: string): ComingNext | undefined {

@@ -1,0 +1,663 @@
+{
+ "generatedBy": "data/scripts/build-loss.mjs",
+ "split": {
+  "train": 4459,
+  "test": 1115,
+  "testSpam": 156,
+  "seed": 20260802
+ },
+ "flagNothing": {
+  "accuracy": 86.01,
+  "loss": 0.405,
+  "caught": 0,
+  "falseAlarms": 0,
+  "missed": 156,
+  "deleted": 0,
+  "deletedReal": 0,
+  "sureWrong": 0
+ },
+ "checkpoints": [
+  1,
+  5,
+  10,
+  20,
+  50,
+  100,
+  200,
+  300,
+  500,
+  1000,
+  1500,
+  2000,
+  3000
+ ],
+ "examples": [
+  {
+   "role": "sure",
+   "body": "Ever thought about living a good life with a perfect partner? Just txt back NAME and AGE to join the mobile community. (100p/SMS)",
+   "spam": true,
+   "p": [
+    0.2177,
+    0.2706,
+    0.3604,
+    0.4658,
+    0.6185,
+    0.7295,
+    0.8251,
+    0.8704,
+    0.9142,
+    0.9519,
+    0.9648,
+    0.9719,
+    0.9801
+   ]
+  },
+  {
+   "role": "ham",
+   "body": "Your opinion about me? 1. Over 2. Jada 3. Kusruthi 4. Lovable 5. Silent 6. Spl character 7. Not matured 8. Stylish 9. Simple Pls reply..",
+   "spam": false,
+   "p": [
+    0.2682,
+    0.286,
+    0.3245,
+    0.3473,
+    0.331,
+    0.2731,
+    0.1938,
+    0.1475,
+    0.09523,
+    0.0456,
+    0.02902,
+    0.0211,
+    0.01358
+   ]
+  },
+  {
+   "role": "missed",
+   "body": "Do you ever notice that when you're driving, anyone going slower than you is an idiot and everyone driving faster than you is a maniac?",
+   "spam": true,
+   "p": [
+    0.1883,
+    0.1045,
+    0.07292,
+    0.04458,
+    0.02104,
+    0.01135,
+    0.00574,
+    0.003673,
+    0.00194,
+    0.0006958,
+    0.0003636,
+    0.0002299,
+    0.0001209
+   ]
+  }
+ ],
+ "runs": {
+  "plain": [
+   {
+    "passes": 1,
+    "train": {
+     "accuracy": 86.75,
+     "loss": 0.4139
+    },
+    "test": {
+     "accuracy": 86.01,
+     "loss": 0.4205,
+     "caught": 0,
+     "falseAlarms": 0,
+     "missed": 156,
+     "deleted": 0,
+     "deletedReal": 0,
+     "sureWrong": 0
+    }
+   },
+   {
+    "passes": 5,
+    "train": {
+     "accuracy": 89.57,
+     "loss": 0.2692
+    },
+    "test": {
+     "accuracy": 88.61,
+     "loss": 0.2836,
+     "caught": 29,
+     "falseAlarms": 0,
+     "missed": 127,
+     "deleted": 0,
+     "deletedReal": 0,
+     "sureWrong": 0
+    }
+   },
+   {
+    "passes": 10,
+    "train": {
+     "accuracy": 94.46,
+     "loss": 0.1936
+    },
+    "test": {
+     "accuracy": 93.27,
+     "loss": 0.2114,
+     "caught": 81,
+     "falseAlarms": 0,
+     "missed": 75,
+     "deleted": 0,
+     "deletedReal": 0,
+     "sureWrong": 0
+    }
+   },
+   {
+    "passes": 20,
+    "train": {
+     "accuracy": 96.66,
+     "loss": 0.1342
+    },
+    "test": {
+     "accuracy": 95.34,
+     "loss": 0.1545,
+     "caught": 104,
+     "falseAlarms": 0,
+     "missed": 52,
+     "deleted": 0,
+     "deletedReal": 0,
+     "sureWrong": 0
+    }
+   },
+   {
+    "passes": 50,
+    "train": {
+     "accuracy": 97.91,
+     "loss": 0.0835
+    },
+    "test": {
+     "accuracy": 97.13,
+     "loss": 0.1066,
+     "caught": 124,
+     "falseAlarms": 0,
+     "missed": 32,
+     "deleted": 6,
+     "deletedReal": 0,
+     "sureWrong": 0
+    }
+   },
+   {
+    "passes": 100,
+    "train": {
+     "accuracy": 98.59,
+     "loss": 0.0594
+    },
+    "test": {
+     "accuracy": 97.58,
+     "loss": 0.0854,
+     "caught": 129,
+     "falseAlarms": 0,
+     "missed": 27,
+     "deleted": 27,
+     "deletedReal": 0,
+     "sureWrong": 0
+    }
+   },
+   {
+    "passes": 200,
+    "train": {
+     "accuracy": 98.99,
+     "loss": 0.0421
+    },
+    "test": {
+     "accuracy": 97.76,
+     "loss": 0.0724,
+     "caught": 131,
+     "falseAlarms": 0,
+     "missed": 25,
+     "deleted": 54,
+     "deletedReal": 0,
+     "sureWrong": 2
+    }
+   },
+   {
+    "passes": 300,
+    "train": {
+     "accuracy": 99.19,
+     "loss": 0.0338
+    },
+    "test": {
+     "accuracy": 98.12,
+     "loss": 0.0676,
+     "caught": 135,
+     "falseAlarms": 0,
+     "missed": 21,
+     "deleted": 68,
+     "deletedReal": 0,
+     "sureWrong": 2
+    }
+   },
+   {
+    "passes": 500,
+    "train": {
+     "accuracy": 99.44,
+     "loss": 0.0246
+    },
+    "test": {
+     "accuracy": 98.3,
+     "loss": 0.0639,
+     "caught": 137,
+     "falseAlarms": 0,
+     "missed": 19,
+     "deleted": 78,
+     "deletedReal": 0,
+     "sureWrong": 2
+    }
+   },
+   {
+    "passes": 1000,
+    "train": {
+     "accuracy": 99.75,
+     "loss": 0.0144
+    },
+    "test": {
+     "accuracy": 98.3,
+     "loss": 0.0627,
+     "caught": 137,
+     "falseAlarms": 0,
+     "missed": 19,
+     "deleted": 92,
+     "deletedReal": 0,
+     "sureWrong": 4
+    }
+   },
+   {
+    "passes": 1500,
+    "train": {
+     "accuracy": 99.89,
+     "loss": 0.0099
+    },
+    "test": {
+     "accuracy": 98.3,
+     "loss": 0.0637,
+     "caught": 137,
+     "falseAlarms": 0,
+     "missed": 19,
+     "deleted": 100,
+     "deletedReal": 0,
+     "sureWrong": 5
+    }
+   },
+   {
+    "passes": 2000,
+    "train": {
+     "accuracy": 99.98,
+     "loss": 0.0075
+    },
+    "test": {
+     "accuracy": 98.21,
+     "loss": 0.065,
+     "caught": 136,
+     "falseAlarms": 0,
+     "missed": 20,
+     "deleted": 106,
+     "deletedReal": 0,
+     "sureWrong": 5
+    }
+   },
+   {
+    "passes": 3000,
+    "train": {
+     "accuracy": 100,
+     "loss": 0.005
+    },
+    "test": {
+     "accuracy": 98.39,
+     "loss": 0.0674,
+     "caught": 138,
+     "falseAlarms": 0,
+     "missed": 18,
+     "deleted": 113,
+     "deletedReal": 0,
+     "sureWrong": 6
+    }
+   }
+  ],
+  "balanced": [
+   {
+    "passes": 1,
+    "train": {
+     "accuracy": 46.89,
+     "loss": 0.6758
+    },
+    "test": {
+     "accuracy": 46.64,
+     "loss": 0.6788,
+     "caught": 156,
+     "falseAlarms": 595,
+     "missed": 0,
+     "deleted": 0,
+     "deletedReal": 0,
+     "sureWrong": 0
+    }
+   },
+   {
+    "passes": 5,
+    "train": {
+     "accuracy": 97.51,
+     "loss": 0.3644
+    },
+    "test": {
+     "accuracy": 97.22,
+     "loss": 0.3736,
+     "caught": 140,
+     "falseAlarms": 15,
+     "missed": 16,
+     "deleted": 0,
+     "deletedReal": 0,
+     "sureWrong": 0
+    }
+   },
+   {
+    "passes": 10,
+    "train": {
+     "accuracy": 98.09,
+     "loss": 0.257
+    },
+    "test": {
+     "accuracy": 97.67,
+     "loss": 0.2686,
+     "caught": 140,
+     "falseAlarms": 10,
+     "missed": 16,
+     "deleted": 1,
+     "deletedReal": 0,
+     "sureWrong": 0
+    }
+   },
+   {
+    "passes": 20,
+    "train": {
+     "accuracy": 98.36,
+     "loss": 0.1775
+    },
+    "test": {
+     "accuracy": 97.85,
+     "loss": 0.1914,
+     "caught": 140,
+     "falseAlarms": 8,
+     "missed": 16,
+     "deleted": 7,
+     "deletedReal": 0,
+     "sureWrong": 0
+    }
+   },
+   {
+    "passes": 50,
+    "train": {
+     "accuracy": 98.56,
+     "loss": 0.1088
+    },
+    "test": {
+     "accuracy": 97.94,
+     "loss": 0.1264,
+     "caught": 141,
+     "falseAlarms": 8,
+     "missed": 15,
+     "deleted": 50,
+     "deletedReal": 0,
+     "sureWrong": 0
+    }
+   },
+   {
+    "passes": 100,
+    "train": {
+     "accuracy": 99.08,
+     "loss": 0.0743
+    },
+    "test": {
+     "accuracy": 98.12,
+     "loss": 0.0966,
+     "caught": 140,
+     "falseAlarms": 5,
+     "missed": 16,
+     "deleted": 73,
+     "deletedReal": 0,
+     "sureWrong": 0
+    }
+   },
+   {
+    "passes": 200,
+    "train": {
+     "accuracy": 99.62,
+     "loss": 0.0485
+    },
+    "test": {
+     "accuracy": 98.39,
+     "loss": 0.077,
+     "caught": 142,
+     "falseAlarms": 4,
+     "missed": 14,
+     "deleted": 83,
+     "deletedReal": 0,
+     "sureWrong": 1
+    }
+   },
+   {
+    "passes": 300,
+    "train": {
+     "accuracy": 99.78,
+     "loss": 0.0364
+    },
+    "test": {
+     "accuracy": 98.48,
+     "loss": 0.0692,
+     "caught": 142,
+     "falseAlarms": 3,
+     "missed": 14,
+     "deleted": 96,
+     "deletedReal": 0,
+     "sureWrong": 1
+    }
+   },
+   {
+    "passes": 500,
+    "train": {
+     "accuracy": 99.91,
+     "loss": 0.0244
+    },
+    "test": {
+     "accuracy": 98.39,
+     "loss": 0.0625,
+     "caught": 141,
+     "falseAlarms": 3,
+     "missed": 15,
+     "deleted": 106,
+     "deletedReal": 0,
+     "sureWrong": 1
+    }
+   },
+   {
+    "passes": 1000,
+    "train": {
+     "accuracy": 99.98,
+     "loss": 0.0133
+    },
+    "test": {
+     "accuracy": 98.39,
+     "loss": 0.0583,
+     "caught": 141,
+     "falseAlarms": 3,
+     "missed": 15,
+     "deleted": 115,
+     "deletedReal": 0,
+     "sureWrong": 2
+    }
+   },
+   {
+    "passes": 1500,
+    "train": {
+     "accuracy": 100,
+     "loss": 0.0092
+    },
+    "test": {
+     "accuracy": 98.48,
+     "loss": 0.0579,
+     "caught": 141,
+     "falseAlarms": 2,
+     "missed": 15,
+     "deleted": 117,
+     "deletedReal": 0,
+     "sureWrong": 4
+    }
+   },
+   {
+    "passes": 2000,
+    "train": {
+     "accuracy": 100,
+     "loss": 0.007
+    },
+    "test": {
+     "accuracy": 98.48,
+     "loss": 0.0585,
+     "caught": 141,
+     "falseAlarms": 2,
+     "missed": 15,
+     "deleted": 118,
+     "deletedReal": 0,
+     "sureWrong": 5
+    }
+   },
+   {
+    "passes": 3000,
+    "train": {
+     "accuracy": 100,
+     "loss": 0.0048
+    },
+    "test": {
+     "accuracy": 98.39,
+     "loss": 0.0601,
+     "caught": 140,
+     "falseAlarms": 2,
+     "missed": 16,
+     "deleted": 119,
+     "deletedReal": 0,
+     "sureWrong": 5
+    }
+   }
+  ]
+ },
+ "models": [
+  {
+   "id": "words-100",
+   "family": "words",
+   "label": "Word filter, 100 passes",
+   "accuracy": 97.58,
+   "loss": 0.0854,
+   "caught": 129,
+   "falseAlarms": 0,
+   "missed": 27,
+   "deleted": 27,
+   "deletedReal": 0,
+   "sureWrong": 0
+  },
+  {
+   "id": "words-1000",
+   "family": "words",
+   "label": "Word filter, 1,000 passes",
+   "accuracy": 98.3,
+   "loss": 0.0627,
+   "caught": 137,
+   "falseAlarms": 0,
+   "missed": 19,
+   "deleted": 92,
+   "deletedReal": 0,
+   "sureWrong": 4
+  },
+  {
+   "id": "words-3000",
+   "family": "words",
+   "label": "Word filter, 3,000 passes",
+   "accuracy": 98.39,
+   "loss": 0.0674,
+   "caught": 138,
+   "falseAlarms": 0,
+   "missed": 18,
+   "deleted": 113,
+   "deletedReal": 0,
+   "sureWrong": 6
+  },
+  {
+   "id": "balanced-100",
+   "family": "words",
+   "label": "Balanced word filter, 100 passes",
+   "accuracy": 98.12,
+   "loss": 0.0966,
+   "caught": 140,
+   "falseAlarms": 5,
+   "missed": 16,
+   "deleted": 73,
+   "deletedReal": 0,
+   "sureWrong": 0
+  },
+  {
+   "id": "balanced-1000",
+   "family": "words",
+   "label": "Balanced word filter, 1,000 passes",
+   "accuracy": 98.39,
+   "loss": 0.0583,
+   "caught": 141,
+   "falseAlarms": 3,
+   "missed": 15,
+   "deleted": 115,
+   "deletedReal": 0,
+   "sureWrong": 2
+  },
+  {
+   "id": "balanced-3000",
+   "family": "words",
+   "label": "Balanced word filter, 3,000 passes",
+   "accuracy": 98.39,
+   "loss": 0.0601,
+   "caught": 140,
+   "falseAlarms": 2,
+   "missed": 16,
+   "deleted": 119,
+   "deletedReal": 0,
+   "sureWrong": 5
+  },
+  {
+   "id": "encoder",
+   "family": "encoder",
+   "label": "Pretrained encoder filter",
+   "accuracy": 95.78,
+   "loss": 0.1409,
+   "caught": 110,
+   "falseAlarms": 1,
+   "missed": 46,
+   "deleted": 0,
+   "deletedReal": 0,
+   "sureWrong": 0
+  },
+  {
+   "id": "encoder-balanced",
+   "family": "encoder",
+   "label": "Balanced pretrained encoder filter",
+   "accuracy": 96.59,
+   "loss": 0.1705,
+   "caught": 147,
+   "falseAlarms": 29,
+   "missed": 9,
+   "deleted": 0,
+   "deletedReal": 0,
+   "sureWrong": 0
+  },
+  {
+   "id": "bayes",
+   "family": "bayes",
+   "label": "Naive Bayes filter",
+   "accuracy": 98.65,
+   "loss": 0.099,
+   "caught": 145,
+   "falseAlarms": 4,
+   "missed": 11,
+   "deleted": 138,
+   "deletedReal": 0,
+   "sureWrong": 5
+  }
+ ]
+}

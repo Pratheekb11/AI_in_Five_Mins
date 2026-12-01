@@ -8,10 +8,9 @@ import { LabelCurve } from "@/components/machines/LabelCurve";
 import { WORKING_LINES } from "@/lib/nimoReactions";
 import { useIsPhone } from "@/lib/useMedia";
 import {
+  answerId,
   answerOf,
   APPROACH,
-  type Approach,
-  decisive,
   type Choice,
   current,
   type LabelScene,
@@ -29,15 +28,14 @@ import {
 } from "@/lib/game/labelBudget";
 
 /**
- * Label Budget. Three rounds give a real task and ask where its labels would
- * come from; two give a number of spam labels and ask which approach makes
- * fewer mistakes on 1,115 new texts. Every reveal is a measurement.
+ * Label Budget. Two rounds give a real task and ask where its labels would
+ * come from. Two set a target for mistakes on 1,115 new texts and ask which
+ * plan, an approach and a number of labels to pay for, meets it for the
+ * fewest labels. Every reveal is a measurement.
  */
 
 const rolls = () => Array.from({ length: 8 }, () => Math.random());
 const fmt = (n: number) => n.toLocaleString("en-GB");
-
-const APPROACHES: Approach[] = ["scratch", "pretrained"];
 
 export function LabelBudget({ initialData: data }: { initialData: LabelsData }) {
   const [scene, setScene] = useState<LabelScene>(() => newScene());
@@ -52,22 +50,21 @@ export function LabelBudget({ initialData: data }: { initialData: LabelsData }) 
   const carryOn = useCallback(() => setScene((s) => next(s)), []);
 
   const r = current(scene);
-  /* Only clear wins count: in between, the draws split. */
-  const crossLow = data.curve.filter((x) => decisive(x) && answerOf(x) === "pretrained").at(-1)!.labelled;
-  const crossHigh = fmt(data.curve.find((x) => decisive(x) && answerOf(x) === "scratch")!.labelled);
   const revealed = scene.picked !== null;
-  const correct = revealed && r && scene.picked === r.answer;
-  const choices = (round: Round) =>
-    round.kind === "budget"
-      ? APPROACHES.map((a) => ({ id: a as Choice, label: APPROACH[a].label, detail: APPROACH[a].detail }))
-      : SOURCE_ORDER.map((o) => ({ id: o as Choice, label: SOURCE[o].label, detail: SOURCE[o].detail }));
+  const correct = revealed && r && scene.picked === answerId(r);
+  const ids = (round: Round): Choice[] => (round.kind === "source" ? SOURCE_ORDER : round.plans.map((p) => p.id));
+  /* Only clear wins count: in between, the random tries split both ways. */
+  const sure = (x: (typeof data.curve)[number]) =>
+    (answerOf(x) === "pretrained" ? x.meaningsWins : x.wordsWins) >= Math.ceil(x.draws * 0.9);
+  const crossLow = data.curve.filter((x) => sure(x) && answerOf(x) === "pretrained").at(-1)!.labelled;
+  const crossHigh = fmt(data.curve.find((x) => sure(x) && answerOf(x) === "scratch")!.labelled);
 
   useEffect(() => {
     if (!playing || scene.done || !r) return;
-    const ids = choices(r).map((c) => c.id);
+    const list = ids(r);
     const onKey = (e: KeyboardEvent) => {
       const n = Number(e.key);
-      if (n >= 1 && n <= ids.length) choose(ids[n - 1]);
+      if (n >= 1 && n <= list.length) choose(list[n - 1]);
       else if (e.key === "Enter" || e.key === " ") carryOn();
       else return;
       e.preventDefault();
@@ -76,53 +73,68 @@ export function LabelBudget({ initialData: data }: { initialData: LabelsData }) 
     return () => window.removeEventListener("keydown", onKey);
   }, [playing, scene.done, r, choose, carryOn]);
 
-  const question = (round: Round) => (
-    <div className={`grid gap-2 ${round.kind === "budget" ? "grid-cols-2" : "grid-cols-1 sm:grid-cols-3"}`}>
-      {choices(round).map((c, i) => (
-        <button
-          key={c.id}
-          type="button"
-          onClick={() => choose(c.id)}
-          className="tap plate hover:border-ink cursor-pointer px-3 py-2 text-left leading-snug sm:px-4 sm:py-3"
-        >
-          <span className="label text-ink-faint block">{i + 1}</span>
-          <span className="block text-[0.9375rem] font-semibold">{c.label}</span>
-          <span className="text-ink-soft block text-[0.8125rem]">{c.detail}</span>
-        </button>
-      ))}
-    </div>
-  );
+  const question = (round: Round) =>
+    round.kind === "source" ? (
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+        {SOURCE_ORDER.map((c, i) => (
+          <button
+            key={c}
+            type="button"
+            onClick={() => choose(c)}
+            className="tap plate hover:border-ink cursor-pointer px-3 py-2 text-left leading-snug sm:px-4 sm:py-3"
+          >
+            <span className="label text-ink-faint block">{i + 1}</span>
+            <span className="block text-[0.9375rem] font-semibold">{SOURCE[c].label}</span>
+            <span className="text-ink-soft block text-[0.8125rem]">{SOURCE[c].detail}</span>
+          </button>
+        ))}
+      </div>
+    ) : (
+      <div className="grid grid-cols-2 gap-2">
+        {round.plans.map((p, i) => (
+          <button
+            key={p.id}
+            type="button"
+            onClick={() => choose(p.id)}
+            className="tap plate hover:border-ink cursor-pointer px-3 py-2 text-left leading-snug"
+          >
+            <span className="label text-ink-faint block">{i + 1}</span>
+            <span className="block text-[0.9375rem] font-semibold">{APPROACH[p.approach].label}</span>
+            <span className="data text-ink-soft block text-[0.8125rem]">
+              {p.labelled === data.split.train ? `all ${fmt(p.labelled)}` : fmt(p.labelled)} labels
+            </span>
+          </button>
+        ))}
+      </div>
+    );
 
   const reveal = (round: Round, choice: Choice, live: boolean) => {
-    const ok = choice === round.answer;
-    const name = (c: Choice) =>
-      (round.kind === "budget" ? APPROACH[c as Approach].label : SOURCE[c as keyof typeof SOURCE].label).toLowerCase();
-    /* The small budget draws the curve only as far as the budget; the large one shows the cross. */
-    const shown =
-      round.kind === "budget" && round.answer === "pretrained"
-        ? data.curve.filter((x) => x.labelled <= round.row.labelled)
-        : data.curve;
+    const ok = choice === answerId(round);
+    const name =
+      round.kind === "source"
+        ? SOURCE[round.answer].label.toLowerCase()
+        : `${APPROACH[round.answer.approach].label.toLowerCase()}, ${fmt(round.answer.labelled)} labels`;
     return (
       <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} aria-live={live ? "polite" : undefined}>
         <p className="mb-2 text-[0.875rem] leading-snug sm:text-[0.9375rem]">
           <span className={`font-semibold ${ok ? "text-teal-text" : "text-pink-text"}`}>
-            {ok ? `Right: ${name(round.answer)}. ` : `Not this time: it was ${name(round.answer)}. `}
+            {ok ? `Right: ${name}. ` : `Not this time: it was ${name}. `}
           </span>
           {verdict(data, round, choice)}
         </p>
-        {round.kind === "budget" && (
+        {round.kind === "plan" && (
           <>
             <LabelCurve
-              curve={shown}
-              domain={data.curve}
+              curve={data.curve}
               flagNothing={data.testSpam}
-              at={round.row.labelled}
-              height={phone ? 150 : 170}
+              at={round.answer.labelled}
+              target={round.target}
+              height={phone ? 160 : 170}
             />
             <p className="text-ink-faint mt-1 text-[0.75rem] leading-snug">
               <span className="text-blue-text font-semibold">Blue: your labels alone.</span>{" "}
-              <span className="text-pink-text font-semibold">Pink: pretrained.</span> Yellow: your budget. Each point
-              averages {round.row.draws === 1 ? "one run on every label" : `${round.row.draws} draws of that many labels`}.
+              <span className="text-pink-text font-semibold">Pink: pretrained.</span> Yellow: the target and the plan
+              that meets it. Each point averages 10 random tries of that many labels.
             </p>
           </>
         )}
@@ -134,12 +146,14 @@ export function LabelBudget({ initialData: data }: { initialData: LabelsData }) 
   };
 
   const prompt = (round: Round) =>
-    round.kind === "budget" ? (
+    round.kind === "plan" ? (
       <>
-        <p className="display-md mb-1">{fmt(round.row.labelled)} labels</p>
+        <p className="label text-ink-faint mb-0.5">Spend the fewest labels</p>
+        <p className="display-md mb-1">At most {round.target} mistakes</p>
         <p className="mb-3 text-[0.9375rem] leading-snug">
-          People have marked {fmt(round.row.labelled)} texts spam or not. Which way makes fewer mistakes on{" "}
-          {fmt(data.split.test)} new texts?
+          Each label is a person reading a text and marking it spam or not. You need a filter that makes at most{" "}
+          {round.target} mistakes on {fmt(data.split.test)} new texts, a missed spam and a binned real text counting
+          the same. Which plan gets there with the fewest labels?
         </p>
       </>
     ) : (
@@ -150,22 +164,22 @@ export function LabelBudget({ initialData: data }: { initialData: LabelsData }) 
       </>
     );
 
-  const wrong = (round: Round): Choice => choices(round).find((c) => c.id !== round.answer)!.id;
+  const wrong = (round: Round): Choice => ids(round).find((c) => c !== answerId(round))!;
 
   return (
     <GameShell
       voice={WORKING_LINES}
       gameId="label-budget"
       name="Label Budget"
-      instruction="Five calls: where a task's labels come from, then how to spend the labels you have."
+      instruction="Four calls: where a task's labels come from, and how few you can pay for."
       howToPlay={{
-        goal: "Make the call an engineer makes before training anything.",
+        goal: "Make the calls an engineer makes before training anything.",
         steps: [
-          "Three rounds give a real task. Do people write the labels, does the data label itself, or are there none and you look for groups?",
-          "Two rounds give you some spam labels. Learn from them alone, or start from a pretrained text encoder?",
+          "Two rounds give a real task. Do people give the labels, does the data label itself, or are there none and you look for groups?",
+          "Two rounds set a target. Pick the plan that meets it with the fewest labels: your labels alone, or a pretrained model with your labels on top.",
           "Every reveal shows what your pick would have done, measured.",
         ],
-        controls: "Tap or click, or press 1 to 3.",
+        controls: "Tap or click, or press 1 to 4.",
         scoring: "100 points for each right call.",
       }}
       phase={!playing ? "ready" : scene.done ? "over" : "playing"}
@@ -184,10 +198,10 @@ export function LabelBudget({ initialData: data }: { initialData: LabelsData }) 
           </p>
           <p className="label text-ink-faint mb-2">Where labels come from</p>
           <ul className="space-y-1.5 text-[0.9375rem] leading-snug">
-            <li><strong>People label it (supervised):</strong> when only a person knows the answer you want, like which texts you call junk.</li>
+            <li><strong>People label it (supervised):</strong> when only a person knows the answer. Look for labels you already collect, like a Report button.</li>
             <li><strong>The data labels itself (self-supervised):</strong> hide part, ask for it back. Free at any scale; it is how chatbots learn to write.</li>
             <li><strong>No labels (unsupervised):</strong> it finds groups, like summer. Whether a group is the one you wanted is still a person&rsquo;s call.</li>
-            <li><strong>Few labels? Start pretrained. Many? Measure your own model too.</strong> Here pretrained won clearly up to {crossLow} labels, your own model from {crossHigh}; in between, measure both.</li>
+            <li><strong>Few labels? Start pretrained.</strong> Here it won clearly up to {crossLow} labels; your own model only with all {crossHigh}. In between, measure both.</li>
           </ul>
         </div>
       }

@@ -9,22 +9,23 @@
  * on n labelled messages, n from 10 to all 4,459, two ways:
  *   words     which words appear, learned from those n messages alone
  *   meanings  a pretrained sentence encoder, all-MiniLM-L6-v2, frozen: 384
- *             numbers per message. It was pretrained on unlabelled text,
- *             then taught to match sentences that naturally go together
- *             across a billion pairs (its model card). Nobody labelled
- *             anything spam. Cached in data/raw/sms-minilm.json.
+ *             numbers per message. Trained on about a billion sentence
+ *             pairs, mostly naturally occurring, plus some human-labelled
+ *             sets (its model card). Nothing labelled spam. Cached in
+ *             data/raw/sms-minilm.json.
  * Both are trained with class-balanced weights (each class counts equally in
- * the loss), the standard first fix when one class is rare: spam is 13%.
+ * the loss), the standard first fix when one class is rare: spam is 13%,
+ * and both are trained to convergence (see train()).
  * Each n is drawn ten times (each draw redrawn until it holds at least one
  * spam and one ham, or nothing can be learned); mistakes on the 1,115
  * held-out messages are averaged, and each draw's winner is counted.
  *
- * Also measured, for the game's "where is the label" rounds: GloVe's nearest
- * neighbours of one word, and k-means with no labels on thirty years of
- * Oxford months (average high and sunshine).
+ * Also measured, for the game's "where is the label" rounds: k-means with no
+ * labels on thirty years of Oxford months (average high and sunshine), and
+ * GloVe's nearest neighbours of one word (kept in the data, not on the page).
  *
- * Unsupervised: no labels at all. k-means on the average GloVe vector of each
- * training message's words, k = 2 and k = 8, ten seeded starts each, lowest inertia
+ * Unsupervised: no labels at all. k-means on the same frozen encoder's 384
+ * numbers for each training message, k = 2 and k = 8, ten seeded starts each, lowest inertia
  * kept. Reported: what share of each group is spam, and how well "call the
  * spammier group spam" does on the held-out messages.
  *
@@ -131,44 +132,62 @@ console.log(`${messages.length} messages, GloVe covers ${(covered * 100).toFixed
 
 /* ------------------------------------------------- logistic regression, plain */
 
-function train(X, y, { epochs = 300, rate = 0.5, l2 = 1e-3 } = {}) {
-  const d = X[0].length;
+/*
+ * Logistic regression by full-batch gradient descent, run to convergence: it
+ * stops when the regularised, class-balanced training loss improves by less
+ * than one part in a million over 25 passes (at most 20,000). A fixed number
+ * of passes would stop the slower learner early and decide the comparison.
+ * Rows are dense Float64Arrays, or arrays of the indices that are 1.
+ */
+let longest = 0;
+function train(X, y, { rate = 0.5, l2 = 1e-3, d = X[0].length } = {}) {
+  const dense = X[0] instanceof Float64Array;
   const w = new Float64Array(d);
   let b = 0;
-  /* Class-balanced: each class carries half the total weight. */
   const pos = y.filter((v) => v === 1).length;
   const cw = [X.length / (2 * (X.length - pos)), X.length / (2 * pos)];
-  for (let e = 0; e < epochs; e++) {
+  const z = (x) => {
+    let s = b;
+    if (dense) for (let k = 0; k < d; k++) s += w[k] * x[k];
+    else for (const k of x) s += w[k];
+    return s;
+  };
+  let last = Infinity;
+  let e = 0;
+  for (; e < 20000; e++) {
     const gw = new Float64Array(d);
     let gb = 0;
+    let loss = 0;
     for (let i = 0; i < X.length; i++) {
-      let z = b;
-      const x = X[i];
-      for (let k = 0; k < d; k++) z += w[k] * x[k];
-      const err = (1 / (1 + Math.exp(-z)) - y[i]) * cw[y[i]];
-      for (let k = 0; k < d; k++) gw[k] += err * x[k];
+      const p = 1 / (1 + Math.exp(-z(X[i])));
+      const err = (p - y[i]) * cw[y[i]];
+      loss -= cw[y[i]] * Math.log(Math.min(1 - 1e-12, Math.max(1e-12, y[i] ? p : 1 - p)));
+      if (dense) for (let k = 0; k < d; k++) gw[k] += err * X[i][k];
+      else for (const k of X[i]) gw[k] += err;
       gb += err;
     }
-    for (let k = 0; k < d; k++) w[k] -= rate * (gw[k] / X.length + l2 * w[k]);
+    let reg = 0;
+    for (let k = 0; k < d; k++) {
+      reg += w[k] * w[k];
+      w[k] -= rate * (gw[k] / X.length + l2 * w[k]);
+    }
     b -= (rate * gb) / X.length;
+    const total = loss / X.length + (l2 / 2) * reg;
+    if (e % 25 === 0) {
+      if (Math.abs(last - total) / total < 1e-6) break;
+      last = total;
+    }
   }
-  return (x) => {
-    let z = b;
-    for (let k = 0; k < d; k++) z += w[k] * x[k];
-    return z > 0 ? 1 : 0;
-  };
+  longest = Math.max(longest, e);
+  return (x) => (z(x) > 0 ? 1 : 0);
 }
 
 /* Words: presence of each word seen in the n training messages, nothing else. */
 function wordsModel(idx) {
   const vocab = [...new Set(idx.flatMap((i) => tokens[i]))].sort();
   const at = new Map(vocab.map((w, k) => [w, k]));
-  const feat = (i) => {
-    const x = new Float64Array(vocab.length);
-    for (const w of tokens[i]) if (at.has(w)) x[at.get(w)] = 1;
-    return x;
-  };
-  const predict = train(idx.map(feat), idx.map((i) => labels[i]));
+  const feat = (i) => [...new Set(tokens[i].filter((w) => at.has(w)).map((w) => at.get(w)))];
+  const predict = train(idx.map(feat), idx.map((i) => labels[i]), { d: vocab.length });
   return (i) => predict(feat(i));
 }
 
@@ -232,7 +251,7 @@ for (const n of SIZES) {
     meaningsWins: errM.filter((e, i) => e < errW[i]).length,
     draws: accW.length,
   };
-  console.log(row);
+  console.log(row, "longest run so far:", longest, "passes");
   curve.push(row);
 }
 
@@ -251,18 +270,18 @@ function kmeans(points, k, seed) {
         let bd = Infinity;
         cent.forEach((c, j) => {
           let d = 0;
-          for (let t = 0; t < D; t++) d += (p[t] - c[t]) ** 2;
+          for (let t = 0; t < p.length; t++) d += (p[t] - c[t]) ** 2;
           if (d < bd) [bd, bi] = [d, j];
         });
         if (assign[i] !== bi) moved = true;
         assign[i] = bi;
       });
       cent = cent.map((c, j) => {
-        const m = new Float64Array(D);
+        const m = new Float64Array(c.length);
         let n = 0;
         points.forEach((p, i) => {
           if (assign[i] !== j) return;
-          for (let t = 0; t < D; t++) m[t] += p[t];
+          for (let t = 0; t < p.length; t++) m[t] += p[t];
           n++;
         });
         return n ? m.map((v) => v / n) : c;
@@ -271,7 +290,7 @@ function kmeans(points, k, seed) {
     }
     let inertia = 0;
     points.forEach((p, i) => {
-      for (let t = 0; t < D; t++) inertia += (p[t] - cent[assign[i]][t]) ** 2;
+      for (let t = 0; t < p.length; t++) inertia += (p[t] - cent[assign[i]][t]) ** 2;
     });
     if (!best || inertia < best.inertia) best = { inertia, cent, assign };
   }
@@ -283,7 +302,7 @@ const nearest = (cent, p) => {
   let bd = Infinity;
   cent.forEach((c, j) => {
     let d = 0;
-    for (let t = 0; t < D; t++) d += (p[t] - c[t]) ** 2;
+    for (let t = 0; t < p.length; t++) d += (p[t] - c[t]) ** 2;
     if (d < bd) [bd, bi] = [d, j];
   });
   return bi;
@@ -291,7 +310,7 @@ const nearest = (cent, p) => {
 
 const groups = {};
 for (const k of [2, 8]) {
-  const { cent, assign } = kmeans(trainIdx.map((i) => meaning[i]), k, SEED + k);
+  const { cent, assign } = kmeans(trainIdx.map((i) => encoder[i]), k, SEED + k);
   const sizes = Array(k).fill(0);
   const spam = Array(k).fill(0);
   trainIdx.forEach((i, a) => {
@@ -301,14 +320,14 @@ for (const k of [2, 8]) {
   const share = sizes.map((s, j) => (s ? spam[j] / s : 0));
   /* Only now are labels looked at: call a group spam if most of it is spam. */
   const spammy = share.map((s) => s > 0.5);
-  const mistakesK = testIdx.filter((i) => (spammy[nearest(cent, meaning[i])] ? 1 : 0) !== labels[i]).length;
-  const acc = testIdx.filter((i) => (spammy[nearest(cent, meaning[i])] ? 1 : 0) === labels[i]).length / testIdx.length;
-  const caught = testIdx.filter((i) => labels[i] === 1 && spammy[nearest(cent, meaning[i])]).length;
+  const mistakesK = testIdx.filter((i) => (spammy[nearest(cent, encoder[i])] ? 1 : 0) !== labels[i]).length;
+  const acc = testIdx.filter((i) => (spammy[nearest(cent, encoder[i])] ? 1 : 0) === labels[i]).length / testIdx.length;
+  const caught = testIdx.filter((i) => labels[i] === 1 && spammy[nearest(cent, encoder[i])]).length;
   const spamTotal = testIdx.filter((i) => labels[i] === 1).length;
   const trainSpam = trainIdx.filter((i) => labels[i] === 1).length;
   /* Call the spammiest group spam, with no other rule: what it costs. */
   const top = share.indexOf(Math.max(...share));
-  const topMistakes = testIdx.filter((i) => (nearest(cent, meaning[i]) === top ? 1 : 0) !== labels[i]).length;
+  const topMistakes = testIdx.filter((i) => (nearest(cent, encoder[i]) === top ? 1 : 0) !== labels[i]).length;
   groups[k] = {
     sizes,
     spamCounts: spam,
@@ -434,6 +453,7 @@ const out = {
   groups,
   probe,
   weather,
+  longestTraining: longest,
 };
 await mkdir(dirname(OUT), { recursive: true });
 await writeFile(OUT, JSON.stringify(out, null, 2) + "\n");

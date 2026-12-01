@@ -63,6 +63,12 @@ export const VIDEOS: Record<string, Video> = {
     channel: "Andrej Karpathy",
     why: "An hour-long talk: pretraining on the next word, then fine-tuning on examples people wrote. This chapter's free labels and paid ones, in a real LLM.",
   },
+  "loss-vs-accuracy": {
+    youtubeId: "6ArSys5qHAU",
+    title: "Neural Networks Part 6: Cross Entropy",
+    channel: "StatQuest with Josh Starmer",
+    why: "Cross-entropy worked by hand, one prediction at a time: the loss this chapter's filters were trained on.",
+  },
   backpropagation: {
     youtubeId: "VMj-3S1tku0",
     title: "The spelled-out intro to neural networks and backpropagation: building micrograd",

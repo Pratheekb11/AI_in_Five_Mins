@@ -414,6 +414,26 @@ export const LESSONS: Lesson[] = [
       try: "Validation loss is still falling alongside training loss. If it turns up, stop at its lowest point.",
     },
   },
+  {
+    slug: "backpropagation",
+    track: "engineer",
+    number: 2,
+    title: "Backpropagation: who gets the blame",
+    standfirst:
+      "How a network knows which of its knobs to turn. Find the blame by hand on small real graphs, then watch one backward pass check out against the slow way.",
+    nugget: "Blame flows backward, multiplied at every step.",
+    machine: "Who's to Blame?",
+    minutes: 6,
+    ink: "pink",
+    status: "ready",
+    feynman: "What does a gradient tell a knob, and why does it get computed backwards?",
+    habit: {
+      kicker: "Next time a training run stops learning",
+      line: "Check whether the blame is reaching the knobs at all.",
+      instead: "The loss is stuck, so try a bigger model.",
+      try: "Look at the gradient sizes: near zero means vanishing, huge means exploding. And make sure they are zeroed every step.",
+    },
+  },
 
   // --------------------------------------------------------- down the rabbit hole --
   {
@@ -500,7 +520,7 @@ export const LESSONS: Lesson[] = [
 export type ComingNext = { number: number; title: string };
 
 const COMING_NEXT: Partial<Record<Track, ComingNext>> = {
-  engineer: { number: 2, title: "Backpropagation: who gets the blame" },
+  engineer: { number: 3, title: "Neurons, layers, and why you need a bend" },
 };
 
 export function comingNext(slug: string): ComingNext | undefined {

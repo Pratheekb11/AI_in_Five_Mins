@@ -297,6 +297,18 @@ const SEO: Record<string, LessonSeo> = {
       "train a neural network from scratch",
     ],
   },
+  backpropagation: {
+    title: "Backpropagation, by hand",
+    description:
+      "Find which knob gets the blame on small real graphs, then see one backward pass match the slow way on 11,532 knobs. Chain rule, vanishing gradients, code.",
+    keywords: [
+      "backpropagation explained",
+      "what is a gradient",
+      "chain rule neural network",
+      "vanishing gradient",
+      "micrograd",
+    ],
+  },
   "how-models-learn": {
     title: "How do AI models learn?",
     description:

@@ -71,6 +71,7 @@ export function GameShell({
   children,
   footer,
   onNear,
+  voice,
 }: {
   /** Stable id for the personal best. Omit for games that are not scored. */
   gameId?: string;
@@ -92,6 +93,8 @@ export function GameShell({
   streak?: number;
   children: ReactNode;
   footer?: ReactNode;
+  /** Replaces some of Nimo's lines, for a game where his defaults do not fit. */
+  voice?: Partial<Record<NimoEvent, string[]>>;
   /**
    * Called once, the first time the cabinet is properly on screen. For a game
    * with something expensive or timed behind it: the daily puzzle used to
@@ -222,11 +225,11 @@ export function GameShell({
   const showReaction = useCallback(
     (event: NimoEvent) => {
       if (progress.nimoDismissed) return;
-      setReaction(pickNimoLine(event));
+      setReaction(pickNimoLine(event, Math.random(), voice));
       clearTimeout(reactionTimer.current);
       reactionTimer.current = setTimeout(() => setReaction(null), 4500);
     },
-    [progress.nimoDismissed],
+    [progress.nimoDismissed, voice],
   );
 
   // Recorded when the round ends, not while it runs, a best is a result.

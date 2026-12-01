@@ -3,6 +3,7 @@
 import { motion } from "motion/react";
 import { useCallback, useEffect, useState } from "react";
 import { GameShell } from "@/components/game/GameShell";
+import { WORKING_LINES } from "@/lib/nimoReactions";
 import { HoldRoom } from "@/components/game/HoldRoom";
 import { LossChart, type LossLine } from "@/components/machines/LossChart";
 import { useIsPhone } from "@/lib/useMedia";
@@ -267,6 +268,7 @@ export function FixTheRun({
 
   return (
     <GameShell
+      voice={WORKING_LINES}
       gameId="fix-the-run"
       name="Fix the Run"
       instruction="A real model is learning to write. Read its curve and say what you would change."

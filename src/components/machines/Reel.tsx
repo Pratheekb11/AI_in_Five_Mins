@@ -35,7 +35,7 @@ export function useReel(steps: ReelStep[]) {
     return () => clearTimeout(id);
   }, [near, at, still, steps]);
 
-  return { ref, at, still: Boolean(still) };
+  return { ref, at, go: setAt, still: Boolean(still) };
 }
 
 export function Reel({
@@ -45,6 +45,7 @@ export function Reel({
   children,
   footnote,
   tone,
+  onPick,
 }: {
   steps: ReelStep[];
   at: number;
@@ -54,6 +55,8 @@ export function Reel({
   footnote?: ReactNode;
   /** Colours the caption: "good" for a resolved step, "bad" for a failure. */
   tone?: "good" | "bad";
+  /** Makes each step name a button that jumps to it, for a reader who wants a step again. */
+  onPick?: (i: number) => void;
 }) {
   return (
     <figure
@@ -72,7 +75,13 @@ export function Reel({
                   : "text-ink-faint"
             } ${i > 0 ? "border-ink/20 border-l" : ""}`}
           >
-            {s.label}
+            {onPick ? (
+              <button type="button" onClick={() => onPick(i)} className="tap w-full cursor-pointer" aria-current={i === at ? "step" : undefined}>
+                {s.label}
+              </button>
+            ) : (
+              s.label
+            )}
           </li>
         ))}
       </ol>
@@ -104,7 +113,7 @@ export function Reel({
               />
             ))}
           </span>
-          <span className="text-ink-faint text-[0.75rem]">Plays by itself</span>
+          <span className="text-ink-faint text-[0.75rem]">{onPick ? "Plays by itself. Tap a step to see it again" : "Plays by itself"}</span>
         </div>
       </div>
 

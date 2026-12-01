@@ -391,3 +391,43 @@ https://huggingface.co/distilbert/distilgpt2 (Apache 2.0).
 - `public/code/learn-to-write.py` is the same model in NumPy for readers. Its
   numbers differ slightly (different random dice); it was run to the same
   shape (1.96 on new text after 4,000 steps) before shipping.
+
+## blame.json (AI engineer, chapter 2: Backpropagation)
+
+- Script: `data/scripts/build-blame.mjs`, about two minutes, seeded (20260802).
+- Model: chapter 1's shape (36-character alphabet, context 5, embedding 10,
+  hidden 128 tanh, 11,532 parameters), untrained, output layer started at
+  x0.1 instead of chapter 1's x0.01 so blame visibly reaches every layer.
+  One batch of 32 places in Alice in Wonderland.
+- Measured: blame on every knob by one backward pass, and the slow way
+  (central difference, step 1e-5, 23,064 forward passes). Agreement over
+  the 11,440 knobs with blame above 1e-6: median relative difference
+  3.6e-9, worst 6.6e-6.
+- 90 knobs got exactly zero blame: the embedding rows of the 9 characters
+  absent from the batch's windows.
+- The game's graphs are computed live in the browser by `src/lib/game/blame.ts`;
+  `blame.test.ts` checks backprop against the slow way on every dealt graph.
+
+## gradnorms.json (AI engineer, chapter 2: the last round of Who's to Blame?)
+
+`node data/scripts/build-gradnorms.mjs`, seconds, byte-identical on rerun.
+
+- **Network:** reads 5 characters of Alice in Wonderland (the same cleaning
+  and 36-character alphabet as chapter 1), embedding 10 each, then 8 hidden
+  ReLU layers of 64, then 36 scores. Plain JavaScript, float64, manual
+  backward pass.
+- **Starting weights:** Kaiming normal, standard deviation sqrt(2 / fan-in)
+  (He et al. 2015, arXiv 1502.01852), times a gain of 0.5, 1 or 2. Three
+  seeds per gain.
+- **Measured:** the loss on one batch of 32, the size (Frobenius norm) of the
+  gradient on each layer's weights after one backward pass, and the size of
+  the weights themselves. The game shows gradient size as a percentage of
+  weight size.
+- **Kept only if the numbers show the kind:** vanishing every layer's
+  gradient under 0.05, exploding every layer over 100, healthy every layer
+  between 0.5 and 20. All nine runs pass.
+- **Result:** vanishing 0.07–0.31% of the weights, loss 3.58 (exactly
+  guessing blind, ln 36 = 3.5835); healthy 14–67%, loss 4.2–5.8; exploding
+  2,100–8,600%, loss 554–641.
+- **Not claimed:** that these thresholds hold for other networks. The
+  percentages describe this network at its first step.

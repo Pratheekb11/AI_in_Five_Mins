@@ -164,7 +164,7 @@ Everything later in the track is this loop with one part changed.
   - Study: Karpathy, *building makemore* (`PaCmpygFfXo`) and *makemore Part 2:
     MLP* (`TCH_1BHY58I`); 3Blue1Brown, *Gradient descent* (`IHZwWFHWa-w`);
     Bengio et al. 2003, *A Neural Probabilistic Language Model*.
-- [ ] **2. Backpropagation: who gets the blame**
+- [x] ~~**2. Backpropagation: who gets the blame**~~ `backpropagation` *(shipped 2026-12-01, after a brutal review)*
   - Idea: the chain rule run backwards through a graph tells every knob how
     much it contributed to the error. micrograd, by hand.
   - Game: a small real expression graph; predict which input moves the output

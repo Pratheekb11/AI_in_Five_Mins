@@ -24,9 +24,13 @@ describe("habits", () => {
 
 describe("coming next", () => {
   it("points the last built engineer chapter at the chapter being built", () => {
-    const soon = comingNext("learn-to-write");
-    expect(soon?.number).toBe(2);
-    expect(soon?.title).toMatch(/backprop/i);
+    const soon = comingNext("backpropagation");
+    expect(soon?.number).toBe(3);
+    expect(soon?.title).toMatch(/neurons/i);
+  });
+
+  it("lets chapter 1 hand over to chapter 2 like any other lesson", () => {
+    expect(comingNext("learn-to-write")).toBeUndefined();
   });
 
   it("says nothing for tracks without a chapter on the way", () => {

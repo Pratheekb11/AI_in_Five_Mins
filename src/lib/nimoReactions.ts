@@ -40,9 +40,22 @@ export const NIMO_LINES: Record<NimoEvent, string[]> = {
   ],
 };
 
+/**
+ * For games where the reader works something out from numbers, and nobody is
+ * a model sounding sure of itself. A miss there is a misreading, not a fooling.
+ */
+export const WORKING_LINES: Partial<Record<NimoEvent, string[]>> = {
+  beatModel: ["Read it right.", "The numbers agree with you.", "That is the working, done."],
+  fooled: ["The numbers said otherwise.", "Not that one. Read it again.", "Close. Check the working."],
+};
+
 /** Deterministic when a seed is given, random otherwise. */
-export function pickNimoLine(event: NimoEvent, seed = Math.random()): string {
-  const lines = NIMO_LINES[event];
+export function pickNimoLine(
+  event: NimoEvent,
+  seed = Math.random(),
+  voice: Partial<Record<NimoEvent, string[]>> = {},
+): string {
+  const lines = voice[event] ?? NIMO_LINES[event];
   const i = Math.min(lines.length - 1, Math.floor(seed * lines.length));
   return lines[i] ?? lines[0];
 }

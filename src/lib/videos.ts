@@ -51,6 +51,12 @@ export const VIDEOS: Record<string, Video> = {
     why: "Watch what a network learning from examples actually looks like inside.",
   },
   // ---------------------------------------------------------- AI engineer --
+  backpropagation: {
+    youtubeId: "VMj-3S1tku0",
+    title: "The spelled-out intro to neural networks and backpropagation: building micrograd",
+    channel: "Andrej Karpathy",
+    why: "The engine behind this chapter, built from nothing in one sitting, with the same neuron the reel uses.",
+  },
   "learn-to-write": {
     youtubeId: "TCH_1BHY58I",
     title: "Building makemore Part 2: MLP",

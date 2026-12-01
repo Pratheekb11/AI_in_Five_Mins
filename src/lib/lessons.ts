@@ -434,6 +434,26 @@ export const LESSONS: Lesson[] = [
       try: "Print each layer's gradient size next to its weights' size. Missing means cut off, tiny everywhere with a stuck loss means vanishing, huge with a jumping loss means exploding. Zero them once per step.",
     },
   },
+  {
+    slug: "neurons-and-bends",
+    track: "engineer",
+    number: 3,
+    title: "Neurons, layers, and why you need a bend",
+    standfirst:
+      "Stacked straight lines are still a straight line. Pick the smallest network that fits real data, from UK tax to thirty years of Oxford weather, and see where the bends live in GPT-2.",
+    nugget: "No bend, no curve: depth without an activation is one line.",
+    machine: "Enough Bends?",
+    minutes: 6,
+    ink: "teal",
+    status: "ready",
+    feynman: "Why can't stacking linear layers fit a curve, and what does adding a ReLU change?",
+    habit: {
+      kicker: "Next time a model will not get better",
+      line: "Check it can bend at all before you make it bigger.",
+      instead: "Add more layers until it improves.",
+      try: "Look for an activation between every pair of layers, then compare sizes on held-out data, not training data.",
+    },
+  },
 
   // --------------------------------------------------------- down the rabbit hole --
   {
@@ -520,7 +540,7 @@ export const LESSONS: Lesson[] = [
 export type ComingNext = { number: number; title: string };
 
 const COMING_NEXT: Partial<Record<Track, ComingNext>> = {
-  engineer: { number: 3, title: "Neurons, layers, and why you need a bend" },
+  engineer: { number: 4, title: "Supervised, unsupervised, self-supervised" },
 };
 
 export function comingNext(slug: string): ComingNext | undefined {

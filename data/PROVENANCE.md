@@ -435,3 +435,37 @@ https://huggingface.co/distilbert/distilgpt2 (Apache 2.0).
   These curves are what the reveal draws.
 - **Not claimed:** that these thresholds hold for other networks or other
   optimisers. The percentages describe this network at its first step.
+
+## bends.json (AI engineer, chapter 3: Neurons, layers, and why you need a bend)
+
+`node data/scripts/build-bends.mjs`, about a minute, byte-identical on rerun.
+
+- **Datasets, all real:** 140 Alice in Wonderland sentences, characters
+  against GPT-4o tokens (`regression.json`); England income tax for 2026/27
+  at every £1,000 from £0 to £200,000, computed from the gov.uk bands
+  (personal allowance £12,570 withdrawn £1 per £2 above £100,000; 20% to
+  £37,700 taxable, 40% to £125,140, 45% above), checked against
+  https://www.gov.uk/income-tax-rates on 2026-12-01; and four from the Met
+  Office Oxford station file
+  (https://www.metoffice.gov.uk/pub/data/weather/uk/climate/stationdata/oxforddata.txt,
+  saved as `data/raw/oxforddata.txt`): monthly highs by month of year
+  1996 to 2025, monthly highs month by month 2021 to 2025, sunshine hours by
+  month 1996 to 2025, and the yearly mean high for complete years 1853 to
+  2025.
+- **Networks:** a single linear neuron; three linear layers (1, 8, 8, 1) with
+  no activation; one hidden layer of 4 ReLU neurons; one of 32. On the
+  monthly-highs dataset only, 1 and 2 ReLU neurons too, for the reel.
+- **Training:** full batch, Adam, learning rate 0.01, 4,000 steps, five
+  seeded starts, keeping the start with the lowest TRAINING error. 20% of
+  each dataset held out and never used to choose anything.
+- **The answer:** the smallest of line, 4 bends and 32 bends whose held-out
+  error is within 5% of the best. Line twice (Alice, the yearly warming),
+  4 bends twice (seasons, sunshine), 32 bends twice (tax, five years).
+  Stacked matched the line to the digit on all six.
+- **Tax, honestly:** four ReLU neurons draw the tax rule exactly (checked
+  every £10 to £300,000 in `public/code/neurons-and-bends.py`), but trained
+  from a random start the four-neuron network placed three bends and missed
+  by £245; thirty-two missed by £19.
+- **GPT-2 count** in the page is computed from the published config
+  (https://huggingface.co/openai-community/gpt2/blob/main/config.json):
+  124,439,808 parameters, MLPs 56,669,184 (45.5%).

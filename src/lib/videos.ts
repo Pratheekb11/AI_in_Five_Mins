@@ -51,6 +51,12 @@ export const VIDEOS: Record<string, Video> = {
     why: "Watch what a network learning from examples actually looks like inside.",
   },
   // ---------------------------------------------------------- AI engineer --
+  "neurons-and-bends": {
+    youtubeId: "aircAruvnKk",
+    title: "But what is a neural network? | Deep learning chapter 1",
+    channel: "3Blue1Brown",
+    why: "Neurons, layers and activations drawn out, the picture this chapter measures.",
+  },
   backpropagation: {
     youtubeId: "VMj-3S1tku0",
     title: "The spelled-out intro to neural networks and backpropagation: building micrograd",

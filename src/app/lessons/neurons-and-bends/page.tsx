@@ -1,0 +1,328 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { EnoughBends } from "@/components/games/EnoughBends";
+import { VideoPanel } from "@/components/lesson/VideoPanel";
+import { Fold, LessonStageShell, type Beat } from "@/components/lesson/stage";
+import { Check } from "@/components/lesson/checks/Check";
+import { BendsReel } from "@/components/machines/BendsReel";
+import type { CheckBeat } from "@/lib/check";
+import { type BendsData, fitOf, fmtMiss, MODEL_ORDER } from "@/lib/game/enoughBends";
+import { getLesson } from "@/lib/lessons";
+import { lessonMetadata } from "@/lib/metadata";
+import { readGameData } from "@/lib/server/gameData";
+import type { Source } from "@/lib/sources";
+import { videoFor } from "@/lib/videos";
+
+const lesson = getLesson("neurons-and-bends")!;
+const video = videoFor("neurons-and-bends")!;
+
+export const metadata = lessonMetadata(lesson);
+
+const data = readGameData<BendsData>("bends.json");
+const code = readFileSync(path.join(process.cwd(), "public", "code", "neurons-and-bends.py"), "utf8");
+const fmt = (n: number) => n.toLocaleString("en-GB");
+const ds = (id: string) => data.datasets.find((d) => d.id === id)!;
+const alice = ds("alice");
+const tax = ds("tax");
+const t = data.training;
+const biggestWinsPractice = data.datasets.filter((d) =>
+  MODEL_ORDER.every((m) => fitOf(d, "bends32").trainError <= fitOf(d, m).trainError),
+).length;
+
+/* GPT-2 small, from its published config (n_embd 768, n_layer 12, vocab
+   50,257, n_positions 1,024; n_inner unset, so 4 x n_embd). Counted, not
+   quoted: the total lands on the 124,439,808 everyone cites. */
+const E = 768;
+const LAYERS = 12;
+const INNER = 4 * E;
+const mlpPerBlock = E * INNER + INNER + INNER * E + E;
+const attnPerBlock = E * 3 * E + 3 * E + E * E + E;
+const blockParams = mlpPerBlock + attnPerBlock + 4 * E;
+const gpt2Total = 50257 * E + 1024 * E + LAYERS * blockParams + 2 * E;
+const mlpShare = (100 * LAYERS * mlpPerBlock) / gpt2Total;
+
+const SOURCES: Source[] = [
+  {
+    title: "Historic station data: Oxford",
+    publisher: "Met Office",
+    url: "https://www.metoffice.gov.uk/pub/data/weather/uk/climate/stationdata/oxforddata.txt",
+    used: "Every month's average high and sunshine hours at Oxford, for four of the six datasets.",
+    licence: "Open Government Licence",
+  },
+  {
+    title: "Income Tax rates and Personal Allowances",
+    publisher: "GOV.UK",
+    url: "https://www.gov.uk/income-tax-rates",
+    used: "England's bands for the 2026/27 tax year, and the allowance lost above £100,000, for the tax dataset.",
+    licence: "Open Government Licence",
+  },
+  {
+    title: "Alice's Adventures in Wonderland",
+    publisher: "Lewis Carroll, via Project Gutenberg",
+    url: "https://www.gutenberg.org/ebooks/11",
+    used: "140 sentences, counted in characters and in GPT-4o tokens, for the straight-line dataset.",
+    licence: "Public domain",
+  },
+  {
+    title: "On the Number of Linear Regions of Deep Neural Networks",
+    publisher: "Montúfar, Pascanu, Cho & Bengio (2014)",
+    url: "https://arxiv.org/abs/1402.1869",
+    used: "Why depth multiplies the straight pieces a ReLU network can make.",
+  },
+  {
+    title: "GPT-2 configuration",
+    publisher: "OpenAI, via Hugging Face",
+    url: "https://huggingface.co/openai-community/gpt2/blob/main/config.json",
+    used: "The sizes behind the count of GPT-2's parameters in the maths.",
+  },
+];
+
+const CHECK: CheckBeat[] = [
+  {
+    kind: "sort",
+    prompt: "What is the smallest network that can draw each shape? Count the humps and kinks.",
+    buckets: [
+      { id: "line", label: "A straight line", hint: "no bend" },
+      { id: "few", label: "A few bends", hint: "a handful of ReLU neurons" },
+      { id: "many", label: "Many bends", hint: "dozens" },
+    ],
+    items: [
+      { id: "taxi", text: "A taxi fare: a fixed fee plus a rate per mile", bucket: "line" },
+      { id: "celsius", text: "Fahrenheit from Celsius", bucket: "line" },
+      { id: "postage", text: "A parcel price that rises at three weight limits", bucket: "few" },
+      { id: "daylight", text: "Hours of daylight through one year", bucket: "few" },
+      { id: "decade", text: "Hours of daylight, day by day, for ten years", bucket: "many" },
+      { id: "heart", text: "A heartbeat trace over one minute", bucket: "many" },
+    ],
+    because:
+      "A fixed fee plus a rate is a line, and so is converting temperatures. A price that jumps its rate at three limits has three kinks; daylight rises to midsummer and falls, one hump, two bends. Ten years of daylight is ten humps, about twenty bends, and a minute of heartbeat is some seventy spikes. More humps and kinks, more bends.",
+  },
+  {
+    kind: "choice",
+    prompt: "A teammate's model is nn.Linear(10, 64), nn.Linear(64, 64), nn.Linear(64, 1), stacked. They make it deeper and it gets no better. Why?",
+    options: [
+      "No activation between the layers, so it is still one straight line",
+      "It needs more training data before depth can start to help",
+      "64 neurons is too narrow; each layer should be at least 256 wide",
+    ],
+    answer: 0,
+    because:
+      "Linear layers with nothing between them multiply out into one linear layer, however many you stack or however wide they are. A ReLU (or GELU) between them is what lets it bend. More data cannot help a model that can only draw a straight line through it.",
+  },
+];
+
+export default function NeuronsAndBendsLesson() {
+  const beats: Beat[] = [
+    {
+      id: "reel",
+      cta: "Now you pick",
+      node: (
+        <div className="mx-auto max-w-2xl space-y-3">
+          <h1 className="display-md">
+            Why a network needs a <span className="text-pink-text">bend</span>
+          </h1>
+          <p className="text-ink-soft text-[0.9375rem] leading-snug">
+            A neuron multiplies, adds, and then <strong>bends</strong>: a ReLU
+            turns anything below zero into zero. Without that bend, a hundred
+            layers can only ever draw a straight line. With it, each neuron
+            lets the fit turn once. Watch one dataset get fitted six ways.
+          </p>
+          <BendsReel data={data} />
+        </div>
+      ),
+    },
+    {
+      id: "game",
+      cta: "What you learned",
+      node: <EnoughBends initialData={data} />,
+    },
+  ];
+
+  const tail = (
+    <>
+      <section aria-labelledby="bend-rules" className="plate prose-measure mb-4 space-y-3 p-4 sm:p-5">
+        <h2 id="bend-rules" className="display-md">
+          Bends, in four lines
+        </h2>
+        <ul className="space-y-2 text-[0.9375rem] leading-snug">
+          <li><strong>A layer without an activation adds nothing.</strong> Stacked linear layers multiply out into one.</li>
+          <li><strong>Each ReLU neuron is one bend.</strong> Width is how many turns the fit can make.</li>
+          <li><strong>Judge on held-out data.</strong> On the Alice sentences, 32 bends beat a line on practice data ({fmtMiss(alice, fitOf(alice, "bends32").trainError)} against {fmtMiss(alice, fitOf(alice, "line").trainError)}) and lost on new sentences ({fmtMiss(alice, fitOf(alice, "bends32").heldOutError)} against {fmtMiss(alice, fitOf(alice, "line").heldOutError)}).</li>
+          <li><strong>Spare neurons help training.</strong> Four can draw the tax rule exactly; trained, four missed by {fmtMiss(tax, fitOf(tax, "bends4").heldOutError)} and thirty-two by {fmtMiss(tax, fitOf(tax, "bends32").heldOutError)}.</li>
+        </ul>
+        <p className="label text-ink-faint pt-1">At work: the bug to look for</p>
+        <pre className="bg-paper-sunk border-ink/15 overflow-x-auto rounded-[2px] border p-2.5 text-[0.75rem] leading-snug"><code className="font-data">{`# a straight line, however deep
+nn.Sequential(nn.Linear(10, 64), nn.Linear(64, 64), nn.Linear(64, 1))
+# bends
+nn.Sequential(nn.Linear(10, 64), nn.ReLU(), nn.Linear(64, 64), nn.ReLU(), nn.Linear(64, 1))`}</code></pre>
+        <p className="text-[0.9375rem] leading-snug">
+          In a transformer, the bends live in the <strong>MLP</strong> inside every
+          block: a layer four times wider than the model, a GELU, and a layer back
+          down. In GPT-2 that part holds {mlpShare.toFixed(0)}% of all the parameters.
+        </p>
+      </section>
+
+      <div data-section="deeper" className="space-y-4">
+        <Fold title="The maths, step by step" note="Why stacking lines fails, why a bend fixes it, and where the bends sit in GPT-2.">
+          <div className="prose-measure space-y-3 text-[0.9375rem] leading-relaxed">
+            <p>
+              <strong>1. A neuron.</strong> It takes inputs{" "}
+              <span className="font-data">x</span>, computes{" "}
+              <span className="font-data">z = w·x + b</span>, then applies an
+              activation: <span className="font-data">relu(z) = max(0, z)</span>.
+              A layer is many neurons side by side, written{" "}
+              <span className="font-data">h = relu(Wx + b)</span>.
+            </p>
+            <p>
+              <strong>2. Lines compose into a line.</strong> Without the
+              activation, two layers give{" "}
+              <span className="font-data">W₂(W₁x + b₁) + b₂ = (W₂W₁)x + (W₂b₁ + b₂)</span>:
+              one matrix and one bias. Any number of linear layers is one linear
+              layer. The game&rsquo;s stacked network (sizes 1, 8, 8, 1) learned the
+              same line as the single neuron on every dataset.
+            </p>
+            <p>
+              <strong>3. One ReLU is one hinge.</strong>{" "}
+              <span className="font-data">a·relu(x − k)</span> is flat until{" "}
+              <span className="font-data">k</span>, then a line of slope{" "}
+              <span className="font-data">a</span>. Adding hinges at different{" "}
+              <span className="font-data">k</span> builds any shape made of straight
+              pieces, and with enough pieces any smooth curve to any accuracy. That
+              is the <em>universal approximation</em> result: one hidden layer, wide
+              enough, can approximate any continuous function on a bounded range. It
+              says the network exists, not that training will find it.
+            </p>
+            <p>
+              <strong>4. Tax, exactly, with four neurons.</strong> England&rsquo;s
+              2026/27 marginal rate goes 0 → 20% at £12,570, 20 → 40% at £50,270,
+              40 → 60% at £100,000 (the allowance is withdrawn, £1 for every £2) and
+              60 → 45% at £125,140. So{" "}
+              <span className="font-data">0.2·relu(x−12570) + 0.2·relu(x−50270) + 0.2·relu(x−100000) − 0.15·relu(x−125140)</span>{" "}
+              is the tax rule. The script below checks it every £10 to £300,000: the
+              gap is zero.
+            </p>
+            <p>
+              <strong>5. Existing is not finding.</strong> Trained with {t.optimiser}{" "}
+              ({fmt(t.steps)} steps, learning rate {t.learningRate}, best of {t.starts}{" "}
+              starts by training error), four neurons placed{" "}
+              {fitOf(tax, "bends4").kinks.length} bends and missed by{" "}
+              {fmtMiss(tax, fitOf(tax, "bends4").heldOutError)}; thirty-two missed by{" "}
+              {fmtMiss(tax, fitOf(tax, "bends32").heldOutError)}. A neuron whose
+              hinge starts in the wrong place, or that is switched off for every
+              input (a <em>dead ReLU</em>), gets little or no blame and stays put.
+              Extra neurons give gradient descent more chances. This is one reason
+              real networks are built far bigger than the smallest that could work.
+            </p>
+            <p>
+              <strong>6. Why not just make it huge?</strong> More bends can bend
+              towards the noise. Every answer here is the smallest network whose
+              miss on the {Math.round(t.heldOutShare * 100)}% held-out points is
+              within {Math.round(data.tolerance * 100)}% of the best. On the
+              practice points, the biggest network nearly always wins; that number
+              cannot tell you which to ship: here the biggest network had the
+              smallest practice miss on{" "}
+              {biggestWinsPractice}{" "}
+              of the {data.datasets.length} datasets.
+            </p>
+            <p>
+              <strong>7. Depth, honestly.</strong> With bends between them, deeper
+              layers compose bends into more bends: a deep network can make many
+              more pieces than a shallow one with the same number of neurons
+              (Montúfar et al. 2014 count them). That is why depth helps, and it
+              only works because of the activation.
+            </p>
+            <p>
+              <strong>8. Where the bends sit in GPT-2.</strong> Each of its{" "}
+              {LAYERS} blocks has an MLP: {fmt(E)} → {fmt(INNER)} with a GELU (a
+              smooth ReLU), then {fmt(INNER)} → {fmt(E)}. That is {fmt(mlpPerBlock)}{" "}
+              parameters per block. Counted from the published config, the whole
+              model has {fmt(gpt2Total)}, and the MLPs hold{" "}
+              {fmt(LAYERS * mlpPerBlock)} of them, {mlpShare.toFixed(1)}%. Attention
+              (the next part of the track) moves information between words; the MLP
+              is where each word&rsquo;s numbers get bent.
+            </p>
+          </div>
+        </Fold>
+
+        <Fold title="Run it yourself" note="Plain Python, no libraries.">
+          <div className="space-y-3">
+            <p className="text-ink-soft text-[0.9375rem]">
+              It multiplies three stacked layers out into one line, draws |x|
+              with two ReLUs, and checks four neurons against the tax rule. Then
+              try it: add a fifth neuron for a made-up band at £200,000, and
+              check it.{" "}
+              <a href="/code/neurons-and-bends.py" download className="underline underline-offset-2">
+                Download the script
+              </a>
+              .
+            </p>
+            <pre className="bg-paper-sunk border-ink/15 max-h-[28rem] overflow-auto rounded-[2px] border p-3 text-[0.75rem] leading-snug">
+              <code className="font-data">{code}</code>
+            </pre>
+          </div>
+        </Fold>
+
+        <Fold title="Exercises" note="Four, with worked answers. Try each before you open it.">
+          <ol className="prose-measure list-decimal space-y-3 pl-5 text-[0.9375rem] leading-snug">
+            <li>
+              Layer 1 is <span className="font-data">y = 3x + 1</span>, layer 2 is{" "}
+              <span className="font-data">z = −2y + 5</span>. Write z as one line.
+              <details className="text-ink-soft mt-1">
+                <summary className="cursor-pointer underline underline-offset-2">Answer</summary>
+                z = −2(3x + 1) + 5 = −6x + 3. One line, as promised.
+              </details>
+            </li>
+            <li>
+              Draw <span className="font-data">relu(x) − relu(x − 1)</span> for x
+              from −1 to 3. What shape is it?
+              <details className="text-ink-soft mt-1">
+                <summary className="cursor-pointer underline underline-offset-2">Answer</summary>
+                0 up to x = 0, rising to 1 at x = 1, then flat at 1. A ramp that
+                levels off: two hinges make a step with a slope.
+              </details>
+            </li>
+            <li>
+              With hidden layer width 64, how many bends can a one-input,
+              one-hidden-layer ReLU network make at most?
+              <details className="text-ink-soft mt-1">
+                <summary className="cursor-pointer underline underline-offset-2">Answer</summary>
+                64: each neuron switches on at one point. Some may land outside
+                the data or be dead, so the trained number is often fewer, as the
+                tax round showed.
+              </details>
+            </li>
+            <li>
+              GPT-2&rsquo;s MLP is 768 → 3,072 → 768 with biases. Count its
+              parameters for one block.
+              <details className="text-ink-soft mt-1">
+                <summary className="cursor-pointer underline underline-offset-2">Answer</summary>
+                768 × 3,072 + 3,072 + 3,072 × 768 + 768 = {fmt(mlpPerBlock)}.
+                Twelve blocks make {fmt(LAYERS * mlpPerBlock)}.
+              </details>
+            </li>
+          </ol>
+        </Fold>
+
+        <Fold title="Go further" note={video.why}>
+          <div className="space-y-4">
+            <VideoPanel video={video} />
+            <ul className="prose-measure list-disc space-y-2 pl-5 text-[0.9375rem] leading-snug">
+              <li>
+                <a href="https://www.youtube.com/watch?v=P6sfmUTpUmc" target="_blank" rel="noreferrer noopener" className="underline underline-offset-2">
+                  Karpathy, makemore Part 3: activations and gradients
+                </a>
+                : dead and saturated neurons in a real network, and how to spot them.
+              </li>
+            </ul>
+          </div>
+        </Fold>
+      </div>
+
+      <Fold title="Check yourself" note="Two questions. It marks itself.">
+        <Check slug={lesson.slug} beats={CHECK} />
+      </Fold>
+    </>
+  );
+
+  return <LessonStageShell lesson={lesson} sources={SOURCES} beats={beats} tail={tail} />;
+}

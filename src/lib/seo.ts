@@ -309,6 +309,18 @@ const SEO: Record<string, LessonSeo> = {
       "micrograd",
     ],
   },
+  "neurons-and-bends": {
+    title: "Neurons, layers, and activation",
+    description:
+      "Why stacked linear layers stay a straight line and a ReLU lets a network bend. Fit real data, from UK tax to Oxford weather, and find the MLP in GPT-2.",
+    keywords: [
+      "why neural networks need activation functions",
+      "what is a ReLU",
+      "linear layers collapse",
+      "universal approximation",
+      "transformer MLP",
+    ],
+  },
   "how-models-learn": {
     title: "How do AI models learn?",
     description:

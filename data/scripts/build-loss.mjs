@@ -268,7 +268,7 @@ function pools(p, skip = []) {
   );
 }
 const wordPools = pools(P);
-const texts = { words: pools(P, costliestIdx), bayes: pools(all[3]._p, costliestIdx) };
+const texts = Object.fromEntries(all.map((m) => [m.id, pools(m._p, costliestIdx)]));
 for (const [m, kinds] of Object.entries(texts))
   for (const [kind, xs] of Object.entries(kinds)) console.log(m, kind, xs.length, xs.map((x) => (x.spam ? "S" : "R") + x.p).join(" "));
 

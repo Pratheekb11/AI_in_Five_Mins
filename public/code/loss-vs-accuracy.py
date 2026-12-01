@@ -73,18 +73,23 @@ mean = sum(loss(y, p) for y, p, _ in scored) / len(scored)
 print(f"{len(test)} held-out texts: accuracy {right / len(test):.2%}, loss {mean:.3f}\n")
 
 # Habit 1: sort by loss and read the top before touching the model.
+# (Some spam in this collection is sexual; those texts are left out of the printout.)
+ADULT = re.compile(r"sex|horny|naked|nude|virgin|xxx|porn|dirty|hot to|babe|girls|lapdanc", re.I)
+ranked = sorted(scored, key=lambda t: -loss(t[0], t[1]))
 print("The five costliest texts:")
-for y, p, body in sorted(scored, key=lambda t: -loss(t[0], t[1]))[:5]:
+for y, p, body in [t for t in ranked if not ADULT.search(t[2])][:5]:
     print(f"  loss {loss(y, p):5.2f}  {'spam' if y else 'real'}, p(spam) {p:.2g}  {body[:70]}")
 
 # Habit 2: the cut-off is a choice. Price the two mistakes for the job.
 spam = sum(y for y, _, _ in scored)
-print("\ncut-off  caught  real flagged  accuracy  cost if a real text costs 10 spam")
-for c in (0.5, 0.7, 0.8, 0.9, 0.99, 0.999):
+print("\ncut-off  caught  real flagged  accuracy   delete unseen   scam banner")
+for c in (0.1, 0.2, 0.3, 0.5, 0.6, 0.8, 0.9, 0.99, 0.999):
     caught = sum(1 for y, p, _ in scored if y and p > c)
     flagged = sum(1 for y, p, _ in scored if not y and p > c)
     acc = (caught + (len(test) - spam) - flagged) / len(test)
-    print(f"{c:7}  {caught:3}/{spam}  {flagged:12}  {acc:8.2%}  {spam - caught + 10 * flagged:5}")
+    delete = (spam - caught) + 10 * flagged   # a lost real text costs 10 spam
+    banner = 5 * (spam - caught) + flagged    # a missed scam costs 5 needless banners
+    print(f"{c:7}  {caught:3}/{spam}  {flagged:12}  {acc:8.2%}  {delete:14}  {banner:12}")
 
-# Try it: change the price from 10 to 1. Which cut-off wins now, and which
-# one has the best accuracy? Then sort by loss on your own model's data.
+# Try it: which cut-off is cheapest for each job, and which has the best
+# accuracy? Then sort by loss on your own model's data.

@@ -567,15 +567,179 @@ later runs read the cache.
   0.5: 141/3, 0.8: 135/0, 0.9: 132/0, 0.99: 115/0.
 - **Texts for the game:** clean held-out texts (at most 140 characters, no
   phone numbers, no HTML entities, nothing sexual: real spam, kept off the
-  screen) from two filters, in four kinds by the probability on the truth:
-  sure right over 0.99 (five spam, five real where available), unsure right
-  0.55 to 0.85, unsure wrong 0.05 to 0.45, sure wrong under 0.03; up to ten
-  each, even across the range. The word filter flags no real text at 50%, so
-  it only errs one way; naive Bayes errs both ways (its unsure-wrong pool
-  holds real texts it flagged at 56% to 75%), so the game deals one round of
-  each. Neither pool takes the five costliest texts, which the reel shows with
-  their loss; they are also naive Bayes's surest mistakes, which is why its
-  sure-wrong pool is one text at 2.5%. Loss is clipped at 1e-12 as in
+  screen) from all four filters, in four kinds by the probability on the
+  truth: sure right over 0.99 (five spam, five real where available), unsure
+  right 0.55 to 0.85, unsure wrong 0.05 to 0.45, sure wrong under 0.03; up to
+  ten each, even across the range. The word filter flags no real text at 50%,
+  so it only errs one way; the others err both ways. Neither pool takes the
+  five costliest texts, which the reel shows with their loss; they are also
+  the other filters' surest mistakes, so sure-wrong texts outside them are
+  almost absent (one, at 2.5%, for naive Bayes). The game therefore splits the
+  unsure-wrong texts into far wrong (under 22% on the truth) and near wrong
+  (over 33%), at least 1.3 times apart in loss. Loss is clipped at 1e-12 as in
+  training, so no single text costs more than 27.63.
+- **Costliest:** the five held-out texts with the highest loss for the word
+  filter, any length. Together 39.3% of its total loss on 1,115 texts.
+  All five are labelled spam. Three were read by hand as jokes with nothing to
+  sell (driving, the old ladies with tattoos, Divorce Barbie) and are marked
+  `joke` by a hand-written list in the script, not by any detector. Whether
+  their labels are wrong is not knowable: the collection's spam came partly
+  from a UK forum of unsolicited texts, and paid joke services sent exactly
+  this kind of text. The page says so rather than calling them mislabelled.
+- **Cut-off rounds** in the game (`cutRounds` in `src/lib/game/costOfSure.ts`):
+  two jobs price the two mistakes. Delete unseen: cost = spam through + 10 ×
+  real flagged. Scam banner: cost = 5 × spam through + real flagged. The
+  answer is the cheapest of the filter's distinct cut-offs (equal counts keep
+  only the looser) and is always offered, with the most accurate cut-off and
+  two others. Cheapest, delete / banner: word filter 50% / 10%, balanced 80% /
+  10%, encoder 80% / 50%, naive Bayes 80% / 30%; every one wins by at least 2.
+  The most accurate cut-offs (20%, 40%, 60%, 60%) are cheapest for neither job
+  (Bayes's 80% ties 60% on accuracy, 98.74%). The prices are the game's stated
+  assumptions, not measurements; the counts under them are measured.
+- **Not claimed:** that these thresholds hold for other networks or other
+  optimisers. The percentages describe this network at its first step.
+
+## bends.json (AI engineer, chapter 3: Neurons, layers, and why you need a bend)
+
+`node data/scripts/build-bends.mjs`, about 25 minutes, byte-identical on rerun.
+
+- **Datasets, all real:** 140 Alice in Wonderland sentences, characters
+  against GPT-4o tokens (`regression.json`); England income tax for 2026/27
+  at every £1,000 from £0 to £200,000, computed from the gov.uk bands
+  (personal allowance £12,570 withdrawn £1 per £2 above £100,000; 20% to
+  £37,700 taxable, 40% to £125,140, 45% above), checked against
+  https://www.gov.uk/income-tax-rates on 2026-12-01; and from the Met Office
+  Oxford station file
+  (https://www.metoffice.gov.uk/pub/data/weather/uk/climate/stationdata/oxforddata.txt,
+  saved as `data/raw/oxforddata.txt`): monthly highs by month of year, each
+  month's low against its high, rain, sunshine and air-frost days by month of
+  year (all 1996 to 2025), monthly highs, sunshine, rain and frost days month
+  by month 2021 to 2025, and the yearly mean high for complete years 1853 to
+  2025.
+- **Networks:** a single linear neuron; three linear layers (1, 8, 8, 1) with
+  no activation; one hidden layer of 4 ReLU neurons; one of 32. On the
+  monthly-highs dataset only, 1 and 2 ReLU neurons too, for the reel.
+- **Five-fold cross-validation.** Points shuffled (seeded) and dealt into five
+  fifths; each network trained five times, each time with one fifth hidden.
+  Each training: full batch, Adam, learning rate 0.01, 4,000 steps, five
+  seeded starts, keeping the start with the lowest TRAINING error. The miss
+  is the RMSE on the hidden fifth, averaged over the five folds.
+- **The answer:** the smallest of line, 4 bends and 32 bends whose mean miss
+  is within 5% of the best. **A dataset is dealt in the game only if each fold
+  on its own gives the same answer.** Monthly low against high, the 173-year
+  warming series, and five years of rain and of frost month by month did not
+  (their answer changed between folds), so they are measured and not dealt.
+  Six are dealt: two for each answer.
+- The game also offers the stacked network as a trap. It learns 97 numbers,
+  as many as the 32-neuron network, and is never the answer. The first version of this chapter judged on
+  one 80/20 split, and a reviewer showed the warming answer flipped on five
+  other splits; that is why this rule exists.
+- Stacked matched the single line to four decimals on every dataset.
+- **Tax, honestly (closer, not the game):** four ReLU neurons draw the tax
+  rule exactly (checked every £10 to £300,000 in
+  `public/code/neurons-and-bends.py`), but trained from a random start the
+  kept four-neuron network had one neuron dead (off for every training
+  income) and placed three bends; every one of the five starts had at least
+  one dead neuron. Thirty-two neurons missed by about £24 while drawing 22
+  bends.
+- **GPT-2 count** in the page is computed from the published config
+  (https://huggingface.co/openai-community/gpt2/blob/main/config.json):
+  124,439,808 parameters, MLPs 56,669,184 (45.5%).
+
+## labels.json (AI engineer, chapter 4: Supervised, unsupervised, self-supervised)
+
+`node data/scripts/build-labels.mjs`. Byte-identical on rerun. The first run
+downloads `Xenova/all-MiniLM-L6-v2` from Hugging Face and caches every
+message's encoding in `data/raw/sms-minilm.json` (gitignored, about 4 min);
+later runs read the cache.
+
+- **Data:** SMS Spam Collection v.1, the same 80/20 split (seed 20260802) as
+  every spam number on the site: 4,459 training messages, 1,115 held back,
+  156 of them spam.
+- **From your labels:** logistic regression on which words appear,
+  vocabulary taken only from the labelled messages; full batch, rate 0.5,
+  L2 0.001.
+- **Pretrained:** all-MiniLM-L6-v2, frozen, mean-pooled and normalised: 384
+  numbers per message (model card:
+  https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2, pretrained on
+  unlabelled text then trained contrastively on about a billion sentence
+  pairs, mostly naturally occurring (726M Reddit comment-reply pairs, paper
+  titles and abstracts) plus smaller human-labelled sets such as SNLI; nothing
+  labelled spam). Logistic regression on top, rate 2.
+- **Both** use class-balanced weights (each class half the loss): spam is
+  13%, and without balancing the word model raised no false alarms at any
+  budget, which flattered the encoder.
+- **Both are trained to convergence:** until the regularised training loss
+  improves by less than one part in a million over 25 passes, at most 20,000.
+  An earlier build stopped at a fixed 300 passes, which held the encoder back
+  and made 1,000 labels look like a clear win for your own model (9 of 10
+  tries). Converged, it is a coin flip.
+- **Budgets:** 10, 20, 50, 100, 200, 500, 1,000 and all 4,459 labels. Below
+  the full set, ten random tries each (redrawn until a try holds a spam and a
+  ham); mistakes averaged and each try's winner counted. Mistakes, pretrained
+  against your own: 10: 103/153, 20: 104/149, 50: 55/126, 100: 43/92,
+  200: 38/57, 500: 32/34, 1,000: 30/28, all: 31/18. Pretrained wins 9 or 10 of 10 tries
+  up to 200; 500 and 1,000 split; your own wins with every label.
+- **Budget calls** in the game (`callOf` in `src/lib/game/labelBudget.ts`):
+  a budget is "pretrained" or "yours" only if that side won 9 or 10 of 10
+  tries (the full set is one try each), "too close to call" if neither won
+  more than 7, and not dealt otherwise. Result: 10 to 200 pretrained, 500 and
+  1,000 too close, all 4,459 yours. Mistakes count a missed spam and a binned
+  real text the same; the reveal also prints both false-alarm counts and the
+  call with a false alarm weighted as five missed spam (from the means), which
+  flips at 200 labels.
+- **Eight groups:** `groups.8.spamCaught` and `mistakes` count every group
+  more than half spam, which is two groups (57.2% and 90.3%), not one.
+- **Not claimed:** that the crossover sits at 200-500 labels in general. It
+  belongs to this task and these two models; fine-tuning the encoder itself
+  was not measured.
+- **Unsupervised, spam:** k-means on the same frozen encoder's 384 numbers
+  per training message, k = 2 and 8, ten seeded starts, lowest inertia kept.
+  Two groups: 3,239 and 1,220 messages, 0.8% and 46.2% spam. Calling
+  the spammier group spam makes 145 mistakes on the held-back messages,
+  against 156 for flagging nothing and 18 for a filter trained on every label.
+  Eight groups: one 90.3% spam. (An earlier build clustered averaged
+  GloVe vectors instead, a weaker representation, and got 306.)
+- **Unsupervised, weather:** Met Office Oxford, 360 months 1996-2025,
+  average high and sunshine, standardised, k-means k = 2, ten seeded starts.
+  Warm group 172 months (20.2°C, 190 hours of sun), 167 of them April to
+  September; cool group 188 (10.7°C, 86 hours).
+- **Self-supervised, characters:** chapter 1's numbers, read from
+  `write.json`: 127,964 training characters, cross-entropy 3.5835 nats
+  blind (36 characters) to 1.712 held out, about 5.5 in perplexity.
+- **Reel examples:** the first training spam and ham with at least eight
+  words and no run of seven or more digits (no phone numbers).
+
+## loss.json (AI engineer, chapter 5: Loss, accuracy, and the gap between them)
+
+`node data/scripts/build-loss.mjs`. Byte-identical on rerun, about 5 seconds
+(the encoder filter reads `data/raw/sms-minilm.json`, built by
+`build-labels.mjs`). Same split as every SMS number (seed 20260802, 80/20,
+4,459 / 1,115, 156 held-out spam).
+
+- **Filters:** logistic regression on which words appear (full batch, rate 2,
+  no L2, 1,000 passes), plain and class-balanced; a balanced logistic
+  regression on the frozen all-MiniLM-L6-v2 encoding (300 passes, L2 0.001);
+  multinomial naive Bayes with add-one smoothing.
+- **Per filter:** accuracy, mean cross-entropy in nats, caught / false alarms
+  at 50%, mistakes over 99% sure, the share of loss from texts on the wrong
+  side of 50%, and caught / false alarms at fourteen cut-offs from 0.1 to
+  0.999. Word filter 98.3% / 0.0627; naive Bayes 98.65% /
+  0.099, 93% of its loss from its mistakes (5 of them over 99% sure).
+  Cut-offs as cut: caught/false alarms. Bayes 0.5: 145/4, 0.8: 142/0, 0.9: 142/0, 0.99: 138/0; balanced
+  0.5: 141/3, 0.8: 135/0, 0.9: 132/0, 0.99: 115/0.
+- **Texts for the game:** clean held-out texts (at most 140 characters, no
+  phone numbers, no HTML entities, nothing sexual: real spam, kept off the
+  screen) from all four filters, in four kinds by the probability on the
+  truth: sure right over 0.99 (five spam, five real where available), unsure
+  right 0.55 to 0.85, unsure wrong 0.05 to 0.45, sure wrong under 0.03; up to
+  ten each, even across the range. The word filter flags no real text at 50%,
+  so it only errs one way; the others err both ways. Neither pool takes the
+  five costliest texts, which the reel shows with their loss; they are also
+  the other filters' surest mistakes, so sure-wrong texts outside them are
+  almost absent (one, at 2.5%, for naive Bayes). The game therefore splits the
+  unsure-wrong texts into far wrong (under 22% on the truth) and near wrong
+  (over 33%), at least 1.3 times apart in loss. Loss is clipped at 1e-12 as in
   training, so no single text costs more than 27.63.
 - **Costliest:** the five held-out texts with the highest loss for the word
   filter, any length. Together 39.3% of its total loss on 1,115 texts.

@@ -545,6 +545,294 @@
    ],
    "sureWrong": []
   },
+  "balanced": {
+   "sureRight": [
+    {
+     "body": "Ur balance is now £500. Ur next question is: Who sang 'Uptown Girl' in the 80's ? 2 answer txt ur ANSWER to 83600. Good luck!",
+     "spam": true,
+     "p": 0.9924,
+     "loss": 0.008
+    },
+    {
+     "body": "Ur balance is now £600. Next question: Complete the landmark, Big, A. Bob, B. Barry or C. Ben ?. Text A, B or C to 83738. Good luck!",
+     "spam": true,
+     "p": 0.9945,
+     "loss": 0.006
+    },
+    {
+     "body": "Collect your VALENTINE'S weekend to PARIS inc Flight & Hotel + £200 Prize guaranteed! Text: PARIS to No: 69101. www.rtf.sphosting.com",
+     "spam": true,
+     "p": 0.9967,
+     "loss": 0.003
+    },
+    {
+     "body": "<Forwarded from 88877>FREE entry into our £250 weekly comp just send the word ENTER to 88877 NOW. 18 T&C www.textcomp.com",
+     "spam": true,
+     "p": 0.9999,
+     "loss": 0
+    },
+    {
+     "body": "You have WON a guaranteed £1000 cash or a £2000 prize.To claim yr prize call our customer service representative on",
+     "spam": true,
+     "p": 1,
+     "loss": 0
+    },
+    {
+     "body": "I do know what u mean,  is the king of not havin credit! I'm goin2bed now. Night night sweet! Only1more sleep!",
+     "spam": false,
+     "p": 0.009991,
+     "loss": 0.01
+    },
+    {
+     "body": "What makes you most happy?",
+     "spam": false,
+     "p": 0.005374,
+     "loss": 0.005
+    },
+    {
+     "body": "I.ll post her out l8r. In class",
+     "spam": false,
+     "p": 0.002629,
+     "loss": 0.003
+    },
+    {
+     "body": "Oh k.i think most of wi and nz players unsold.",
+     "spam": false,
+     "p": 0.001022,
+     "loss": 0.001
+    },
+    {
+     "body": "If you're still up, maybe leave the credit card so I can get gas when I get back like he told me to",
+     "spam": false,
+     "p": 0.00001913,
+     "loss": 0
+    }
+   ],
+   "unsureRight": [
+    {
+     "body": "You will recieve your tone within the next 24hrs. For Terms and conditions please see Channel U Teletext Pg 750",
+     "spam": true,
+     "p": 0.5956,
+     "loss": 0.518
+    },
+    {
+     "body": "Wot u up 2? Thout u were gonna call me!! Txt bak luv K",
+     "spam": false,
+     "p": 0.3403,
+     "loss": 0.416
+    },
+    {
+     "body": "Have you heard from this week?",
+     "spam": false,
+     "p": 0.328,
+     "loss": 0.397
+    },
+    {
+     "body": "Will u meet ur dream partner soon? Is ur career off 2 a flyng start? 2 find out free, txt HORO followed by ur star sign, e. g. HORO ARIES",
+     "spam": true,
+     "p": 0.7022,
+     "loss": 0.353
+    },
+    {
+     "body": "Now am free call me pa.",
+     "spam": false,
+     "p": 0.2946,
+     "loss": 0.349
+    },
+    {
+     "body": "85233 FREE>Ringtone!Reply REAL",
+     "spam": true,
+     "p": 0.7353,
+     "loss": 0.308
+    },
+    {
+     "body": "Ringtone Club: Gr8 new polys direct to your mobile every week !",
+     "spam": true,
+     "p": 0.7881,
+     "loss": 0.238
+    },
+    {
+     "body": "These won't do. Have to move on to morphine",
+     "spam": false,
+     "p": 0.167,
+     "loss": 0.183
+    },
+    {
+     "body": "Re your call; You didn't see my facebook huh?",
+     "spam": false,
+     "p": 0.1532,
+     "loss": 0.166
+    }
+   ],
+   "unsureWrong": [
+    {
+     "body": "RCT' THNQ Adrian for U text. Rgds Vatian",
+     "spam": true,
+     "p": 0.08645,
+     "loss": 2.448
+    },
+    {
+     "body": "accordingly. I repeat, just text the word ok on your mobile phone and send",
+     "spam": true,
+     "p": 0.1275,
+     "loss": 2.06
+    },
+    {
+     "body": "This message is brought to you by GMW Ltd. and is not connected to the",
+     "spam": true,
+     "p": 0.1538,
+     "loss": 1.872
+    },
+    {
+     "body": "Your daily text from me – a favour this time",
+     "spam": false,
+     "p": 0.733,
+     "loss": 1.321
+    },
+    {
+     "body": "Waiting for your call.",
+     "spam": false,
+     "p": 0.7088,
+     "loss": 1.234
+    }
+   ],
+   "sureWrong": []
+  },
+  "encoder": {
+   "sureRight": [
+    {
+     "body": "Must come later.. I normally bathe him in da afternoon mah..",
+     "spam": false,
+     "p": 0.007975,
+     "loss": 0.008
+    }
+   ],
+   "unsureRight": [
+    {
+     "body": "Once free call me sir.",
+     "spam": false,
+     "p": 0.4391,
+     "loss": 0.578
+    },
+    {
+     "body": "Small problem in auction:)punj now asking tiwary",
+     "spam": false,
+     "p": 0.3668,
+     "loss": 0.457
+    },
+    {
+     "body": "Hey pple...$700 or $900 for 5 nights...Excellent location wif breakfast hamper!!!",
+     "spam": false,
+     "p": 0.3074,
+     "loss": 0.367
+    },
+    {
+     "body": "I have lost 10 kilos as of today!",
+     "spam": false,
+     "p": 0.2684,
+     "loss": 0.313
+    },
+    {
+     "body": "I promise to take good care of you, princess. I have to run now. Please send pics when you get a chance. Ttyl!",
+     "spam": false,
+     "p": 0.2434,
+     "loss": 0.279
+    },
+    {
+     "body": "And is there a way you can send shade's stuff to her. And she has been wonderful too.",
+     "spam": false,
+     "p": 0.2226,
+     "loss": 0.252
+    },
+    {
+     "body": "… we r stayin here an extra week, back next wed. How did we do in the rugby this weekend? Hi to and and , c u soon \"",
+     "spam": false,
+     "p": 0.2046,
+     "loss": 0.229
+    },
+    {
+     "body": "Happy new year to u too!",
+     "spam": false,
+     "p": 0.1806,
+     "loss": 0.199
+    },
+    {
+     "body": "Ur balance is now £500. Ur next question is: Who sang 'Uptown Girl' in the 80's ? 2 answer txt ur ANSWER to 83600. Good luck!",
+     "spam": true,
+     "p": 0.8337,
+     "loss": 0.182
+    },
+    {
+     "body": "Lol now I'm after that hot air balloon!",
+     "spam": false,
+     "p": 0.1514,
+     "loss": 0.164
+    }
+   ],
+   "unsureWrong": [
+    {
+     "body": "Can you plz tell me the ans. BSLVYL sent via fullonsms.com",
+     "spam": false,
+     "p": 0.7944,
+     "loss": 1.582
+    },
+    {
+     "body": "Win the newest Harry Potter and the Order of the Phoenix (Book 5) reply HARRY, answer 5 questions - chance to be the first among readers!",
+     "spam": true,
+     "p": 0.2455,
+     "loss": 1.405
+    },
+    {
+     "body": "Will u meet ur dream partner soon? Is ur career off 2 a flyng start? 2 find out free, txt HORO followed by ur star sign, e. g. HORO ARIES",
+     "spam": true,
+     "p": 0.336,
+     "loss": 1.091
+    },
+    {
+     "body": "Think you sent the text to the home phone. That cant display texts. If you still want to send it his number is",
+     "spam": false,
+     "p": 0.6527,
+     "loss": 1.058
+    },
+    {
+     "body": "If i start sending blackberry torch to nigeria will you find buyer for me?like 4a month. And tell dad not to buy bb from anyone oh.",
+     "spam": false,
+     "p": 0.6226,
+     "loss": 0.974
+    },
+    {
+     "body": "Genius what's up. How your brother. Pls send his number to my skype.",
+     "spam": false,
+     "p": 0.599,
+     "loss": 0.914
+    },
+    {
+     "body": "I didnt get ur full msg..sometext is missing, send it again",
+     "spam": false,
+     "p": 0.5931,
+     "loss": 0.899
+    },
+    {
+     "body": "Thanks. It was only from tescos but quite nice. All gone now. Speak soon",
+     "spam": false,
+     "p": 0.5796,
+     "loss": 0.867
+    },
+    {
+     "body": "Aight I've been set free, think you could text me blake's address? It occurs to me I'm not quite as sure what I'm doing as I thought I was",
+     "spam": false,
+     "p": 0.5629,
+     "loss": 0.828
+    },
+    {
+     "body": "Send to someone else :-)",
+     "spam": false,
+     "p": 0.5595,
+     "loss": 0.82
+    }
+   ],
+   "sureWrong": []
+  },
   "bayes": {
    "sureRight": [
     {

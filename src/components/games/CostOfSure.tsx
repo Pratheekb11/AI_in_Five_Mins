@@ -8,6 +8,7 @@ import { WORKING_LINES } from "@/lib/nimoReactions";
 import {
   type CostScene,
   costOf,
+  costRule,
   current,
   cutLabel,
   JOBS,
@@ -19,7 +20,6 @@ import {
   type Round,
   ROUND_SIZE,
   start as deal,
-  TEXT_FILTER,
   truthP,
   verdict,
 } from "@/lib/game/costOfSure";
@@ -89,9 +89,10 @@ export function CostOfSure({ initialData: data }: { initialData: LossData }) {
                 </span>
                 <span className="data w-14 shrink-0 text-right text-[0.8125rem]">{pct(x.p)}</span>
               </span>
-              <span className="data mt-1 flex justify-between text-[0.8125rem]">
+              {/* Held in place but unseen until the pick: reading the bar against the label is the round. */}
+              <span className={`data mt-1 flex justify-between text-[0.8125rem] ${revealed ? "" : "invisible"}`} aria-hidden={!revealed}>
                 <span className={ok ? "text-teal-text" : "text-pink-text"}>{ok ? "right side" : "wrong side"}</span>
-                {revealed && <span className="font-bold">loss {x.loss.toFixed(2)}</span>}
+                <span className="font-bold">loss {x.loss.toFixed(2)}</span>
               </span>
             </button>
           );
@@ -161,8 +162,8 @@ export function CostOfSure({ initialData: data }: { initialData: LossData }) {
       <>
         <p className="label text-ink-faint mb-0.5">Which costs the most loss?</p>
         <p className="mb-3 text-[0.9375rem] leading-snug">
-          Three texts the {TEXT_FILTER[round.model]} never saw: what each really is, and how sure it is that each is
-          spam. Which adds most to its loss?
+          Three texts the {model(round.model).label.toLowerCase()} never saw: what each really is, and how sure it
+          is that each is spam. Which adds most to its loss?
         </p>
       </>
     ) : (
@@ -172,9 +173,7 @@ export function CostOfSure({ initialData: data }: { initialData: LossData }) {
         <p className="mb-1 text-[0.9375rem] leading-snug">
           It flags a text when it is more than so sure it is spam. {JOBS[round.job].prompt}
         </p>
-        <p className="data mb-3 text-[0.9375rem]">
-          cost = spam through + {JOBS[round.job].price} × real flagged. Lowest wins.
-        </p>
+        <p className="data mb-3 text-[0.9375rem]">{costRule(round.job)}. Lowest wins.</p>
       </>
     );
 
@@ -191,7 +190,7 @@ export function CostOfSure({ initialData: data }: { initialData: LossData }) {
         goal: "Read loss the way training reads it, and pick a cut-off the way a job needs it.",
         steps: [
           "Two rounds show three texts with the filter's spam probability. Which one adds the most to the loss?",
-          "Two rounds give a job, what each kind of mistake costs it, and one filter at four cut-offs. Which cut-off costs least?",
+          "Two rounds give a job, what each kind of mistake costs it, and one filter at four cut-offs. Which costs least?",
           "Every reveal shows what your pick measured on the same 1,115 held-back texts.",
         ],
         controls: "Tap or click, or press 1 to 4.",

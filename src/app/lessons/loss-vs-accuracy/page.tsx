@@ -6,7 +6,7 @@ import { Fold, LessonStageShell, type Beat } from "@/components/lesson/stage";
 import { Check } from "@/components/lesson/checks/Check";
 import { LossReel } from "@/components/machines/LossReel";
 import type { CheckBeat } from "@/lib/check";
-import type { LossData } from "@/lib/game/costOfSure";
+import { cheapest, type LossData } from "@/lib/game/costOfSure";
 import { getLesson } from "@/lib/lessons";
 import { lessonMetadata } from "@/lib/metadata";
 import { readGameData } from "@/lib/server/gameData";
@@ -135,7 +135,7 @@ export default function LossVsAccuracyLesson() {
           <li><strong>When people read the percentage itself, loss is the number.</strong> A risk score or a chance of rain is only as good as its probabilities, and loss grades every one of them.</li>
           <li><strong>About as accurate, very different loss.</strong> Naive Bayes: {bayes.accuracy.toFixed(2)}%, loss {bayes.loss.toFixed(3)}. The word filter: {words.accuracy.toFixed(2)}%, {words.loss.toFixed(3)}: {Math.round(((bayes.accuracy - words.accuracy) / 100) * data.split.test)} texts apart out of {fmt(data.split.test)}. {Math.round(bayes.lossFromWrong * 100)}% of Bayes&rsquo;s loss is its {mistakes(bayes)} mistakes. Ship the lower loss when people read the score; compare the two at your cut-off when they only see yes or no.</li>
           <li><strong>When loss jumps, read the costliest examples.</strong> Five of {fmt(data.split.test)} texts carried {share}% of the loss; {jokes} are jokes with nothing to sell, labelled spam. A wrong label, or a joke service? Only reading tells you.</li>
-          <li><strong>Price the two mistakes, then set the cut-off.</strong> To delete with no real text lost, Bayes flags over {Math.round(safe(bayes).cut * 100)}% and still catches {safe(bayes).caught} of {data.split.testSpam}; at the default 50% it would delete {bayes.falseAlarms} real texts. Choose the cut-off on validation data (chapter 6) and leave a margin: 0 real texts flagged out of {fmt(data.split.test - data.split.testSpam)} still fits a true rate of up to about 1 in {Math.round((data.split.test - data.split.testSpam) / 3)}.</li>
+          <li><strong>Price the two mistakes, then set the cut-off.</strong> To delete unseen, where one lost real text costs 10 spam, Bayes is cheapest flagging over {Math.round(cheapest(data, bayes, "delete").cut * 100)}%: {cheapest(data, bayes, "delete").caught} of {data.split.testSpam} caught, no real text lost. For a scam banner, where a missed scam costs 5 needless banners, the same filter is cheapest over {Math.round(cheapest(data, bayes, "banner").cut * 100)}%. At the default 50% it would delete {bayes.falseAlarms} real texts. Choose the cut-off on validation data (chapter 6) and leave a margin: 0 real texts flagged out of {fmt(data.split.test - data.split.testSpam)} still fits a true rate of up to about 1 in {Math.round((data.split.test - data.split.testSpam) / 3)}.</li>
           <li><strong>Never report accuracy alone.</strong> Flagging nothing at all scores {data.flagNothing.accuracy.toFixed(2)}% here.</li>
         </ul>
         <p className="label text-ink-faint pt-1">At work: three habits</p>

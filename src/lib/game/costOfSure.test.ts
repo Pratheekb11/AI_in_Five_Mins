@@ -1,11 +1,12 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+  cheapest,
   COMPOSITIONS,
+  distinctCuts,
   costOf,
   current,
   cutRounds,
-  type Slot,
   type LossData,
   next,
   pct,
@@ -14,7 +15,7 @@ import {
   ROUND_SIZE,
   type Round,
   start,
-  type TextModel,
+  validComps,
   truthP,
   verdict,
 } from "./costOfSure";
@@ -64,22 +65,32 @@ describe("cost of sure: the measurements", () => {
 });
 
 describe("cost of sure: which text costs most", () => {
-  it("every composition has one clear costliest text: at least 1.3 times the next", () => {
-    for (const model of Object.keys(COMPOSITIONS) as TextModel[])
-      for (const comp of COMPOSITIONS[model]) {
-        const worst = (k: Slot) => Math.max(...poolOf(data, model, k).map((x) => x.loss));
-        const best = (k: Slot) => Math.min(...poolOf(data, model, k).map((x) => x.loss));
-        const ranked = [...comp].sort((a, b) => best(b) - best(a));
-        for (const k of comp) expect(poolOf(data, model, k).length, `${model} ${k}`).toBeGreaterThan(0);
-        expect(best(ranked[0]), `${model} ${comp}`).toBeGreaterThan(1.3 * worst(ranked[1]));
+  it("every filter dealt has a composition whose costliest text always wins by 1.3 times", () => {
+    const dealt = data.models.filter((m) => validComps(data, m.id).length > 0);
+    expect(dealt.length).toBeGreaterThanOrEqual(3);
+    for (const m of dealt)
+      for (const i of validComps(data, m.id)) {
+        const pools = COMPOSITIONS[i].map((k) => poolOf(data, m.id, k));
+        const lo = pools.map((p) => Math.min(...p.map((x) => x.loss)));
+        const hi = pools.map((p) => Math.max(...p.map((x) => x.loss)));
+        const top = lo.indexOf(Math.max(...lo));
+        hi.forEach((h, k) => k !== top && expect(lo[top], `${m.id} ${COMPOSITIONS[i]}`).toBeGreaterThan(1.3 * h));
       }
   });
 
-  it("the word filter only errs one way, naive Bayes errs both ways, and the game deals a real text Bayes flagged", () => {
-    const wrong = (m: TextModel) => [...data.texts[m].unsureWrong, ...data.texts[m].sureWrong];
-    expect(wrong("words").every((x) => x.spam)).toBe(true);
-    expect(wrong("bayes").some((x) => !x.spam)).toBe(true);
-    expect(poolOf(data, "bayes", "unsureWrong").every((x) => !x.spam && x.p > 0.5)).toBe(true);
+  it("some dealt filters err both ways, so the lowest bar is not always the costliest", () => {
+    expect(data.models.some((m) => data.texts[m.id].unsureWrong.some((x) => !x.spam))).toBe(true);
+  });
+
+  it("deals some rounds with two texts on the wrong side, and never one text twice in a game", () => {
+    let two = 0;
+    for (let seed = 0; seed < 100; seed++) {
+      const ts = deal(seed).flatMap((r) => (r.kind === "texts" ? [r] : []));
+      const bodies = ts.flatMap((r) => r.texts.map((x) => x.body));
+      expect(new Set(bodies).size).toBe(bodies.length);
+      two += ts.filter((r) => r.texts.filter((x) => truthP(x) < 0.5).length === 2).length;
+    }
+    expect(two).toBeGreaterThan(40);
   });
 
   it("the game never deals a text the reel already priced", () => {
@@ -102,36 +113,43 @@ describe("cost of sure: cut-off for the job", () => {
   const rounds = cutRounds(data);
   const spam = data.split.testSpam;
 
-  it("the answer is the cheapest row for the job by at least 2, rows in order and all different", () => {
+  it("the answer is the cheapest of all the filter's cut-offs for the job, by at least 2, and always offered", () => {
     expect(rounds.length).toBeGreaterThan(20);
     for (const r of rounds) {
-      const cost = r.options.map((o) => costOf(o, r.job, spam));
-      r.options.forEach((o, i) => {
-        if (i !== r.answer) expect(cost[i]).toBeGreaterThanOrEqual(cost[r.answer] + 2);
-        if (i > 0) expect(o.cut).toBeGreaterThan(r.options[i - 1].cut);
-      });
-      expect(new Set(r.options.map((o) => `${o.caught}/${o.falseAlarms}`)).size).toBe(4);
+      const m = data.models.find((x) => x.id === r.model)!;
+      const best = cheapest(data, m, r.job);
+      expect(r.options[r.answer]).toBe(best);
+      for (const c of distinctCuts(m)) if (c !== best) expect(costOf(c, r.job, spam)).toBeGreaterThanOrEqual(costOf(best, r.job, spam) + 2);
+      r.options.forEach((o, i) => i > 0 && expect(o.cut).toBeGreaterThan(r.options[i - 1].cut));
     }
   });
 
-  it("neither the most accurate row nor the first row with no real text flagged is ever the answer", () => {
+  it("the job flips the cut-off on every filter, and the cheapest is never the only most accurate one", () => {
+    let below = 0;
+    for (const m of data.models) {
+      const del = cheapest(data, m, "delete");
+      const ban = cheapest(data, m, "banner");
+      expect(ban.cut, m.id).toBeLessThan(del.cut);
+      const top = Math.max(...distinctCuts(m).map((c) => c.accuracy));
+      for (const c of [del, ban]) {
+        expect(distinctCuts(m).filter((x) => x !== c && x.accuracy === top).length + (c.accuracy < top ? 1 : 0)).toBeGreaterThan(0);
+        if (c.accuracy < top) below++;
+      }
+    }
+    expect(below).toBeGreaterThanOrEqual(7);
+  });
+
+  it("every round offers a most accurate cut-off that is not the answer", () => {
     for (const r of rounds) {
-      const top = r.options.reduce((a, o, i) => (o.accuracy > r.options[a].accuracy ? i : a), 0);
-      expect(top).not.toBe(r.answer);
-      expect(Math.max(0, r.options.findIndex((o) => o.falseAlarms === 0))).not.toBe(r.answer);
+      const top = Math.max(...r.options.map((o) => o.accuracy));
+      expect(r.options.some((o, i) => i !== r.answer && o.accuracy === top)).toBe(true);
     }
   });
 
-  it("deals the answer in at least three different rows for each job", () => {
-    for (const job of ["delete", "folder"]) {
-      const at = new Set<number>();
-      for (let seed = 0; seed < 200; seed++) for (const r of deal(seed)) if (r.kind === "cut" && r.job === job) at.add(r.answer);
-      expect(at.size, job).toBeGreaterThanOrEqual(3);
-    }
-  });
-
-  it("sometimes the answer flags real texts, so 'flag none' is not the rule", () => {
-    expect(rounds.some((r) => r.job === "delete" && r.options[r.answer].falseAlarms > 0)).toBe(true);
+  it("deals the answer in at least three different rows", () => {
+    const at = new Set<number>();
+    for (let seed = 0; seed < 200; seed++) for (const r of deal(seed)) if (r.kind === "cut") at.add(r.answer);
+    expect(at.size).toBeGreaterThanOrEqual(3);
   });
 });
 
@@ -143,8 +161,8 @@ describe("cost of sure: the deal", () => {
       expect(rounds).toHaveLength(ROUND_SIZE);
       const texts = rounds.flatMap((r) => (r.kind === "texts" ? [r] : []));
       const cuts = rounds.flatMap((r) => (r.kind === "cut" ? [r] : []));
-      expect(texts.map((r) => r.model).sort()).toEqual(["bayes", "words"]);
-      expect(cuts.map((r) => r.job).sort()).toEqual(["delete", "folder"]);
+      expect(texts[0].model).not.toBe(texts[1].model);
+      expect(cuts.map((r) => r.job).sort()).toEqual(["banner", "delete"]);
       expect(cuts[0].model).not.toBe(cuts[1].model);
       orders.add(rounds.map((r) => r.kind).join());
     }
@@ -167,6 +185,12 @@ describe("cost of sure: the deal", () => {
     const topAcc = (r: Round) =>
       r.kind === "cut" ? r.options.reduce((a, o, i) => (o.accuracy > r.options[a].accuracy ? i : a), 0) : 0;
     const firstClean = (r: Round) => (r.kind === "cut" ? Math.max(0, r.options.findIndex((o) => o.falseAlarms === 0)) : 0);
+    const fewestNotZero = (r: Round) => {
+      if (r.kind !== "cut") return 0;
+      const nz = r.options.map((o, i) => [o.falseAlarms, i]).filter(([f]) => f > 0);
+      return nz.length ? nz.reduce((a, b) => (b[0] < a[0] ? b : a))[1] : 0;
+    };
+    const beforeClean = (r: Round) => (r.kind === "cut" ? Math.max(0, firstClean(r) - 1) : 0);
     const strategies: [string, (r: Round) => number][] = [
       ...[0, 1, 2, 3].map((n): [string, (r: Round) => number] => [`always ${n}`, (r) => (r.kind === "texts" ? Math.min(n, 2) : n)]),
       ["most extreme bar + top accuracy", (r) => (r.kind === "texts" ? extreme(r) : topAcc(r))],
@@ -175,6 +199,9 @@ describe("cost of sure: the deal", () => {
       ["lowest spam bar + first clean row", (r) => (r.kind === "texts" ? lowSpam(r) : firstClean(r))],
       ["lowest spam bar + row 2", (r) => (r.kind === "texts" ? lowSpam(r) : 1)],
       ["lowest spam bar + row 3", (r) => (r.kind === "texts" ? lowSpam(r) : 2)],
+      ["first wrong side + fewest flagged, not zero", (r) => (r.kind === "texts" ? wrongSide(r) : fewestNotZero(r))],
+      ["first wrong side + row before first clean", (r) => (r.kind === "texts" ? wrongSide(r) : beforeClean(r))],
+      ["first wrong side + first clean", (r) => (r.kind === "texts" ? wrongSide(r) : firstClean(r))],
     ];
     for (const [name, choose] of strategies) {
       let total = 0;

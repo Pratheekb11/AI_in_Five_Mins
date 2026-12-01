@@ -1,7 +1,7 @@
 "use client";
 
 import { Reel, type ReelStep, useReel } from "@/components/machines/Reel";
-import { type LossData, truthP } from "@/lib/game/costOfSure";
+import { type LossData, pct, truthP } from "@/lib/game/costOfSure";
 
 /**
  * Accuracy and loss on the same three held-out texts, then on two whole
@@ -12,10 +12,6 @@ import { type LossData, truthP } from "@/lib/game/costOfSure";
 const STAGES = ["side", "charge", "disagree", "costliest"] as const;
 type Stage = (typeof STAGES)[number];
 
-const pct = (p: number) => {
-  const v = p * 100;
-  return v >= 99.95 || v < 0.05 ? `${v.toFixed(2)}%` : `${v.toFixed(1)}%`;
-};
 const short = (s: string, n = 70) => (s.length > n ? `${s.slice(0, s.lastIndexOf(" ", n))}…` : s);
 
 export function LossReel({ data }: { data: LossData }) {
@@ -32,7 +28,7 @@ export function LossReel({ data }: { data: LossData }) {
     },
     charge: {
       label: "Loss",
-      caption: `Loss asks how much it bet on the truth, and charges minus the log of that bet. Sure and right costs almost nothing; sure and wrong costs ${worst.loss.toFixed(2)}. Training lowers the average charge.`,
+      caption: `Loss asks how much it bet on the truth. 90% on the truth costs 0.11, 10% costs 2.3, 1% costs 4.6: every ten-fold drop adds 2.3. Sure and wrong costs ${worst.loss.toFixed(2)}. Training lowers the average.`,
     },
     disagree: {
       label: "Disagree",
@@ -40,7 +36,7 @@ export function LossReel({ data }: { data: LossData }) {
     },
     costliest: {
       label: "Read the top",
-      caption: `Sort all ${n} by loss and read the top. Five texts carry ${share}% of it, and ${jokes} are jokes between friends that the collection labels spam. When loss jumps, read these before touching the model.`,
+      caption: `Sort all ${n} by loss and read the top. Five texts carry ${share}% of it, and ${jokes} are jokes with nothing to sell, labelled spam. A wrong label, or a joke service? Read these before touching the model.`,
     },
   };
   const steps: ReelStep[] = STAGES.map((s, i) => {

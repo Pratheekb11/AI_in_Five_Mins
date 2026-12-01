@@ -565,22 +565,34 @@ later runs read the cache.
   0.099, 93% of its loss from its mistakes (5 of them over 99% sure).
   Cut-offs as cut: caught/false alarms. Bayes 0.5: 145/4, 0.8: 142/0, 0.9: 142/0, 0.99: 138/0; balanced
   0.5: 141/3, 0.8: 135/0, 0.9: 132/0, 0.99: 115/0.
-- **Texts for the game:** the word filter's clean held-out texts (at most 140
-  characters, no phone numbers, no HTML entities, nothing sexual: real spam,
-  kept off the screen), in four kinds by the probability on the truth: sure
-  right over 0.99 (five spam, five real where available), unsure right 0.55 to
-  0.85, unsure wrong 0.05 to 0.45, sure wrong under 0.02; up to ten each, even
-  across the range.
+- **Texts for the game:** clean held-out texts (at most 140 characters, no
+  phone numbers, no HTML entities, nothing sexual: real spam, kept off the
+  screen) from two filters, in four kinds by the probability on the truth:
+  sure right over 0.99 (five spam, five real where available), unsure right
+  0.55 to 0.85, unsure wrong 0.05 to 0.45, sure wrong under 0.03; up to ten
+  each, even across the range. The word filter flags no real text at 50%, so
+  it only errs one way; naive Bayes errs both ways (its unsure-wrong pool
+  holds real texts it flagged at 56% to 75%), so the game deals one round of
+  each. Neither pool takes the five costliest texts, which the reel shows with
+  their loss; they are also naive Bayes's surest mistakes, which is why its
+  sure-wrong pool is one text at 2.5%. Loss is clipped at 1e-12 as in
+  training, so no single text costs more than 27.63.
 - **Costliest:** the five held-out texts with the highest loss for the word
   filter, any length. Together 39.3% of its total loss on 1,115 texts.
-  All five are labelled spam. Three were read by hand as jokes forwarded
-  between friends with nothing to sell (driving, the old ladies with tattoos,
-  Divorce Barbie) and are marked `joke` by a hand-written list in the script,
-  not by any detector.
+  All five are labelled spam. Three were read by hand as jokes with nothing to
+  sell (driving, the old ladies with tattoos, Divorce Barbie) and are marked
+  `joke` by a hand-written list in the script, not by any detector. Whether
+  their labels are wrong is not knowable: the collection's spam came partly
+  from a UK forum of unsolicited texts, and paid joke services sent exactly
+  this kind of text. The page says so rather than calling them mislabelled.
 - **Cut-off rounds** in the game (`cutRounds` in `src/lib/game/costOfSure.ts`):
-  the answer is the loosest cut-off that keeps the job's rule (no real text
-  flagged, or at most 10), which catches the most spam allowed; every looser
-  offer breaks the rule and every stricter offer catches less.
+  each job prices its two mistakes (deleting unseen: one real text lost costs
+  10 spam through; a junk folder: 3). Cost = spam through + price × real
+  flagged. Every set of four cut-offs of one filter is a round when its
+  cheapest row wins by at least 2, no two rows match, and neither the most
+  accurate row nor the first row with no real text flagged is the cheapest.
+  The prices are the game's stated assumptions, not measurements; the counts
+  under them are measured.
 - **Not claimed:** nothing here measures calibration. An earlier build of
   this chapter read a rise in held-out loss between 1,000 and 3,000 passes as
   overconfidence; a reviewer's paired bootstrap put the rise inside noise

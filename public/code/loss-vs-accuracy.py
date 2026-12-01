@@ -1,48 +1,90 @@
-"""Loss, accuracy, and the cut-off, in plain Python.
+"""Loss, accuracy and the cut-off, on a real spam filter, in plain Python.
 
 AI in Five, AI engineer chapter 5. No libraries. Run: python3 loss-vs-accuracy.py
 
-The numbers are measured: spam filters trained on the SMS Spam Collection and
-scored on the same 1,115 held-back texts as the page.
+Downloads the SMS Spam Collection (UCI, about 200 KB, once), makes the same
+80/20 split as the page, trains naive Bayes, and prints what the page shows:
+accuracy and loss, the five texts that cost the most loss, and the cut-off
+table. Expect 98.65% accuracy and a loss of about 0.099.
 """
+import io
 import math
+import os
+import re
+import urllib.request
+import zipfile
 
-# 1. Three held-out texts: (is it spam?, the word filter's spam probability).
-texts = [
-    (1, 0.9999),  # "You have WON a guaranteed £1000 cash or a £2000 pr"
-    (1, 0.6443),  # "Reminder: You have not downloaded the content you "
-    (1, 0.0006958),  # "Do you ever notice that when you're driving, anyon"
-]
+URL = "https://archive.ics.uci.edu/static/public/228/sms+spam+collection.zip"
+FILE = "SMSSpamCollection"
 
+if not os.path.exists(FILE):
+    with zipfile.ZipFile(io.BytesIO(urllib.request.urlopen(URL).read())) as z:
+        z.extract(FILE)
 
-def accuracy(rows):
-    return sum((p > 0.5) == bool(y) for y, p in rows) / len(rows)
+rows = []
+for line in open(FILE, encoding="utf-8"):
+    label, _, body = line.strip().partition("\t")
+    if label in ("ham", "spam"):
+        rows.append((1 if label == "spam" else 0, body))
 
+# The site's split: a seeded shuffle, the first 80% to train on.
+state = 20260802
+def rand():
+    global state
+    state = (state * 1664525 + 1013904223) % 2**32
+    return state / 2**32
+order = list(range(len(rows)))
+for i in range(len(order) - 1, 0, -1):
+    j = int(rand() * (i + 1))
+    order[i], order[j] = order[j], order[i]
+cut = int(len(order) * 0.8)
+train, test = [rows[i] for i in order[:cut]], [rows[i] for i in order[cut:]]
+
+def words(body):
+    return re.findall(r"[a-z£$']+|\d+", body.lower())
+
+# Naive Bayes: how often each word appears in spam and in real texts.
+counts, totals, docs = [{}, {}], [0, 0], [0, 0]
+for y, body in train:
+    docs[y] += 1
+    for w in words(body):
+        counts[y][w] = counts[y].get(w, 0) + 1
+        totals[y] += 1
+vocab = set(counts[0]) | set(counts[1])
+
+def p_spam(body):
+    score = []
+    for c in (0, 1):
+        s = math.log(docs[c] / len(train))
+        for w in words(body):
+            if w in vocab:
+                s += math.log((counts[c].get(w, 0) + 1) / (totals[c] + len(vocab)))
+        score.append(s)
+    return 1 / (1 + math.exp(min(700, score[0] - score[1])))
 
 def loss(y, p):
     # cross-entropy: minus the log of the probability put on the truth
-    return -math.log(p if y else 1 - p)
+    on_truth = p if y else 1 - p
+    return -math.log(max(on_truth, 1e-12))
 
+scored = [(y, p_spam(body), body) for y, body in test]
+right = sum((p > 0.5) == bool(y) for y, p, _ in scored)
+mean = sum(loss(y, p) for y, p, _ in scored) / len(scored)
+print(f"{len(test)} held-out texts: accuracy {right / len(test):.2%}, loss {mean:.3f}\n")
 
-for y, p in texts:
-    print(f"spam={y}  p={p:<10}  right side={(p > 0.5) == bool(y)!s:5}  loss {loss(y, p):.2f}")
-print(f"accuracy {accuracy(texts):.0%}, average loss {sum(loss(y, p) for y, p in texts) / len(texts):.2f}")
-print("accuracy counts the third text as one mistake; loss charges it most of the total\n")
+# Habit 1: sort by loss and read the top before touching the model.
+print("The five costliest texts:")
+for y, p, body in sorted(scored, key=lambda t: -loss(t[0], t[1]))[:5]:
+    print(f"  loss {loss(y, p):5.2f}  {'spam' if y else 'real'}, p(spam) {p:.2g}  {body[:70]}")
 
-# 2. Naive Bayes at different cut-offs: (flag when p is over this, spam caught, real texts flagged).
-SPAM, REAL = 156, 959
-cuts = [
-    (0.5, 145, 4),
-    (0.8, 142, 0),
-    (0.9, 142, 0),
-    (0.99, 138, 0),
-    (0.999, 135, 0),
-]
-for cut, caught, false_alarms in cuts:
-    acc = (caught + REAL - false_alarms) / (SPAM + REAL)
-    precision = caught / (caught + false_alarms)  # of what it flags, how much is spam
-    recall = caught / SPAM  # of the spam, how much it flags
-    print(f"cut {cut:<6} accuracy {acc:.2%}  precision {precision:.1%}  recall {recall:.1%}  real flagged {false_alarms}")
+# Habit 2: the cut-off is a choice. Price the two mistakes for the job.
+spam = sum(y for y, _, _ in scored)
+print("\ncut-off  caught  real flagged  accuracy  cost if a real text costs 10 spam")
+for c in (0.5, 0.7, 0.8, 0.9, 0.99, 0.999):
+    caught = sum(1 for y, p, _ in scored if y and p > c)
+    flagged = sum(1 for y, p, _ in scored if not y and p > c)
+    acc = (caught + (len(test) - spam) - flagged) / len(test)
+    print(f"{c:7}  {caught:3}/{spam}  {flagged:12}  {acc:8.2%}  {spam - caught + 10 * flagged:5}")
 
-# Try it: which cut-off would you use to delete texts unseen? To fill a folder
-# someone skims weekly? Then work out by hand what one spam text costs at p = 0.0007.
+# Try it: change the price from 10 to 1. Which cut-off wins now, and which
+# one has the best accuracy? Then sort by loss on your own model's data.

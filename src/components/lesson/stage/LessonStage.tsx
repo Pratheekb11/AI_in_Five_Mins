@@ -29,6 +29,11 @@ type Stage = {
   back: () => void;
   /** True on the last beat, where the advance control changes its wording. */
   last: boolean;
+  /**
+   * The current beat's onward wording when the beat holds its own advance
+   * control (a game that has to end first), so it can draw the button itself.
+   */
+  onward: string | null;
 };
 
 const StageContext = createContext<Stage | null>(null);
@@ -128,9 +133,10 @@ export function LessonStage({
     trackBeatView(page, at, beatId, count);
   }, [page, at, beatId, count]);
 
+  const onward = beats[at]?.selfAdvance ? (beats[at]?.cta ?? "Next") : null;
   const stage = useMemo<Stage>(
-    () => ({ at, count, next, back, last: at === count - 1 }),
-    [at, count, next, back],
+    () => ({ at, count, next, back, last: at === count - 1, onward }),
+    [at, count, next, back, onward],
   );
 
   return (

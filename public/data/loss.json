@@ -416,167 +416,289 @@
   }
  ],
  "texts": {
-  "sureRight": [
-   {
-    "body": "Ringtone Club: Get the UK singles chart on your mobile each week and choose any top quality ringtone! This message is free of charge.",
-    "spam": true,
-    "p": 0.9953,
-    "loss": 0.005
-   },
-   {
-    "body": "<Forwarded from 88877>FREE entry into our £250 weekly comp just send the word ENTER to 88877 NOW. 18 T&C www.textcomp.com",
-    "spam": true,
-    "p": 0.9994,
-    "loss": 0.001
-   },
-   {
-    "body": "You have WON a guaranteed £1000 cash or a £2000 prize.To claim yr prize call our customer service representative on",
-    "spam": true,
-    "p": 0.9999,
-    "loss": 0
-   },
-   {
-    "body": "There are some nice pubs near here or there is Frankie n Bennys near the warner cinema?",
-    "spam": false,
-    "p": 0.009887,
-    "loss": 0.01
-   },
-   {
-    "body": "We're finally ready fyi",
-    "spam": false,
-    "p": 0.0046,
-    "loss": 0.005
-   },
-   {
-    "body": "yay! finally lol. i missed our cinema trip last week :-(",
-    "spam": false,
-    "p": 0.002349,
-    "loss": 0.002
-   },
-   {
-    "body": "Jason says it's cool if we pick some up from his place in like an hour",
-    "spam": false,
-    "p": 0.0009491,
-    "loss": 0.001
-   },
-   {
-    "body": "If you're still up, maybe leave the credit card so I can get gas when I get back like he told me to",
-    "spam": false,
-    "p": 0.00002349,
-    "loss": 0
-   }
-  ],
-  "unsureRight": [
-   {
-    "body": "Will u meet ur dream partner soon? Is ur career off 2 a flyng start? 2 find out free, txt HORO followed by ur star sign, e. g. HORO ARIES",
-    "spam": true,
-    "p": 0.562,
-    "loss": 0.576
-   },
-   {
-    "body": "Ringtone Club: Gr8 new polys direct to your mobile every week !",
-    "spam": true,
-    "p": 0.6087,
-    "loss": 0.496
-   },
-   {
-    "body": "Reminder: You have not downloaded the content you have already paid for. Goto http://doit. mymoby. tv/ to collect your content.",
-    "spam": true,
-    "p": 0.6443,
-    "loss": 0.44
-   },
-   {
-    "body": "Win the newest Harry Potter and the Order of the Phoenix (Book 5) reply HARRY, answer 5 questions - chance to be the first among readers!",
-    "spam": true,
-    "p": 0.7987,
-    "loss": 0.225
-   },
-   {
-    "body": "RECPT 1/3. You have ordered a Ringtone. Your order is being processed...",
-    "spam": true,
-    "p": 0.8007,
-    "loss": 0.222
-   },
-   {
-    "body": "Download as many ringtones as u like no restrictions, 1000s 2 choose. U can even send 2 yr buddys. Txt Sir to 80082 £3",
-    "spam": true,
-    "p": 0.8154,
-    "loss": 0.204
-   },
-   {
-    "body": "Have you heard from this week?",
-    "spam": false,
-    "p": 0.1668,
-    "loss": 0.182
-   },
-   {
-    "body": "Now am free call me pa.",
-    "spam": false,
-    "p": 0.1606,
-    "loss": 0.175
-   }
-  ],
-  "unsureWrong": [
-   {
-    "body": "accordingly. I repeat, just text the word ok on your mobile phone and send",
-    "spam": true,
-    "p": 0.0732,
-    "loss": 2.615
-   },
-   {
-    "body": "This message is brought to you by GMW Ltd. and is not connected to the",
-    "spam": true,
-    "p": 0.09732,
-    "loss": 2.33
-   },
-   {
-    "body": "You will recieve your tone within the next 24hrs. For Terms and conditions please see Channel U Teletext Pg 750",
-    "spam": true,
-    "p": 0.36,
-    "loss": 1.022
-   },
-   {
-    "body": "85233 FREE>Ringtone!Reply REAL",
-    "spam": true,
-    "p": 0.3822,
-    "loss": 0.962
-   }
-  ],
-  "sureWrong": [
-   {
-    "body": "Do you ever notice that when you're driving, anyone going slower than you is an idiot and everyone driving faster than you is a maniac?",
-    "spam": true,
-    "p": 0.0006958,
-    "loss": 7.27,
-    "joke": true
-   },
-   {
-    "body": "Do you realize that in about 40 years, we'll have thousands of old ladies running around with tattoos?",
-    "spam": true,
-    "p": 0.002916,
-    "loss": 5.838,
-    "joke": true
-   },
-   {
-    "body": "ringtoneking 84484",
-    "spam": true,
-    "p": 0.006423,
-    "loss": 5.048
-   },
-   {
-    "body": "(Bank of Granite issues Strong-Buy) EXPLOSIVE PICK FOR OUR MEMBERS *****UP OVER 300% *********** Nasdaq Symbol CDGT That is a $5.00 per..",
-    "spam": true,
-    "p": 0.008599,
-    "loss": 4.756
-   },
-   {
-    "body": "Did you hear about the new \"Divorce Barbie\"? It comes with all of Ken's stuff!",
-    "spam": true,
-    "p": 0.01054,
-    "loss": 4.552,
-    "joke": true
-   }
-  ]
+  "words": {
+   "sureRight": [
+    {
+     "body": "Ringtone Club: Get the UK singles chart on your mobile each week and choose any top quality ringtone! This message is free of charge.",
+     "spam": true,
+     "p": 0.9953,
+     "loss": 0.005
+    },
+    {
+     "body": "<Forwarded from 88877>FREE entry into our £250 weekly comp just send the word ENTER to 88877 NOW. 18 T&C www.textcomp.com",
+     "spam": true,
+     "p": 0.9994,
+     "loss": 0.001
+    },
+    {
+     "body": "You have WON a guaranteed £1000 cash or a £2000 prize.To claim yr prize call our customer service representative on",
+     "spam": true,
+     "p": 0.9999,
+     "loss": 0
+    },
+    {
+     "body": "There are some nice pubs near here or there is Frankie n Bennys near the warner cinema?",
+     "spam": false,
+     "p": 0.009887,
+     "loss": 0.01
+    },
+    {
+     "body": "We're finally ready fyi",
+     "spam": false,
+     "p": 0.0046,
+     "loss": 0.005
+    },
+    {
+     "body": "yay! finally lol. i missed our cinema trip last week :-(",
+     "spam": false,
+     "p": 0.002349,
+     "loss": 0.002
+    },
+    {
+     "body": "Jason says it's cool if we pick some up from his place in like an hour",
+     "spam": false,
+     "p": 0.0009491,
+     "loss": 0.001
+    },
+    {
+     "body": "If you're still up, maybe leave the credit card so I can get gas when I get back like he told me to",
+     "spam": false,
+     "p": 0.00002349,
+     "loss": 0
+    }
+   ],
+   "unsureRight": [
+    {
+     "body": "Will u meet ur dream partner soon? Is ur career off 2 a flyng start? 2 find out free, txt HORO followed by ur star sign, e. g. HORO ARIES",
+     "spam": true,
+     "p": 0.562,
+     "loss": 0.576
+    },
+    {
+     "body": "Ringtone Club: Gr8 new polys direct to your mobile every week !",
+     "spam": true,
+     "p": 0.6087,
+     "loss": 0.496
+    },
+    {
+     "body": "Reminder: You have not downloaded the content you have already paid for. Goto http://doit. mymoby. tv/ to collect your content.",
+     "spam": true,
+     "p": 0.6443,
+     "loss": 0.44
+    },
+    {
+     "body": "Win the newest Harry Potter and the Order of the Phoenix (Book 5) reply HARRY, answer 5 questions - chance to be the first among readers!",
+     "spam": true,
+     "p": 0.7987,
+     "loss": 0.225
+    },
+    {
+     "body": "RECPT 1/3. You have ordered a Ringtone. Your order is being processed...",
+     "spam": true,
+     "p": 0.8007,
+     "loss": 0.222
+    },
+    {
+     "body": "Download as many ringtones as u like no restrictions, 1000s 2 choose. U can even send 2 yr buddys. Txt Sir to 80082 £3",
+     "spam": true,
+     "p": 0.8154,
+     "loss": 0.204
+    },
+    {
+     "body": "Have you heard from this week?",
+     "spam": false,
+     "p": 0.1668,
+     "loss": 0.182
+    },
+    {
+     "body": "Now am free call me pa.",
+     "spam": false,
+     "p": 0.1606,
+     "loss": 0.175
+    }
+   ],
+   "unsureWrong": [
+    {
+     "body": "accordingly. I repeat, just text the word ok on your mobile phone and send",
+     "spam": true,
+     "p": 0.0732,
+     "loss": 2.615
+    },
+    {
+     "body": "This message is brought to you by GMW Ltd. and is not connected to the",
+     "spam": true,
+     "p": 0.09732,
+     "loss": 2.33
+    },
+    {
+     "body": "You will recieve your tone within the next 24hrs. For Terms and conditions please see Channel U Teletext Pg 750",
+     "spam": true,
+     "p": 0.36,
+     "loss": 1.022
+    },
+    {
+     "body": "85233 FREE>Ringtone!Reply REAL",
+     "spam": true,
+     "p": 0.3822,
+     "loss": 0.962
+    }
+   ],
+   "sureWrong": []
+  },
+  "bayes": {
+   "sureRight": [
+    {
+     "body": "Reminder: You have not downloaded the content you have already paid for. Goto http://doit. mymoby. tv/ to collect your content.",
+     "spam": true,
+     "p": 0.9914,
+     "loss": 0.009
+    },
+    {
+     "body": "Ever thought about living a good life with a perfect partner? Just txt back NAME and AGE to join the mobile community. (100p/SMS)",
+     "spam": true,
+     "p": 0.9993,
+     "loss": 0.001
+    },
+    {
+     "body": "Ur balance is now £500. Ur next question is: Who sang 'Uptown Girl' in the 80's ? 2 answer txt ur ANSWER to 83600. Good luck!",
+     "spam": true,
+     "p": 1,
+     "loss": 0
+    },
+    {
+     "body": "Collect your VALENTINE'S weekend to PARIS inc Flight & Hotel + £200 Prize guaranteed! Text: PARIS to No: 69101. www.rtf.sphosting.com",
+     "spam": true,
+     "p": 1,
+     "loss": 0
+    },
+    {
+     "body": "Congratulations ur awarded 500 of CD vouchers or 125gift guaranteed & Free entry 2 100 wkly draw txt MUSIC to 87066",
+     "spam": true,
+     "p": 1,
+     "loss": 0
+    },
+    {
+     "body": "As in different styles?",
+     "spam": false,
+     "p": 0.009847,
+     "loss": 0.01
+    },
+    {
+     "body": "Its sunny in california. The weather's just cool",
+     "spam": false,
+     "p": 0.0001398,
+     "loss": 0
+    },
+    {
+     "body": "I am in bus on the way to calicut",
+     "spam": false,
+     "p": 0.000002156,
+     "loss": 0
+    },
+    {
+     "body": "Derp. Which is worse, a dude who always wants to party or a dude who files a complaint about the three drug abusers he lives with",
+     "spam": false,
+     "p": 4.954e-9,
+     "loss": 0
+    },
+    {
+     "body": "Aight I've been set free, think you could text me blake's address? It occurs to me I'm not quite as sure what I'm doing as I thought I was",
+     "spam": false,
+     "p": 2.071e-19,
+     "loss": 0
+    }
+   ],
+   "unsureRight": [
+    {
+     "body": "Anytime...",
+     "spam": false,
+     "p": 0.4443,
+     "loss": 0.588
+    },
+    {
+     "body": "Your daily text from me – a favour this time",
+     "spam": false,
+     "p": 0.4025,
+     "loss": 0.515
+    },
+    {
+     "body": "St andre, virgil's cream",
+     "spam": false,
+     "p": 0.4006,
+     "loss": 0.512
+    },
+    {
+     "body": "No calls..messages..missed calls",
+     "spam": false,
+     "p": 0.3501,
+     "loss": 0.431
+    },
+    {
+     "body": "Have you heard from this week?",
+     "spam": false,
+     "p": 0.2968,
+     "loss": 0.352
+    },
+    {
+     "body": "Mostly sports type..lyk footbl,crckt..",
+     "spam": false,
+     "p": 0.24,
+     "loss": 0.274
+    },
+    {
+     "body": "Thanks for sending this mental ability question..",
+     "spam": false,
+     "p": 0.2165,
+     "loss": 0.244
+    },
+    {
+     "body": "wiskey Brandy Rum Gin Beer Vodka Scotch Shampain Wine \"KUDI\"yarasu dhina vaazhthukkal. ..",
+     "spam": false,
+     "p": 0.1958,
+     "loss": 0.218
+    }
+   ],
+   "unsureWrong": [
+    {
+     "body": "accordingly. I repeat, just text the word ok on your mobile phone and send",
+     "spam": true,
+     "p": 0.09018,
+     "loss": 2.406
+    },
+    {
+     "body": "Yavnt tried yet and never played original either",
+     "spam": false,
+     "p": 0.7455,
+     "loss": 1.368
+    },
+    {
+     "body": "26th OF JULY",
+     "spam": false,
+     "p": 0.7122,
+     "loss": 1.245
+    },
+    {
+     "body": "RCT' THNQ Adrian for U text. Rgds Vatian",
+     "spam": true,
+     "p": 0.3239,
+     "loss": 1.127
+    },
+    {
+     "body": "Waiting for your call.",
+     "spam": false,
+     "p": 0.5647,
+     "loss": 0.832
+    }
+   ],
+   "sureWrong": [
+    {
+     "body": "This message is brought to you by GMW Ltd. and is not connected to the",
+     "spam": true,
+     "p": 0.02509,
+     "loss": 3.685
+    }
+   ]
+  }
  },
  "reel": [
   {

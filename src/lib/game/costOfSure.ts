@@ -2,16 +2,19 @@
  * Cost of Sure (AI engineer, chapter 5): loss, accuracy, and the gap between
  * them. Two kinds of round, both on the same 1,115 held-back texts.
  *
- * A texts round shows three real texts, each with the word filter's spam
+ * A texts round shows three real texts, each with one filter's spam
  * probability and its true label, and asks which one costs the most loss.
  * Loss charges minus the log of the probability put on the truth, so a sure
  * wrong answer costs far more than an unsure one, and accuracy cannot tell
- * them apart.
+ * them apart. One round is the word filter, which only errs one way; the
+ * other is naive Bayes, which errs both ways, so the bar has to be read
+ * against the label, not just as "low means costly".
  *
  * A cut-off round shows one filter at four cut-offs (flag a text when it is
- * more than so sure it is spam) and a job with a rule about real texts, and
- * asks which cut-off to ship: the loosest that keeps the rule, since it
- * catches the most spam. The most accurate cut-off is often not it.
+ * more than so sure it is spam) and a job that prices its two mistakes, and
+ * asks which cut-off to ship: the one with the lowest cost. The answer can
+ * sit in any row but the first, and no dealt round is won by taking the most
+ * accurate row or the first row that flags no real text.
  */
 
 export type Text = { body: string; spam: boolean; p: number; loss: number; joke?: boolean };
@@ -29,78 +32,107 @@ export type Model = {
   sureWrong: number;
   cuts: Cut[];
 };
+export type TextModel = "words" | "bayes";
+export const truthP = (x: { spam: boolean; p: number }) => (x.spam ? x.p : 1 - x.p);
 export type LossData = {
   split: { train: number; test: number; testSpam: number };
   passes: number;
   flagNothing: { accuracy: number; loss: number };
   models: Model[];
-  texts: Record<Kind, Text[]>;
+  texts: Record<TextModel, Record<Kind, Text[]>>;
   reel: Text[];
   costliest: Text[];
   costliestShare: number;
 };
 
 export type Job = "delete" | "folder";
-export const JOBS: Record<Job, { title: string; prompt: string; limit: number; rule: string }> = {
+export const JOBS: Record<Job, { title: string; prompt: string; price: number }> = {
   delete: {
     title: "Delete on sight",
-    prompt: "Flagged texts are deleted before anyone sees them, so no real text may be flagged. Catch as much spam as that allows.",
-    limit: 0,
-    rule: "no real text flagged",
+    prompt: "Flagged texts are deleted unseen. Losing one real text costs as much as 10 spam getting through.",
+    price: 10,
   },
   folder: {
     title: "A junk folder",
-    prompt: "Flagged texts go to a junk folder people skim once a week. It can hold up to 10 real texts before they stop trusting it. Catch as much spam as that allows.",
-    limit: 10,
-    rule: "at most 10 real texts flagged",
+    prompt: "Flagged texts go to a folder people skim weekly. One real text stuck there costs as much as 3 spam getting through.",
+    price: 3,
   },
 };
 
-/** Which three kinds of text a texts round shows. Each has one clear costliest. */
-export const COMPOSITIONS: Kind[][] = [
-  ["sureRight", "unsureWrong", "sureWrong"],
-  ["sureRight", "unsureRight", "unsureWrong"],
-  ["unsureRight", "unsureWrong", "sureWrong"],
-  ["sureRight", "unsureRight", "sureWrong"],
-];
+/** Spam let through plus the job's price for every real text flagged. */
+export const costOf = (c: Cut, job: Job, spam: number) => spam - c.caught + JOBS[job].price * c.falseAlarms;
 
-export type TextsRound = { kind: "texts"; comp: number; texts: Text[]; answer: number };
+/** The unsure-wrong texts split by how far wrong: under 15% on the truth, or over 30%. */
+export type Slot = Kind | "farWrong" | "nearWrong";
+
+/**
+ * Which three kinds of text a texts round shows, per filter. Each has one
+ * clear costliest, and half of them put two texts on the wrong side, so
+ * "pick the wrong one" is not enough. Naive Bayes's unsure-wrong texts are
+ * always real texts it flagged, so a low bar is not the answer by default.
+ */
+export const COMPOSITIONS: Record<TextModel, Slot[][]> = {
+  words: [
+    ["sureRight", "unsureRight", "unsureWrong"],
+    ["unsureRight", "nearWrong", "farWrong"],
+  ],
+  bayes: [
+    ["sureRight", "unsureRight", "unsureWrong"],
+    ["unsureRight", "unsureWrong", "sureWrong"],
+  ],
+};
+export const TEXT_FILTER: Record<TextModel, string> = { words: "word filter", bayes: "naive Bayes filter" };
+
+/** The texts a slot draws from. */
+export function poolOf(data: LossData, model: TextModel, slot: Slot): Text[] {
+  if (slot === "farWrong") return data.texts[model].unsureWrong.filter((x) => truthP(x) < 0.15);
+  if (slot === "nearWrong") return data.texts[model].unsureWrong.filter((x) => truthP(x) > 0.3);
+  if (model === "bayes" && slot === "unsureWrong") return data.texts.bayes.unsureWrong.filter((x) => !x.spam);
+  return data.texts[model][slot];
+}
+
+export type TextsRound = { kind: "texts"; model: TextModel; comp: number; texts: Text[]; answer: number };
 export type CutRound = { kind: "cut"; model: string; job: Job; options: Cut[]; answer: number };
 export type Round = TextsRound | CutRound;
 
 export const ROUND_SIZE = 4;
 const POINTS = 100;
 
-export const truthP = (x: Text) => (x.spam ? x.p : 1 - x.p);
+
+const topAccuracy = (o: Cut[]) => o.reduce((a, c, i) => (c.accuracy > o[a].accuracy ? i : a), 0);
+const firstClean = (o: Cut[]) => Math.max(0, o.findIndex((c) => c.falseAlarms === 0));
 
 /**
- * Every clear cut-off round. The answer is the loosest cut-off that keeps the
- * job's rule. Offered with it: one or two looser ones that break the rule and
- * stricter ones that catch less spam, four in all, in order. Each filter and
- * job gives one round per way of splitting looser and stricter offers.
+ * Every fair cut-off round: four cut-offs of one filter, in order, with no
+ * two rows alike, whose cheapest row for the job beats the next by at least
+ * 2, and where neither the most accurate row nor the first row with no real
+ * text flagged is the cheapest. Those two habits are what the round tests.
  */
+const built = new WeakMap<LossData, CutRound[]>();
 export function cutRounds(data: LossData): CutRound[] {
+  const hit = built.get(data);
+  if (hit) return hit;
+  const spam = data.split.testSpam;
   const out: CutRound[] = [];
   for (const m of data.models)
     for (const job of Object.keys(JOBS) as Job[]) {
-      const limit = JOBS[job].limit;
-      const a = m.cuts.findIndex((c) => c.falseAlarms <= limit);
-      if (a < 0 || m.cuts[a].caught === 0) continue;
-      const looser = m.cuts.slice(0, a).filter((c) => c.falseAlarms > limit);
-      const stricter = m.cuts.slice(a + 1).filter((c) => c.caught < m.cuts[a].caught && c.caught > 0);
-      /* At least one looser offer, so the table always has a rule to read. */
-      for (let nLoose = 1; nLoose <= 2; nLoose++) {
-        const nStrict = 3 - nLoose;
-        if (looser.length < nLoose || stricter.length < nStrict) continue;
-        const loose = looser.slice(looser.length - nLoose);
-        /* The nearest stricter cut-off, then ones spread across the rest. */
-        const strict = Array.from({ length: nStrict }, (_, i) =>
-          stricter[Math.round((i * (stricter.length - 1)) / Math.max(1, nStrict - 1))],
-        );
-        if (new Set(strict).size < nStrict) continue;
-        out.push({ kind: "cut", model: m.id, job, options: [...loose, m.cuts[a], ...strict], answer: nLoose });
-      }
+      const cs = m.cuts.filter((c) => c.caught > 0);
+      const n = cs.length;
+      for (let a = 0; a < n; a++)
+        for (let b = a + 1; b < n; b++)
+          for (let c = b + 1; c < n; c++)
+            for (let e = c + 1; e < n; e++) {
+              const options = [cs[a], cs[b], cs[c], cs[e]];
+              if (new Set(options.map((o) => `${o.caught}/${o.falseAlarms}`)).size < 4) continue;
+              const cost = options.map((o) => costOf(o, job, spam));
+              const min = Math.min(...cost);
+              if (cost.filter((x) => x < min + 2).length > 1) continue;
+              const answer = cost.indexOf(min);
+              if (topAccuracy(options) === answer || firstClean(options) === answer) continue;
+              out.push({ kind: "cut", model: m.id, job, options, answer });
+            }
     }
+  built.set(data, out);
   return out;
 }
 
@@ -120,13 +152,18 @@ export function newScene(): CostScene {
 
 const take = <T,>(xs: T[], roll: number): T => xs[Math.min(xs.length - 1, Math.floor(roll * xs.length))];
 
-/** Two text rounds of different compositions, two cut-off rounds (one per job, different filters), shuffled. 12 rolls. */
+/**
+ * One texts round per filter, then a cut-off round per job on two different
+ * filters, the answer's row chosen evenly from the rows that filter allows
+ * (a filter that allows only one row is never dealt).
+ * Shuffled. 16 rolls.
+ */
 export function start(data: LossData, rolls: number[]): CostScene {
   const r = (i: number) => rolls[i] ?? 0;
-  const first = Math.floor(r(0) * COMPOSITIONS.length) % COMPOSITIONS.length;
-  const second = (first + 1 + (Math.floor(r(1) * (COMPOSITIONS.length - 1)) % (COMPOSITIONS.length - 1))) % COMPOSITIONS.length;
-  const texts: Round[] = [first, second].map((comp, j) => {
-    const picks = COMPOSITIONS[comp].map((k, i) => take(data.texts[k], r(2 + 3 * j + i)));
+  const texts: Round[] = (["words", "bayes"] as TextModel[]).map((model, j) => {
+    const comps = COMPOSITIONS[model];
+    const comp = Math.min(comps.length - 1, Math.floor(r(j) * comps.length));
+    const picks = comps[comp].map((k, i) => take(poolOf(data, model, k), r(2 + 3 * j + i)));
     const order = [0, 1, 2];
     for (let i = 2; i > 0; i--) {
       const s = Math.floor(r(8 + j) * (i + 1) * (i + 2)) % (i + 1);
@@ -134,17 +171,23 @@ export function start(data: LossData, rolls: number[]): CostScene {
     }
     const shown = order.map((i) => picks[i]);
     const losses = shown.map((x) => x.loss);
-    return { kind: "texts", comp, texts: shown, answer: losses.indexOf(Math.max(...losses)) };
+    return { kind: "texts", model, comp, texts: shown, answer: losses.indexOf(Math.max(...losses)) };
   });
   const pool = cutRounds(data);
-  const del = take(
-    pool.filter((c) => c.job === "delete"),
-    r(10),
-  );
-  const fold = take(
-    pool.filter((c) => c.job === "folder" && c.model !== del.model),
-    r(11),
-  );
+  const dealCut = (job: Job, roll: number, not?: string) => {
+    const fit = pool.filter((c) => c.job === job && c.model !== not);
+    /* Only filters whose answer can sit in more than one row, so the row says nothing. */
+    const rowsOf = (m: string) => new Set(fit.filter((c) => c.model === m).map((c) => c.answer)).size;
+    const models = [...new Set(fit.map((c) => c.model))].filter((m) => rowsOf(m) > 1);
+    const model = take(models, roll);
+    const mine = fit.filter((c) => c.model === model);
+    const rows = [...new Set(mine.map((c) => c.answer))].sort();
+    const row = take(rows, (roll * models.length) % 1);
+    const at = mine.filter((c) => c.answer === row);
+    return take(at, (roll * models.length * rows.length) % 1);
+  };
+  const del = dealCut("delete", r(10));
+  const fold = dealCut("folder", r(11), del.model);
   const rounds = [...texts, del, fold];
   for (let i = rounds.length - 1; i > 0; i--) {
     const j = Math.floor(r(12 + i) * (i + 1)) % (i + 1);
@@ -179,45 +222,71 @@ export function next(scene: CostScene): CostScene {
 
 /* ---------------------------------------------------------------- words -- */
 
-const pct = (p: number) => {
+/** A percentage that never prints a sure bet as certain. */
+export const pct = (p: number) => {
   const v = p * 100;
+  if (v > 99.99) return ">99.99%";
+  if (v < 0.01) return "<0.01%";
   return v >= 99.95 || v < 0.05 ? `${v.toFixed(2)}%` : `${v.toFixed(1)}%`;
 };
 export const cutLabel = (c: number) => `${+(c * 100).toFixed(1)}%`;
 
-function textsVerdict(d: LossData, r: TextsRound, i: number): string {
+/** A verdict: one plain line first, then the numbers it rests on. */
+export type Verdict = { line: string; detail: string };
+
+function textsVerdict(r: TextsRound, i: number): Verdict {
   const x = r.texts[i];
   const a = r.texts[r.answer];
-  const side = (t: Text) => (truthP(t) > 0.5 ? "right" : "wrong");
   const charge = (t: Text) => `${pct(truthP(t))} on the truth, so loss charges ${t.loss.toFixed(2)}`;
-  const costly = d.costliest.some((c) => c.body === a.body)
-    ? ` It is one of the five texts that carry ${Math.round(d.costliestShare * 100)}% of all the loss on ${d.split.test.toLocaleString("en-GB")} texts${a.joke ? ", and it reads like a joke between friends that the collection labels spam: when loss jumps, read the costliest texts first, because some labels are wrong" : ""}.`
-    : "";
   if (i === r.answer) {
     const others = r.texts.filter((t) => t !== x).map((t) => t.loss.toFixed(2)).join(" and ");
-    return `It put ${charge(x)}, against ${others} for the other two. Sure and wrong costs the most.${costly}`;
+    return {
+      line: truthP(x) < 0.05 ? "Sure and wrong costs the most." : "The least on the truth costs the most.",
+      detail: `It put ${charge(x)}, against ${others} for the other two.`,
+    };
   }
-  if (side(x) === "wrong")
-    return `Both are on the wrong side, so accuracy counts them the same. Loss does not: this one put ${charge(x)}; the costliest put ${charge(a)}. Unsure and wrong costs little; sure and wrong costs a lot.${costly}`;
+  if (truthP(x) < 0.5)
+    return {
+      line: "Both are wrong, and accuracy counts them the same. Loss charges the surer mistake more.",
+      detail: `This one put ${charge(x)}. The costliest put ${charge(a)}.`,
+    };
   if (truthP(x) > 0.99)
-    return `A bar near the edge is only expensive on the wrong side. This one is right and sure: ${charge(x)}, almost nothing. The costliest put ${charge(a)}.${costly}`;
-  return `Right side, though unsure: ${charge(x)}, a small cost. The costliest put ${charge(a)}.${costly}`;
+    return {
+      line: `A bar at the edge is only costly on the wrong side. This one is ${x.spam ? "spam" : "real"}, so it is right, and costs almost nothing.`,
+      detail: `It put ${charge(x)}. The costliest put ${charge(a)}.`,
+    };
+  return {
+    line: "Right side, though unsure: a small cost.",
+    detail: `It put ${charge(x)}. The costliest put ${charge(a)}.`,
+  };
 }
 
-function cutVerdict(d: LossData, r: CutRound, i: number): string {
+function cutVerdict(d: LossData, r: CutRound, i: number): Verdict {
   const o = r.options[i];
   const a = r.options[r.answer];
   const spam = d.split.testSpam;
-  const say = (c: Cut) => `At ${cutLabel(c.cut)}: ${c.caught} of ${spam} spam caught, ${c.falseAlarms} real flagged, accuracy ${c.accuracy.toFixed(2)}%.`;
-  const best = r.options.reduce((b, c) => (c.accuracy > b.accuracy ? c : b));
-  const accNote =
-    best !== a ? ` The most accurate offer was ${cutLabel(best.cut)}: accuracy counts a flagged real text the same as a missed spam, and this job does not.` : "";
-  if (i === r.answer) return `${say(o)} The loosest cut-off that keeps the rule (${JOBS[r.job].rule}).${accNote}`;
-  if (o.cut < a.cut) return `${say(o)} That breaks the rule (${JOBS[r.job].rule}). ${say(a)}${accNote}`;
-  return `${say(o)} It keeps the rule but lets ${a.caught - o.caught} more spam through than ${cutLabel(a.cut)}. ${say(a)}${accNote}`;
+  const price = JOBS[r.job].price;
+  const say = (c: Cut) =>
+    `At ${cutLabel(c.cut)}: ${c.caught} of ${spam} caught, ${spam - c.caught} through, ${c.falseAlarms} real flagged. Cost ${spam - c.caught} + ${price} × ${c.falseAlarms} = ${costOf(c, r.job, spam)}.`;
+  const top = Math.max(...r.options.map((c) => c.accuracy));
+  const acc =
+    a.accuracy < top
+      ? ` The most accurate row prices both mistakes the same; this job does not.`
+      : ` Two rows tie on accuracy; only the job's prices separate them.`;
+  if (i === r.answer) return { line: `Cheapest for this job: cost ${costOf(o, r.job, spam)}.`, detail: `${say(o)}${acc}` };
+  const why =
+    o.cut < a.cut
+      ? `catches ${o.caught - a.caught} more spam but flags ${o.falseAlarms - a.falseAlarms} more real ${o.falseAlarms - a.falseAlarms === 1 ? "text" : "texts"}`
+      : o.falseAlarms < a.falseAlarms
+        ? `flags ${a.falseAlarms - o.falseAlarms} fewer real ${a.falseAlarms - o.falseAlarms === 1 ? "text" : "texts"} but lets ${a.caught - o.caught} more spam through`
+        : `lets ${a.caught - o.caught} more spam through and flags no fewer real texts`;
+  return {
+    line: `That costs ${costOf(o, r.job, spam)}; ${cutLabel(a.cut)} costs ${costOf(a, r.job, spam)}. Yours ${why}.`,
+    detail: `${say(o)} ${say(a)}${acc}`,
+  };
 }
 
-/** The explanation after a pick: what the pick measured, and why the answer wins. */
-export function verdict(data: LossData, r: Round, choice: number): string {
-  return r.kind === "texts" ? textsVerdict(data, r, choice) : cutVerdict(data, r, choice);
+/** The explanation after a pick: a plain line, then what the pick measured and why the answer wins. */
+export function verdict(data: LossData, r: Round, choice: number): Verdict {
+  return r.kind === "texts" ? textsVerdict(r, choice) : cutVerdict(data, r, choice);
 }

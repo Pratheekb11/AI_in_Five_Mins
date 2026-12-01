@@ -21,6 +21,7 @@ import { canArmTapHint, TAP_HINT_MS } from "@/lib/game/tapHintRules";
 import { useTapHintCount } from "@/lib/tapHint";
 import { trackGameFinished, trackGameStarted } from "@/lib/telemetry";
 import { useIsPhone } from "@/lib/useMedia";
+import { useStage } from "@/components/lesson/stage/LessonStage";
 
 /**
  * The cabinet every game is mounted in.
@@ -105,6 +106,7 @@ export function GameShell({
 }) {
   const { best, submit } = useBestScore(gameId ?? "unscored");
   const phone = useIsPhone();
+  const stage = useStage();
   /* The provenance line is worth reading and not worth a scroll while a round
      is waiting. On a phone it folds. */
   const [noteOpen, setNoteOpen] = useState(false);
@@ -545,13 +547,29 @@ export function GameShell({
                     <p className="label text-teal-text">★ New best ★</p>
                   ) : null}
                   {again}
-                  <button
-                    type="button"
-                    onClick={begin}
-                    className="plate misreg btn-primary font-display px-6 py-3 text-lg font-bold"
-                  >
-                    Go again
-                  </button>
+                  {stage?.onward ? (
+                    <div className="flex flex-wrap items-center justify-center gap-3">
+                      <button
+                        type="button"
+                        onClick={stage.next}
+                        data-stage-next=""
+                        className="plate misreg btn-primary font-display px-6 py-3 text-lg font-bold"
+                      >
+                        {stage.onward} →
+                      </button>
+                      <button type="button" onClick={begin} className="tap label underline underline-offset-2">
+                        Go again
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={begin}
+                      className="plate misreg btn-primary font-display px-6 py-3 text-lg font-bold"
+                    >
+                      Go again
+                    </button>
+                  )}
                   {gameId && best > 0 && !beatenBest ? (
                     <p className="label text-ink-faint">Best so far: {best}</p>
                   ) : null}

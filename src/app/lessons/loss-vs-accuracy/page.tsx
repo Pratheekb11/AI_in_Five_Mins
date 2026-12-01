@@ -91,7 +91,7 @@ const CHECK: CheckBeat[] = [
       "Ignore it, since accuracy is what gets reported",
     ],
     answer: 0,
-    because: `Loss jumping while accuracy holds means a few examples became very expensive: sure and wrong. Read them before changing anything. In this chapter, five of ${fmt(data.split.test)} texts carried ${share}% of the loss, and ${jokes} of them were jokes the collection labels spam. The fault can be in the labels or the new data, not the model.`,
+    because: `Loss jumping while accuracy holds means a few examples became very expensive: sure and wrong. Read them before changing anything. In this chapter, five of ${fmt(data.split.test)} texts carried ${share}% of the loss, and ${jokes} of them are jokes with nothing to sell, labelled spam: a wrong label, or a joke service? Only reading tells you. The fault can be in the labels or the new data, not only the model.`,
   },
 ];
 
@@ -108,8 +108,9 @@ export default function LossVsAccuracyLesson() {
           <p className="text-ink-soft text-[0.9375rem] leading-snug">
             <strong>Accuracy</strong> is the share a model gets right.{" "}
             <strong>Loss</strong> is the number training lowers: it charges
-            each answer by how little probability went on the truth, on a log
-            scale, so sure and wrong costs most. Watch both on real texts.
+            each answer by how little probability went on the truth. 90% on the
+            truth costs 0.11, 50% costs 0.69, 10% costs 2.3, 1% costs 4.6:
+            every ten-fold drop adds 2.3, so sure and wrong costs most.
           </p>
           <LossReel data={data} />
         </div>
@@ -118,6 +119,7 @@ export default function LossVsAccuracyLesson() {
     {
       id: "game",
       cta: "What you learned",
+      selfAdvance: true,
       node: <CostOfSure initialData={data} />,
     },
   ];
@@ -126,13 +128,14 @@ export default function LossVsAccuracyLesson() {
     <>
       <section aria-labelledby="loss-rules" className="plate prose-measure mb-4 space-y-3 p-4 sm:p-5">
         <h2 id="loss-rules" className="display-md">
-          Which number, in four lines
+          Which number, when
         </h2>
         <ul className="space-y-2 text-[0.9375rem] leading-snug">
-          <li><strong>Loss charges minus the log of the bet on the truth.</strong> The surest wrong text here cost {worst.loss.toFixed(2)}; a sure right one costs almost 0. Accuracy counts both as one answer each.</li>
-          <li><strong>More accurate can mean higher loss.</strong> Naive Bayes: {bayes.accuracy.toFixed(2)}% and loss {bayes.loss.toFixed(3)}. The word filter: {words.accuracy.toFixed(2)}% and {words.loss.toFixed(3)}. {Math.round(bayes.lossFromWrong * 100)}% of Bayes&rsquo;s loss is its {mistakes(bayes)} mistakes.</li>
-          <li><strong>When loss jumps, read the costliest examples.</strong> Five of {fmt(data.split.test)} texts carried {share}% of the loss; {jokes} were jokes labelled spam.</li>
-          <li><strong>Set the cut-off for the job.</strong> To delete with no real text lost, Bayes flags over {Math.round(safe(bayes).cut * 100)}% and still catches {safe(bayes).caught} of {data.split.testSpam}; at the default 50% it would delete {bayes.falseAlarms} real texts.</li>
+          <li><strong>Loss charges the bet on the truth.</strong> 90% on the truth costs 0.11, 1% costs 4.6; the surest wrong text here cost {worst.loss.toFixed(2)}. Accuracy counts every answer as one, sure or not.</li>
+          <li><strong>When people read the percentage itself, loss is the number.</strong> A risk score or a chance of rain is only as good as its probabilities, and loss grades every one of them.</li>
+          <li><strong>About as accurate, very different loss.</strong> Naive Bayes: {bayes.accuracy.toFixed(2)}%, loss {bayes.loss.toFixed(3)}. The word filter: {words.accuracy.toFixed(2)}%, {words.loss.toFixed(3)}: {Math.round(((bayes.accuracy - words.accuracy) / 100) * data.split.test)} texts apart out of {fmt(data.split.test)}. {Math.round(bayes.lossFromWrong * 100)}% of Bayes&rsquo;s loss is its {mistakes(bayes)} mistakes. Ship the lower loss when people read the score; compare the two at your cut-off when they only see yes or no.</li>
+          <li><strong>When loss jumps, read the costliest examples.</strong> Five of {fmt(data.split.test)} texts carried {share}% of the loss; {jokes} are jokes with nothing to sell, labelled spam. A wrong label, or a joke service? Only reading tells you.</li>
+          <li><strong>Price the two mistakes, then set the cut-off.</strong> To delete with no real text lost, Bayes flags over {Math.round(safe(bayes).cut * 100)}% and still catches {safe(bayes).caught} of {data.split.testSpam}; at the default 50% it would delete {bayes.falseAlarms} real texts. Choose the cut-off on validation data (chapter 6) and leave a margin: 0 real texts flagged out of {fmt(data.split.test - data.split.testSpam)} still fits a true rate of up to about 1 in {Math.round((data.split.test - data.split.testSpam) / 3)}.</li>
           <li><strong>Never report accuracy alone.</strong> Flagging nothing at all scores {data.flagNothing.accuracy.toFixed(2)}% here.</li>
         </ul>
         <p className="label text-ink-faint pt-1">At work: three habits</p>
@@ -147,13 +150,17 @@ cost = -np.log(np.clip(np.where(y_val == 1, p, 1 - p), 1e-12, 1))
 for i in np.argsort(-cost)[:10]:
     print(round(cost[i], 2), y_val[i], texts_val[i])
 
-# 2. pick the cut-off for the job, not 0.5
+# 2. pick the cut-off for the job on validation, not 0.5
 prec, rec, cut = precision_recall_curve(y_val, p)
 ok = prec[:-1] >= 0.999                          # e.g. delete only when almost certain
-print("cut-off", cut[ok].min(), "recall", rec[:-1][ok].max())
+if not ok.any():
+    raise SystemExit("no cut-off is that precise: fix the model first")
+thr = cut[ok].min()                              # it flags when p >= thr
+print("cut-off", thr, "recall", rec[:-1][ok].max())
 
-# 3. report both kinds of mistake at that cut-off
-print(classification_report(y_val, p > cut[ok].min(), digits=3))`}</code></pre>
+# 3. report both kinds of mistake at that cut-off, on a test set you never tuned on
+p_test = model.predict_proba(X_test)[:, 1]
+print(classification_report(y_test, p_test >= thr, digits=3))`}</code></pre>
         <p className="text-[0.9375rem] leading-snug">
           Decide which mistake costs you before you look at any number, or the
           biggest one will choose for you.
@@ -222,11 +229,13 @@ print(classification_report(y_val, p > cut[ok].min(), digits=3))`}</code></pre>
           </div>
         </Fold>
 
-        <Fold title="Run it yourself" note="Plain Python, no libraries.">
+        <Fold title="Run it yourself" note="Plain Python, no libraries. Trains the real filter.">
           <div className="space-y-3">
             <p className="text-ink-soft text-[0.9375rem]">
-              Accuracy and loss on the reel&rsquo;s three texts, then the
-              cut-off table for naive Bayes.{" "}
+              Downloads the dataset, makes this page&rsquo;s split, trains naive
+              Bayes, and prints its accuracy and loss ({bayes.accuracy.toFixed(2)}%,{" "}
+              {bayes.loss.toFixed(3)}), its five costliest texts, and the cut-off
+              table with a price on each mistake.{" "}
               <a href="/code/loss-vs-accuracy.py" download className="underline underline-offset-2">
                 Download the script
               </a>

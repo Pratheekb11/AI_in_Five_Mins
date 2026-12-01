@@ -7,31 +7,31 @@ import { HoldRoom } from "@/components/game/HoldRoom";
 import { WORKING_LINES } from "@/lib/nimoReactions";
 import {
   type CostScene,
+  costOf,
   current,
   cutLabel,
   JOBS,
   type LossData,
   newScene,
   next,
+  pct,
   pick,
   type Round,
   ROUND_SIZE,
   start as deal,
+  TEXT_FILTER,
   truthP,
   verdict,
 } from "@/lib/game/costOfSure";
 
 /**
  * Cost of Sure. Two rounds show three held-out texts and ask which costs the
- * most loss; two show one filter at four cut-offs and a job, and ask which
- * cut-off to ship. Every number is measured on the same 1,115 texts.
+ * most loss; two show one filter at four cut-offs and a job that prices its
+ * mistakes, and ask which cut-off to ship. Every number is measured on the
+ * same 1,115 texts.
  */
 
 const rolls = () => Array.from({ length: 16 }, () => Math.random());
-const pct = (p: number) => {
-  const v = p * 100;
-  return v >= 99.95 || v < 0.05 ? `${v.toFixed(2)}%` : `${v.toFixed(1)}%`;
-};
 
 export function CostOfSure({ initialData: data }: { initialData: LossData }) {
   const [scene, setScene] = useState<CostScene>(() => newScene());
@@ -99,11 +99,12 @@ export function CostOfSure({ initialData: data }: { initialData: LossData }) {
       </div>
     ) : (
       <div className="space-y-1.5">
-        <div className="data text-ink-faint grid grid-cols-[4.5rem_1fr_1fr_1fr] gap-x-2 px-2 text-[0.75rem]">
+        <div className="data text-ink-faint grid grid-cols-[3.5rem_1fr_1fr_1fr_2.75rem] gap-x-2 px-2 text-[0.875rem] leading-tight sm:grid-cols-[4.5rem_1fr_1fr_1fr_3.5rem]">
           <span>flag over</span>
-          <span>spam caught</span>
+          <span>spam through</span>
           <span>real flagged</span>
           <span>accuracy</span>
+          <span className="text-right">cost</span>
         </div>
         {round.options.map((o, i) => (
           <button
@@ -111,14 +112,15 @@ export function CostOfSure({ initialData: data }: { initialData: LossData }) {
             type="button"
             disabled={revealed}
             onClick={() => choose(i)}
-            className={`tap plate data grid w-full cursor-pointer grid-cols-[4.5rem_1fr_1fr_1fr] gap-x-2 px-2 py-2 text-left text-[0.875rem] disabled:cursor-default ${ring(round, i)}`}
+            className={`tap plate data grid w-full cursor-pointer grid-cols-[3.5rem_1fr_1fr_1fr_2.75rem] gap-x-2 px-2 py-2 text-left text-[0.9375rem] disabled:cursor-default sm:grid-cols-[4.5rem_1fr_1fr_1fr_3.5rem] ${ring(round, i)}`}
           >
             <span className="font-bold">{cutLabel(o.cut)}</span>
-            <span>
-              {o.caught} of {data.split.testSpam}
+            <span>{data.split.testSpam - o.caught}</span>
+            <span>{o.falseAlarms}</span>
+            <span>{o.accuracy.toFixed(1)}%</span>
+            <span className={`text-right font-bold ${revealed && i === round.answer ? "text-teal-text" : ""}`}>
+              {revealed ? costOf(o, round.job, data.split.testSpam) : "?"}
             </span>
-            <span className={revealed && o.falseAlarms > JOBS[round.job].limit ? "text-pink-text font-bold" : ""}>{o.falseAlarms}</span>
-            <span>{o.accuracy.toFixed(2)}%</span>
           </button>
         ))}
       </div>
@@ -126,15 +128,28 @@ export function CostOfSure({ initialData: data }: { initialData: LossData }) {
 
   const reveal = (round: Round, choice: number, live: boolean) => {
     const ok = choice === round.answer;
+    const v = verdict(data, round, choice);
     return (
-      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} aria-live={live ? "polite" : undefined}>
-        <p className="mt-3 text-[0.875rem] leading-snug sm:text-[0.9375rem]">
-          <span className={`font-semibold ${ok ? "text-teal-text" : "text-pink-text"}`}>
-            {ok ? "Right. " : `You picked ${choice + 1}; it was ${round.answer + 1}. `}
-          </span>
-          {verdict(data, round, choice)}
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        aria-live={live ? "polite" : undefined}
+        className="flex flex-col sm:block"
+      >
+        <p className="order-1 mt-3 text-[1rem] leading-snug font-semibold">
+          <span className={ok ? "text-teal-text" : "text-pink-text"}>{ok ? "Right. " : "Not quite. "}</span>
+          {v.line}
         </p>
-        <button type="button" onClick={carryOn} className="plate misreg btn-primary font-display mt-3 px-5 py-2 font-bold sm:py-2.5">
+        <details className="text-ink-soft order-3 mt-2 text-[0.9375rem] leading-snug sm:hidden">
+          <summary className="label cursor-pointer">The numbers</summary>
+          <p className="mt-1">{v.detail}</p>
+        </details>
+        <p className="text-ink-soft order-3 mt-1.5 hidden text-[0.9375rem] leading-snug sm:block">{v.detail}</p>
+        <button
+          type="button"
+          onClick={carryOn}
+          className="plate misreg btn-primary font-display order-2 mt-3 self-start px-5 py-2 font-bold sm:py-2.5"
+        >
           {scene.at + 1 >= scene.rounds.length ? "See the rules" : "Next"}
         </button>
       </motion.div>
@@ -146,16 +161,19 @@ export function CostOfSure({ initialData: data }: { initialData: LossData }) {
       <>
         <p className="label text-ink-faint mb-0.5">Which costs the most loss?</p>
         <p className="mb-3 text-[0.9375rem] leading-snug">
-          Three texts the filter never saw: what each really is, and how sure the filter is that it is spam. Which adds
-          most to the loss?
+          Three texts the {TEXT_FILTER[round.model]} never saw: what each really is, and how sure it is that each is
+          spam. Which adds most to its loss?
         </p>
       </>
     ) : (
       <>
         <p className="label text-ink-faint mb-0.5">Pick the cut-off · {model(round.model).label.toLowerCase()}</p>
         <p className="display-md mb-1">{JOBS[round.job].title}</p>
-        <p className="mb-3 text-[0.9375rem] leading-snug">
-          The filter flags a text when it is more than so sure it is spam. {JOBS[round.job].prompt}
+        <p className="mb-1 text-[0.9375rem] leading-snug">
+          It flags a text when it is more than so sure it is spam. {JOBS[round.job].prompt}
+        </p>
+        <p className="data mb-3 text-[0.9375rem]">
+          cost = spam through + {JOBS[round.job].price} × real flagged. Lowest wins.
         </p>
       </>
     );
@@ -173,7 +191,7 @@ export function CostOfSure({ initialData: data }: { initialData: LossData }) {
         goal: "Read loss the way training reads it, and pick a cut-off the way a job needs it.",
         steps: [
           "Two rounds show three texts with the filter's spam probability. Which one adds the most to the loss?",
-          "Two rounds give a job and one filter at four cut-offs. Which cut-off do you ship?",
+          "Two rounds give a job, what each kind of mistake costs it, and one filter at four cut-offs. Which cut-off costs least?",
           "Every reveal shows what your pick measured on the same 1,115 held-back texts.",
         ],
         controls: "Tap or click, or press 1 to 4.",
@@ -195,9 +213,9 @@ export function CostOfSure({ initialData: data }: { initialData: LossData }) {
           </p>
           <p className="label text-ink-faint mb-2">Which number, when</p>
           <ul className="space-y-1.5 text-[0.9375rem] leading-snug">
-            <li><strong>Loss charges minus the log of the bet on the truth.</strong> Sure and wrong costs most; accuracy cannot tell sure from unsure.</li>
-            <li><strong>When loss jumps, read the costliest examples first.</strong> Here five texts carried {Math.round(data.costliestShare * 100)}% of it, and some were mislabelled jokes.</li>
-            <li><strong>Pick the cut-off for the job.</strong> The loosest one that keeps the job&rsquo;s rule; the most accurate one is often not it.</li>
+            <li><strong>Loss charges the bet on the truth.</strong> 90% on the truth costs 0.11, 10% costs 2.3, 1% costs 4.6. Sure and wrong costs most; accuracy cannot tell sure from unsure.</li>
+            <li><strong>When loss jumps, read the costliest examples first.</strong> Here five texts carried {Math.round(data.costliestShare * 100)}% of it, and {data.costliest.filter((x) => x.joke).length} are jokes labelled spam: a wrong label, or a joke service? Only reading tells you.</li>
+            <li><strong>Price the two mistakes, then pick the cheapest cut-off.</strong> Accuracy prices them the same. Loss grades the scores at every cut-off; accuracy grades one.</li>
             <li><strong>Never report accuracy alone.</strong> Flagging nothing scores {data.flagNothing.accuracy.toFixed(1)}% here.</li>
           </ul>
         </div>

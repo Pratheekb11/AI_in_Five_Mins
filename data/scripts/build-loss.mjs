@@ -14,9 +14,9 @@
  *             (data/raw/sms-minilm.json, built by build-labels.mjs), balanced
  *   bayes     multinomial naive Bayes with add-one smoothing
  *
- * Also, from the word filter: a pool of clean held-out texts sorted into four
- * kinds by the probability it put on the truth, and the five held-out texts
- * that cost it the most loss.
+ * Also: pools of clean held-out texts from the word filter and from naive
+ * Bayes, sorted into four kinds by the probability put on the truth, and the
+ * five held-out texts that cost the word filter the most loss.
  *
  * Deterministic: no randomness after the split. Run: node data/scripts/build-loss.mjs
  */
@@ -210,17 +210,19 @@ const all = [
 for (const m of all) console.log(m.id.padEnd(9), m.accuracy, m.loss, m.caught, m.falseAlarms, m.lossFromWrong, JSON.stringify(m.cuts.map((c) => [c.cut, c.caught, c.falseAlarms])));
 
 /*
- * The word filter's held-out texts, by the probability it put on the truth:
+ * Held-out texts by the probability a filter put on the truth:
  *   sureRight  over 0.99      unsureRight  0.55 to 0.85
- *   unsureWrong 0.05 to 0.45  sureWrong    under 0.02
- * Only texts that read cleanly on a phone: at most 140 characters, no run of
- * eight or more digits (no phone numbers), no HTML entities, nothing sexual.
- * Up to ten of
- * each, taken evenly across the kind's range of probability; sureRight takes
- * five spam and five real so a sure bar can point either way.
+ *   unsureWrong 0.05 to 0.45  sureWrong    under 0.03
+ * Two filters: the word filter, which only ever errs one way (it flags no
+ * real text at 50%), and naive Bayes, which errs both ways and is far surer
+ * when it is wrong. Only texts that read cleanly on a phone: at most 140
+ * characters, no run of eight or more digits (no phone numbers), no HTML
+ * entities, nothing sexual. Up to ten of each, taken evenly across the kind's
+ * range of probability; sureRight takes five spam and five real so a sure bar
+ * can point either way. The word filter's five costliest texts are shown,
+ * with their loss, in the reel, so neither pool takes them.
  */
 const P = all[0]._p;
-const truthP = (k) => (yte[k] ? P[k] : 1 - P[k]);
 /* Real spam, but not for a learning site's screen. Kept out of every pool shown. */
 const SEXUAL = /sex|horny|naked|nude|virgin|xxx|porn|dirty|hot to|babe|girls/i;
 const clean = (k) => {
@@ -231,51 +233,58 @@ const KINDS = {
   sureRight: (q) => q > 0.99,
   unsureRight: (q) => q >= 0.55 && q <= 0.85,
   unsureWrong: (q) => q >= 0.05 && q <= 0.45,
-  sureWrong: (q) => q < 0.02,
+  sureWrong: (q) => q < 0.03,
 };
 const even = (ks, n) => (ks.length <= n ? ks : Array.from({ length: n }, (_, i) => ks[Math.round((i * (ks.length - 1)) / (n - 1))]));
 /*
  * Read by hand, not detected: held-out texts labelled spam that read as jokes
- * forwarded between friends, with nothing to sell. Matched by their opening.
+ * with nothing to sell. Whether the label is wrong or they came from a paid
+ * joke service is not knowable from the text. Matched by their opening.
  */
 const JOKES = ["Do you ever notice that when you're driving", "Do you realize that in about 40 years", 'Did you hear about the new "Divorce Barbie"'];
-const textOf = (k) => ({
+const textOf = (k, p = P) => ({
   body: messages[testIdx[k]].body,
   spam: yte[k] === 1,
-  p: Number(P[k].toPrecision(4)),
-  loss: Number(charge(P, k).toFixed(3)),
+  p: Number(p[k].toPrecision(4)),
+  loss: Number(charge(p, k).toFixed(3)),
   ...(JOKES.some((j) => messages[testIdx[k]].body.startsWith(j)) ? { joke: true } : {}),
 });
-const texts = Object.fromEntries(
-  Object.entries(KINDS).map(([kind, f]) => {
-    const ks = yte
-      .map((_, k) => k)
-      .filter((k) => clean(k) && f(truthP(k)))
-      .sort((a, b) => truthP(a) - truthP(b));
-    const picked =
-      kind === "sureRight" ? [...even(ks.filter((k) => yte[k]), 5), ...even(ks.filter((k) => !yte[k]), 5)] : even(ks, 10);
-    return [kind, picked.map(textOf)];
-  }),
-);
-for (const [kind, xs] of Object.entries(texts)) console.log(kind, xs.length, xs.map((x) => x.p).join(" "));
+const costliestIdx = yte
+  .map((_, k) => k)
+  .sort((a, b) => charge(P, b) - charge(P, a))
+  .slice(0, 5);
+function pools(p, skip = []) {
+  const tp = (k) => (yte[k] ? p[k] : 1 - p[k]);
+  return Object.fromEntries(
+    Object.entries(KINDS).map(([kind, f]) => {
+      const ks = yte
+        .map((_, k) => k)
+        .filter((k) => clean(k) && f(tp(k)) && !skip.includes(k))
+        .sort((a, b) => tp(a) - tp(b));
+      const picked =
+        kind === "sureRight" ? [...even(ks.filter((k) => yte[k]), 5), ...even(ks.filter((k) => !yte[k]), 5)] : even(ks, 10);
+      return [kind, picked.map((k) => textOf(k, p))];
+    }),
+  );
+}
+const wordPools = pools(P);
+const texts = { words: pools(P, costliestIdx), bayes: pools(all[3]._p, costliestIdx) };
+for (const [m, kinds] of Object.entries(texts))
+  for (const [kind, xs] of Object.entries(kinds)) console.log(m, kind, xs.length, xs.map((x) => (x.spam ? "S" : "R") + x.p).join(" "));
 
 /*
  * Three texts for the reel, by rule: the surest-right spam, the unsure-right
  * text nearest 70% on the truth, and the costliest clean text.
  */
 const reel = [
-  texts.sureRight.filter((x) => x.spam).reduce((a, x) => (x.loss < a.loss ? x : a)),
-  texts.unsureRight.reduce((a, x) => (Math.abs(Math.exp(-x.loss) - 0.7) < Math.abs(Math.exp(-a.loss) - 0.7) ? x : a)),
-  texts.sureWrong.reduce((a, x) => (x.loss > a.loss ? x : a)),
+  wordPools.sureRight.filter((x) => x.spam).reduce((a, x) => (x.loss < a.loss ? x : a)),
+  wordPools.unsureRight.reduce((a, x) => (Math.abs(Math.exp(-x.loss) - 0.7) < Math.abs(Math.exp(-a.loss) - 0.7) ? x : a)),
+  wordPools.sureWrong.reduce((a, x) => (x.loss > a.loss ? x : a)),
 ];
 for (const x of reel) console.log("REEL", x.spam, x.p, x.loss, JSON.stringify(x.body));
 
 /* The five held-out texts that cost the word filter the most loss, any length. */
-const costliest = yte
-  .map((_, k) => k)
-  .sort((a, b) => charge(P, b) - charge(P, a))
-  .slice(0, 5)
-  .map(textOf);
+const costliest = costliestIdx.map((k) => textOf(k));
 const totalLoss = yte.reduce((a, _, k) => a + charge(P, k), 0);
 for (const x of costliest) console.log("COSTLY", x.spam, x.p, x.loss, JSON.stringify(x.body));
 const costliestShare = Number((costliest.reduce((a, x) => a + x.loss, 0) / totalLoss).toFixed(3));

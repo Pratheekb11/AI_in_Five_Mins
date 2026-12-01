@@ -3,18 +3,20 @@
  *
  * Every model is trained on the SMS Spam Collection with the site's one split
  * (seed 20260802, 80/20, as build-spam-bench.mjs) and scored on the same 1,115
- * held-back messages. For each model and checkpoint it records accuracy, mean
- * cross-entropy (the loss training minimises, in nats), the confusion counts,
- * what an "auto-delete when 99% sure" rule would do, and how many of its
- * mistakes it was over 99% sure of.
+ * held-back messages. For each model it records accuracy, mean cross-entropy
+ * (the loss training minimises, in nats), how much of that loss comes from the
+ * texts it gets wrong, and what each cut-off (flag when over 50%, 90%, 99%,
+ * 99.9% sure it is spam) catches and wrongly flags.
  *
- *   runs      logistic regression on which words appear, full batch, rate 2,
- *             no L2, checkpoints from 1 to 3,000 passes; once plain and once
- *             with class-balanced weights
- *   models    those runs at fixed checkpoints, plus logistic regression on the
- *             frozen all-MiniLM-L6-v2 encoding (data/raw/sms-minilm.json, built
- *             by build-labels.mjs), plain and balanced, and multinomial naive
- *             Bayes with add-one smoothing
+ *   words     logistic regression on which words appear, full batch, rate 2,
+ *             no L2, 1,000 passes; also with class-balanced weights
+ *   encoder   logistic regression on the frozen all-MiniLM-L6-v2 encoding
+ *             (data/raw/sms-minilm.json, built by build-labels.mjs), balanced
+ *   bayes     multinomial naive Bayes with add-one smoothing
+ *
+ * Also, from the word filter: a pool of clean held-out texts sorted into four
+ * kinds by the probability it put on the truth, and the five held-out texts
+ * that cost it the most loss.
  *
  * Deterministic: no randomness after the split. Run: node data/scripts/build-loss.mjs
  */
@@ -93,21 +95,20 @@ function score(p, y = yte) {
   };
 }
 
-/* ------------------------------------------------------------ the two runs */
+/* ------------------------------------------------------------- word filters */
 
-const CHECKPOINTS = [1, 5, 10, 20, 50, 100, 200, 300, 500, 1000, 1500, 2000, 3000];
+const PASSES = 1000;
+const CUTS = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.95, 0.98, 0.99, 0.995, 0.999];
 const F = trainIdx.map(sparse);
 const T = testIdx.map(sparse);
 
-function run(balanced) {
+function words(balanced) {
   const w = new Float64Array(vocab.length);
   let b = 0;
   const pos = ytr.filter((v) => v === 1).length;
   const cw = balanced ? [ytr.length / (2 * (ytr.length - pos)), ytr.length / (2 * pos)] : [1, 1];
   const prob = (x) => 1 / (1 + Math.exp(-x.reduce((z, k) => z + w[k], b)));
-  const points = [];
-  const seen = [];
-  for (let e = 1; e <= CHECKPOINTS.at(-1); e++) {
+  for (let e = 1; e <= PASSES; e++) {
     const gw = new Float64Array(vocab.length);
     let gb = 0;
     for (let i = 0; i < F.length; i++) {
@@ -117,55 +118,9 @@ function run(balanced) {
     }
     for (let k = 0; k < w.length; k++) w[k] -= (2 * gw[k]) / F.length;
     b -= (2 * gb) / F.length;
-    if (CHECKPOINTS.includes(e)) {
-      const train = score(F.map(prob), ytr);
-      const p = T.map(prob);
-      seen.push(p);
-      points.push({ passes: e, train: { accuracy: train.accuracy, loss: train.loss }, test: score(p) });
-    }
   }
-  return { points, seen };
+  return T.map(prob);
 }
-
-const plainRun = run(false);
-const runs = { plain: plainRun.points, balanced: run(true).points };
-
-/*
- * Three held-out texts for the reel, picked by rule from the plain run:
- *   sure   the spam, right at every checkpoint from 100 passes on, whose
- *          spam probability grows most between 100 and 3,000 passes
- *   ham    the real text, right at every checkpoint from 100 on, whose spam
- *          probability falls most over the same passes
- *   missed the spam it is surest is not spam at 3,000 passes
- * Only texts that read cleanly on a phone: at most 140 characters, no run of
- * eight or more digits, dashes or spaces allowed between (no phone numbers), no HTML entities.
- * Each with its spam probability at every checkpoint.
- */
-const ix = (passes) => CHECKPOINTS.indexOf(passes);
-const pAt = (k, passes) => plainRun.seen[ix(passes)][k];
-const late = CHECKPOINTS.filter((c) => c >= 100);
-const right = (k) => late.every((c) => (pAt(k, c) > 0.5 ? 1 : 0) === yte[k]);
-const growth = (k) => Math.abs(pAt(k, 3000) - pAt(k, 100));
-const most = (ks) => ks.reduce((a, k) => (growth(k) > growth(a) ? k : a));
-const clean = (k) => {
-  const b = messages[testIdx[k]].body;
-  return b.length <= 140 && !/\d[\d\- ]{6,}\d/.test(b) && !/&\w+;/.test(b);
-};
-const spamKs = yte.flatMap((v, k) => (v === 1 && clean(k) ? [k] : []));
-const hamKs = yte.flatMap((v, k) => (v === 0 && clean(k) ? [k] : []));
-const pickSure = most(spamKs.filter(right));
-const pickHam = most(hamKs.filter(right));
-const pickMissed = spamKs.reduce((a, k) => (pAt(k, 3000) < pAt(a, 3000) ? k : a));
-const example = (k, role) => ({
-  role,
-  body: messages[testIdx[k]].body,
-  spam: yte[k] === 1,
-  p: CHECKPOINTS.map((c) => Number(pAt(k, c).toPrecision(4))),
-});
-const examples = [example(pickSure, "sure"), example(pickHam, "ham"), example(pickMissed, "missed")];
-for (const x of examples) console.log(x.role, x.spam, JSON.stringify(x.body), x.p.join(" "));
-for (const [name, pts] of Object.entries(runs))
-  for (const p of pts) console.log(name.padEnd(9), String(p.passes).padStart(4), p.test.accuracy, p.test.loss, p.test.falseAlarms, p.test.missed, p.test.deletedReal, p.test.sureWrong);
 
 /* ---------------------------------------------------------- other models */
 
@@ -192,7 +147,7 @@ function dense(balanced) {
     for (let k = 0; k < d; k++) w[k] -= 2 * (gw[k] / trainIdx.length + 1e-3 * w[k]);
     b -= (2 * gb) / trainIdx.length;
   }
-  return score(testIdx.map((i) => prob(enc[i])));
+  return testIdx.map((i) => prob(enc[i]));
 }
 
 function naiveBayes() {
@@ -215,33 +170,129 @@ function naiveBayes() {
     );
     return 1 / (1 + Math.exp(s[0] - s[1]));
   };
-  return score(testIdx.map(prob));
+  return testIdx.map(prob);
 }
 
-const at_ = (r, passes) => runs[r].find((p) => p.passes === passes).test;
-const models = [
-  { id: "words-100", family: "words", label: "Word filter, 100 passes", ...at_("plain", 100) },
-  { id: "words-1000", family: "words", label: "Word filter, 1,000 passes", ...at_("plain", 1000) },
-  { id: "words-3000", family: "words", label: "Word filter, 3,000 passes", ...at_("plain", 3000) },
-  { id: "balanced-100", family: "words", label: "Balanced word filter, 100 passes", ...at_("balanced", 100) },
-  { id: "balanced-1000", family: "words", label: "Balanced word filter, 1,000 passes", ...at_("balanced", 1000) },
-  { id: "balanced-3000", family: "words", label: "Balanced word filter, 3,000 passes", ...at_("balanced", 3000) },
-  { id: "encoder", family: "encoder", label: "Pretrained encoder filter", ...dense(false) },
-  { id: "encoder-balanced", family: "encoder", label: "Balanced pretrained encoder filter", ...dense(true) },
-  { id: "bayes", family: "bayes", label: "Naive Bayes filter", ...naiveBayes() },
+/** Loss charged to one text: minus the log of the probability on the truth. */
+const charge = (p, k) => -Math.log(clip(yte[k] ? p[k] : 1 - p[k]));
+
+function summary(id, label, p) {
+  const n = yte.length;
+  const wrong = yte.reduce((a, v, k) => a + (((p[k] > 0.5 ? 1 : 0) !== v) ? charge(p, k) : 0), 0);
+  const total = yte.reduce((a, _, k) => a + charge(p, k), 0);
+  return {
+    id,
+    label,
+    ...score(p),
+    /* Share of the loss that comes from the texts on the wrong side of 50%. */
+    lossFromWrong: Number((wrong / total).toFixed(3)),
+    cuts: CUTS.map((c) => {
+      const flagged = (k) => p[k] > c;
+      const caught = yte.filter((v, k) => v === 1 && flagged(k)).length;
+      const falseAlarms = yte.filter((v, k) => v === 0 && flagged(k)).length;
+      return {
+        cut: c,
+        caught,
+        falseAlarms,
+        accuracy: Number(((100 * (n - (yte.filter((v) => v).length - caught) - falseAlarms)) / n).toFixed(2)),
+      };
+    }),
+    _p: p,
+  };
+}
+
+const all = [
+  summary("words", "Word filter", words(false)),
+  summary("balanced", "Balanced word filter", words(true)),
+  summary("encoder", "Pretrained encoder filter", dense(true)),
+  summary("bayes", "Naive Bayes filter", naiveBayes()),
 ];
-for (const m of models) console.log(m.id.padEnd(17), m.accuracy, m.loss, m.caught, m.falseAlarms, m.deletedReal, m.sureWrong);
+for (const m of all) console.log(m.id.padEnd(9), m.accuracy, m.loss, m.caught, m.falseAlarms, m.lossFromWrong, JSON.stringify(m.cuts.map((c) => [c.cut, c.caught, c.falseAlarms])));
+
+/*
+ * The word filter's held-out texts, by the probability it put on the truth:
+ *   sureRight  over 0.99      unsureRight  0.55 to 0.85
+ *   unsureWrong 0.05 to 0.45  sureWrong    under 0.02
+ * Only texts that read cleanly on a phone: at most 140 characters, no run of
+ * eight or more digits (no phone numbers), no HTML entities, nothing sexual.
+ * Up to ten of
+ * each, taken evenly across the kind's range of probability; sureRight takes
+ * five spam and five real so a sure bar can point either way.
+ */
+const P = all[0]._p;
+const truthP = (k) => (yte[k] ? P[k] : 1 - P[k]);
+/* Real spam, but not for a learning site's screen. Kept out of every pool shown. */
+const SEXUAL = /sex|horny|naked|nude|virgin|xxx|porn|dirty|hot to|babe|girls/i;
+const clean = (k) => {
+  const b = messages[testIdx[k]].body;
+  return b.length <= 140 && !/\d[\d\- ]{6,}\d/.test(b) && !/&\w+;/.test(b) && !SEXUAL.test(b);
+};
+const KINDS = {
+  sureRight: (q) => q > 0.99,
+  unsureRight: (q) => q >= 0.55 && q <= 0.85,
+  unsureWrong: (q) => q >= 0.05 && q <= 0.45,
+  sureWrong: (q) => q < 0.02,
+};
+const even = (ks, n) => (ks.length <= n ? ks : Array.from({ length: n }, (_, i) => ks[Math.round((i * (ks.length - 1)) / (n - 1))]));
+/*
+ * Read by hand, not detected: held-out texts labelled spam that read as jokes
+ * forwarded between friends, with nothing to sell. Matched by their opening.
+ */
+const JOKES = ["Do you ever notice that when you're driving", "Do you realize that in about 40 years", 'Did you hear about the new "Divorce Barbie"'];
+const textOf = (k) => ({
+  body: messages[testIdx[k]].body,
+  spam: yte[k] === 1,
+  p: Number(P[k].toPrecision(4)),
+  loss: Number(charge(P, k).toFixed(3)),
+  ...(JOKES.some((j) => messages[testIdx[k]].body.startsWith(j)) ? { joke: true } : {}),
+});
+const texts = Object.fromEntries(
+  Object.entries(KINDS).map(([kind, f]) => {
+    const ks = yte
+      .map((_, k) => k)
+      .filter((k) => clean(k) && f(truthP(k)))
+      .sort((a, b) => truthP(a) - truthP(b));
+    const picked =
+      kind === "sureRight" ? [...even(ks.filter((k) => yte[k]), 5), ...even(ks.filter((k) => !yte[k]), 5)] : even(ks, 10);
+    return [kind, picked.map(textOf)];
+  }),
+);
+for (const [kind, xs] of Object.entries(texts)) console.log(kind, xs.length, xs.map((x) => x.p).join(" "));
+
+/*
+ * Three texts for the reel, by rule: the surest-right spam, the unsure-right
+ * text nearest 70% on the truth, and the costliest clean text.
+ */
+const reel = [
+  texts.sureRight.filter((x) => x.spam).reduce((a, x) => (x.loss < a.loss ? x : a)),
+  texts.unsureRight.reduce((a, x) => (Math.abs(Math.exp(-x.loss) - 0.7) < Math.abs(Math.exp(-a.loss) - 0.7) ? x : a)),
+  texts.sureWrong.reduce((a, x) => (x.loss > a.loss ? x : a)),
+];
+for (const x of reel) console.log("REEL", x.spam, x.p, x.loss, JSON.stringify(x.body));
+
+/* The five held-out texts that cost the word filter the most loss, any length. */
+const costliest = yte
+  .map((_, k) => k)
+  .sort((a, b) => charge(P, b) - charge(P, a))
+  .slice(0, 5)
+  .map(textOf);
+const totalLoss = yte.reduce((a, _, k) => a + charge(P, k), 0);
+for (const x of costliest) console.log("COSTLY", x.spam, x.p, x.loss, JSON.stringify(x.body));
+const costliestShare = Number((costliest.reduce((a, x) => a + x.loss, 0) / totalLoss).toFixed(3));
+console.log("costliest share of total loss", costliestShare);
 
 const flagNothing = score(testIdx.map(() => ytr.filter((v) => v).length / ytr.length));
 
 const out = {
   generatedBy: "data/scripts/build-loss.mjs",
   split: { train: trainIdx.length, test: testIdx.length, testSpam: yte.filter((v) => v).length, seed: SEED },
+  passes: PASSES,
   flagNothing,
-  checkpoints: CHECKPOINTS,
-  examples,
-  runs,
-  models,
+  models: all.map(({ _p, ...m }) => m),
+  texts,
+  reel,
+  costliest,
+  costliestShare,
 };
 await writeFile(OUT, JSON.stringify(out, null, 1) + "\n");
 console.log("wrote", OUT);

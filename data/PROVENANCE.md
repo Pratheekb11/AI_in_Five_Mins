@@ -549,38 +549,40 @@ later runs read the cache.
 
 ## loss.json (AI engineer, chapter 5: Loss, accuracy, and the gap between them)
 
-`node data/scripts/build-loss.mjs`, about 5 minutes, deterministic (no
-randomness after the split). Needs `data/raw/sms-minilm.json`, which
-`build-labels.mjs` writes on its first run.
+`node data/scripts/build-loss.mjs`. Byte-identical on rerun, about 5 seconds
+(the encoder filter reads `data/raw/sms-minilm.json`, built by
+`build-labels.mjs`). Same split as every SMS number (seed 20260802, 80/20,
+4,459 / 1,115, 156 held-out spam).
 
-- **Data:** SMS Spam Collection v.1, the site's one 80/20 split (seed
-  20260802): 4,459 to train, 1,115 held back, 156 of them spam.
-- **Runs:** logistic regression on which words appear (vocabulary from the
-  training texts), full batch, learning rate 2, no regularisation, 3,000
-  passes, checkpoints at 1, 5, 10, 20, 50, 100, 200, 300, 500, 1,000, 1,500,
-  2,000 and 3,000. Once plain, once with class-balanced weights. At each
-  checkpoint: training accuracy and loss, and on the held-back texts accuracy,
-  mean cross-entropy (nats), caught, missed, false alarms, and mistakes made
-  with over 99% confidence.
-- **The gap:** plain run, 1,000 to 3,000 passes: held-out accuracy 98.30% to
-  98.39%, held-out loss 0.0627 to 0.0674, mistakes over 99% sure 4 to 6.
-  Training loss falls at every checkpoint from 100 on, in both runs.
-- **Other filters:** logistic regression on the frozen all-MiniLM-L6-v2
-  encoding (300 passes, rate 2, L2 0.001), plain and balanced; multinomial
-  naive Bayes with add-one smoothing (98.65%, 4 false alarms, loss 0.0990).
-- **Flag nothing:** a constant probability equal to the training spam share:
-  86.01% accuracy, loss 0.4050.
-- **Reel texts,** picked by rule from the plain run among held-out texts of
-  at most 140 characters with no phone number and no HTML entity: the spam
-  and the real text, each right at every checkpoint from 100 passes on, whose
-  probability moves most between 100 and 3,000 passes; and the spam the
-  filter is surest is not spam at 3,000 passes (a joke text the collection
-  labels spam, 0.000121).
-- **Game rounds** are chosen by rule in `src/lib/game/shipWhich.ts`: run
-  pairs from 100 passes on where held-out loss moves the same way at every
-  checkpoint between, by at least 2% in all, while accuracy stays within 0.1
-  points (for overconfidence, or rises, and the count of mistakes made over
-  99% sure goes up); ship pairs
-  within 2 accuracy points where one filter wins clearly on the job's own
-  number. Each game deals one ship call where accuracy points the right way
-  and one where it does not.
+- **Filters:** logistic regression on which words appear (full batch, rate 2,
+  no L2, 1,000 passes), plain and class-balanced; a balanced logistic
+  regression on the frozen all-MiniLM-L6-v2 encoding (300 passes, L2 0.001);
+  multinomial naive Bayes with add-one smoothing.
+- **Per filter:** accuracy, mean cross-entropy in nats, caught / false alarms
+  at 50%, mistakes over 99% sure, the share of loss from texts on the wrong
+  side of 50%, and caught / false alarms at fourteen cut-offs from 0.1 to
+  0.999. Word filter 98.3% / 0.0627; naive Bayes 98.65% /
+  0.099, 93% of its loss from its mistakes (5 of them over 99% sure).
+  Cut-offs as cut: caught/false alarms. Bayes 0.5: 145/4, 0.8: 142/0, 0.9: 142/0, 0.99: 138/0; balanced
+  0.5: 141/3, 0.8: 135/0, 0.9: 132/0, 0.99: 115/0.
+- **Texts for the game:** the word filter's clean held-out texts (at most 140
+  characters, no phone numbers, no HTML entities, nothing sexual: real spam,
+  kept off the screen), in four kinds by the probability on the truth: sure
+  right over 0.99 (five spam, five real where available), unsure right 0.55 to
+  0.85, unsure wrong 0.05 to 0.45, sure wrong under 0.02; up to ten each, even
+  across the range.
+- **Costliest:** the five held-out texts with the highest loss for the word
+  filter, any length. Together 39.3% of its total loss on 1,115 texts.
+  All five are labelled spam. Three were read by hand as jokes forwarded
+  between friends with nothing to sell (driving, the old ladies with tattoos,
+  Divorce Barbie) and are marked `joke` by a hand-written list in the script,
+  not by any detector.
+- **Cut-off rounds** in the game (`cutRounds` in `src/lib/game/costOfSure.ts`):
+  the answer is the loosest cut-off that keeps the job's rule (no real text
+  flagged, or at most 10), which catches the most spam allowed; every looser
+  offer breaks the rule and every stricter offer catches less.
+- **Not claimed:** nothing here measures calibration. An earlier build of
+  this chapter read a rise in held-out loss between 1,000 and 3,000 passes as
+  overconfidence; a reviewer's paired bootstrap put the rise inside noise
+  (95% interval [-0.0013, +0.0117]) and three mislabelled jokes carried most
+  of it, so that claim was dropped and the jokes became the lesson.

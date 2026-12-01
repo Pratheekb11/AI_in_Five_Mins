@@ -1,12 +1,12 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { ShipWhich } from "@/components/games/ShipWhich";
+import { CostOfSure } from "@/components/games/CostOfSure";
 import { VideoPanel } from "@/components/lesson/VideoPanel";
 import { Fold, LessonStageShell, type Beat } from "@/components/lesson/stage";
 import { Check } from "@/components/lesson/checks/Check";
 import { LossReel } from "@/components/machines/LossReel";
 import type { CheckBeat } from "@/lib/check";
-import type { LossData } from "@/lib/game/shipWhich";
+import type { LossData } from "@/lib/game/costOfSure";
 import { getLesson } from "@/lib/lessons";
 import { lessonMetadata } from "@/lib/metadata";
 import { readGameData } from "@/lib/server/gameData";
@@ -22,13 +22,15 @@ const data = readGameData<LossData>("loss.json");
 const code = readFileSync(path.join(process.cwd(), "public", "code", "loss-vs-accuracy.py"), "utf8");
 const fmt = (n: number) => n.toLocaleString("en-GB");
 const model = (id: string) => data.models.find((m) => m.id === id)!;
-const point = (passes: number) => data.runs.plain.find((p) => p.passes === passes)!;
-const [p100, p1000, p3000] = [point(100), point(1000), point(3000)];
-const words = model("words-1000");
+const words = model("words");
 const bayes = model("bayes");
-const balanced = model("balanced-1000");
-const missed = data.examples.find((x) => x.role === "missed")!;
-const missedP = missed.p[data.checkpoints.indexOf(3000)];
+const balanced = model("balanced");
+const worst = data.costliest[0];
+const share = Math.round(data.costliestShare * 100);
+const jokes = data.costliest.filter((x) => x.joke).length;
+const mistakes = (m: typeof words) => data.split.testSpam - m.caught + m.falseAlarms;
+/* The loosest cut-off with no false alarm, per filter. */
+const safe = (m: typeof words) => m.cuts.find((c) => c.falseAlarms === 0)!;
 const precision = (m: typeof words) => (100 * m.caught) / (m.caught + m.falseAlarms);
 const recall = (m: typeof words) => (100 * m.caught) / data.split.testSpam;
 
@@ -44,13 +46,19 @@ const SOURCES: Source[] = [
     title: "On Calibration of Modern Neural Networks",
     publisher: "Guo, Pleiss, Sun & Weinberger (ICML 2017)",
     url: "https://arxiv.org/abs/1706.04599",
-    used: "Held-out loss can get worse while accuracy keeps improving: the network grows overconfident.",
+    used: "Modern networks are often surer than they are right, and held-out loss can worsen while accuracy holds or improves.",
   },
   {
     title: "Predicting Good Probabilities with Supervised Learning",
     publisher: "Niculescu-Mizil & Caruana (ICML 2005)",
     url: "https://doi.org/10.1145/1102351.1102430",
-    used: "Naive Bayes pushes its probabilities towards 0 and 1: accurate, and overconfident.",
+    used: "Naive Bayes pushes its probabilities towards 0 and 1.",
+  },
+  {
+    title: "Pervasive Label Errors in Test Sets Destabilize Machine Learning Benchmarks",
+    publisher: "Northcutt, Athalye & Mueller (NeurIPS 2021 Datasets and Benchmarks)",
+    url: "https://arxiv.org/abs/2103.14749",
+    used: "Widely used test sets carry label errors; reading the examples a model is surest it has wrong is one way to find them.",
   },
 ];
 
@@ -59,12 +67,12 @@ const CHECK: CheckBeat[] = [
     kind: "sort",
     prompt: "Which number decides each one?",
     buckets: [
-      { id: "loss", label: "Loss", hint: "how honest its probabilities are" },
+      { id: "loss", label: "Loss", hint: "how good its probabilities are" },
       { id: "fa", label: "False alarms", hint: "flagging what is fine" },
       { id: "miss", label: "Misses", hint: "letting through what is not" },
     ],
     items: [
-      { id: "checkpoint", text: "Choosing which training checkpoint to keep", bucket: "loss" },
+      { id: "doctor", text: "A risk score shown to doctors as a percentage", bucket: "loss" },
       { id: "rain", text: "A weather app that prints \"70% chance of rain\"", bucket: "loss" },
       { id: "delete", text: "A filter that deletes emails before anyone sees them", bucket: "fa" },
       { id: "ban", text: "Banning accounts it thinks are bots, with no appeal", bucket: "fa" },
@@ -72,18 +80,18 @@ const CHECK: CheckBeat[] = [
       { id: "smoke", text: "A smoke alarm", bucket: "miss" },
     ],
     because:
-      "Training and any printed probability live on loss: it charges for every bit of misplaced confidence. Deleting and banning cannot be undone, so false alarms are the cost. A screen with a careful second step, or a smoke alarm, can afford false alarms; a miss is the disaster.",
+      "When people read the probability itself, its quality is the job, and loss measures it. Deleting and banning cannot be undone, so false alarms are the cost: set a strict cut-off. A screen with a careful second step, or a smoke alarm, can afford false alarms; a miss is the disaster: set a loose one.",
   },
   {
     kind: "choice",
-    prompt: "Over the last epoch, validation accuracy went from 91.0% to 91.2% and validation loss rose. What happened?",
+    prompt: "After you add a month of new data, your fraud model's validation loss jumps, but its accuracy barely moves. What do you do first?",
     options: [
-      "It grew surer of everything, mistakes included; keep the earlier checkpoint",
-      "It is still learning; accuracy is what users see, so ignore the loss",
-      "The learning rate is too low to help; raise it and train for longer",
+      "Read the validation examples with the highest loss",
+      "Train for longer until the loss comes back down",
+      "Ignore it, since accuracy is what gets reported",
     ],
     answer: 0,
-    because: `Accuracy only asks which side of 50% each example lands on. Loss rising means the probabilities got worse overall, which here was the filter growing overconfident: from ${fmt(p1000.passes)} to ${fmt(p3000.passes)} passes, accuracy went ${p1000.test.accuracy.toFixed(2)}% to ${p3000.test.accuracy.toFixed(2)}% and loss ${p1000.test.loss.toFixed(4)} to ${p3000.test.loss.toFixed(4)}.`,
+    because: `Loss jumping while accuracy holds means a few examples became very expensive: sure and wrong. Read them before changing anything. In this chapter, five of ${fmt(data.split.test)} texts carried ${share}% of the loss, and ${jokes} of them were jokes the collection labels spam. The fault can be in the labels or the new data, not the model.`,
   },
 ];
 
@@ -91,7 +99,7 @@ export default function LossVsAccuracyLesson() {
   const beats: Beat[] = [
     {
       id: "reel",
-      cta: "Read the runs",
+      cta: "Find the costly",
       node: (
         <div className="mx-auto max-w-2xl space-y-3">
           <h1 className="display-md">
@@ -99,9 +107,9 @@ export default function LossVsAccuracyLesson() {
           </h1>
           <p className="text-ink-soft text-[0.9375rem] leading-snug">
             <strong>Accuracy</strong> is the share a model gets right.{" "}
-            <strong>Loss</strong> is the number training lowers: how much
-            probability it put on the wrong answers. Watch both on three real
-            texts while a spam filter trains.
+            <strong>Loss</strong> is the number training lowers: it charges
+            each answer by how little probability went on the truth, on a log
+            scale, so sure and wrong costs most. Watch both on real texts.
           </p>
           <LossReel data={data} />
         </div>
@@ -110,7 +118,7 @@ export default function LossVsAccuracyLesson() {
     {
       id: "game",
       cta: "What you learned",
-      node: <ShipWhich initialData={data} />,
+      node: <CostOfSure initialData={data} />,
     },
   ];
 
@@ -121,23 +129,31 @@ export default function LossVsAccuracyLesson() {
           Which number, in four lines
         </h2>
         <ul className="space-y-2 text-[0.9375rem] leading-snug">
-          <li><strong>Train and choose checkpoints on held-out loss.</strong> From {fmt(p100.passes)} to {fmt(p1000.passes)} passes, loss fell {p100.test.loss.toFixed(4)} to {p1000.test.loss.toFixed(4)} while accuracy moved {(p1000.test.accuracy - p100.test.accuracy).toFixed(2)} points.</li>
-          <li><strong>Accuracy up and loss up means overconfident.</strong> By {fmt(p3000.passes)} passes it was {(100 * (1 - missedP)).toFixed(2)}% sure of a text it had wrong.</li>
-          <li><strong>Ship on the mistake the job pays for.</strong> Naive Bayes is the more accurate ({bayes.accuracy.toFixed(2)}% against {words.accuracy.toFixed(2)}%) and would delete {bayes.falseAlarms} real texts; the word filter, {words.falseAlarms}.</li>
+          <li><strong>Loss charges minus the log of the bet on the truth.</strong> The surest wrong text here cost {worst.loss.toFixed(2)}; a sure right one costs almost 0. Accuracy counts both as one answer each.</li>
+          <li><strong>More accurate can mean higher loss.</strong> Naive Bayes: {bayes.accuracy.toFixed(2)}% and loss {bayes.loss.toFixed(3)}. The word filter: {words.accuracy.toFixed(2)}% and {words.loss.toFixed(3)}. {Math.round(bayes.lossFromWrong * 100)}% of Bayes&rsquo;s loss is its {mistakes(bayes)} mistakes.</li>
+          <li><strong>When loss jumps, read the costliest examples.</strong> Five of {fmt(data.split.test)} texts carried {share}% of the loss; {jokes} were jokes labelled spam.</li>
+          <li><strong>Set the cut-off for the job.</strong> To delete with no real text lost, Bayes flags over {Math.round(safe(bayes).cut * 100)}% and still catches {safe(bayes).caught} of {data.split.testSpam}; at the default 50% it would delete {bayes.falseAlarms} real texts.</li>
           <li><strong>Never report accuracy alone.</strong> Flagging nothing at all scores {data.flagNothing.accuracy.toFixed(2)}% here.</li>
         </ul>
-        <p className="label text-ink-faint pt-1">At work: print all three</p>
-        <pre className="bg-paper-sunk border-ink/15 overflow-x-auto rounded-[2px] border p-2.5 text-[0.75rem] leading-snug"><code className="font-data">{`from sklearn.metrics import log_loss, confusion_matrix, classification_report
-from sklearn.calibration import calibration_curve
+        <p className="label text-ink-faint pt-1">At work: three habits</p>
+        <pre className="bg-paper-sunk border-ink/15 overflow-x-auto rounded-[2px] border p-2.5 text-[0.75rem] leading-snug"><code className="font-data">{`import numpy as np
+from sklearn.metrics import log_loss, precision_recall_curve, classification_report
 
-p = model.predict_proba(X_val)[:, 1]
+p = model.predict_proba(X_val)[:, 1]           # y_val is 0/1
 print("loss", log_loss(y_val, p))
-print(confusion_matrix(y_val, p > 0.5))   # [[kept, false alarms], [misses, caught]]
-print(classification_report(y_val, p > 0.5, digits=3))
 
-# do its "90%" texts come true 90% of the time?
-frac, said = calibration_curve(y_val, p, n_bins=10)
-# while training: keep the checkpoint with the lowest validation loss`}</code></pre>
+# 1. read the costliest examples first
+cost = -np.log(np.clip(np.where(y_val == 1, p, 1 - p), 1e-12, 1))
+for i in np.argsort(-cost)[:10]:
+    print(round(cost[i], 2), y_val[i], texts_val[i])
+
+# 2. pick the cut-off for the job, not 0.5
+prec, rec, cut = precision_recall_curve(y_val, p)
+ok = prec[:-1] >= 0.999                          # e.g. delete only when almost certain
+print("cut-off", cut[ok].min(), "recall", rec[:-1][ok].max())
+
+# 3. report both kinds of mistake at that cut-off
+print(classification_report(y_val, p > cut[ok].min(), digits=3))`}</code></pre>
         <p className="text-[0.9375rem] leading-snug">
           Decide which mistake costs you before you look at any number, or the
           biggest one will choose for you.
@@ -156,46 +172,52 @@ frac, said = calibration_curve(y_val, p, n_bins=10)
               average over the training set. At{" "}
               <span className="font-data">p = 0.9</span> on a spam it costs 0.11;
               at <span className="font-data">0.5</span>, 0.69; at{" "}
-              <span className="font-data">{missedP.toPrecision(2)}</span>, as the
-              filter ended up on the joke text, {(-Math.log(missedP)).toFixed(1)}.
-              One confident mistake outweighs dozens of good answers.
+              <span className="font-data">{worst.p.toPrecision(2)}</span>, as the
+              word filter put on the costliest text, {worst.loss.toFixed(1)}. One
+              sure mistake outweighs dozens of good answers.
             </p>
             <p>
-              <strong>2. Why accuracy is blind.</strong> Accuracy counts{" "}
+              <strong>2. What accuracy cannot see.</strong> Accuracy counts{" "}
               <span className="font-data">p &gt; 0.5</span>. Moving a right
-              answer from 0.73 to 0.98 changes nothing it can see, and its
-              gradient is zero almost everywhere, which is why nothing is
-              trained on it. Loss moves with every change in confidence.
+              answer from 0.6 to 0.99, or a wrong one from 0.4 to 0.001, changes
+              nothing it can see, and its gradient is zero almost everywhere,
+              which is why nothing is trained on it directly. Loss moves with
+              every change in confidence.
             </p>
             <p>
-              <strong>3. Why they can disagree.</strong> Train long enough and the
-              weights grow, pushing every probability towards 0 or 1. Right
-              answers get a little cheaper; wrong ones get much dearer. Accuracy
-              can still tick up while the average charge rises. Guo and
-              colleagues found the same in modern neural networks: held-out loss
-              overfits before accuracy does.
+              <strong>3. Why they can disagree.</strong> Two filters can make
+              about the same number of mistakes and still differ in how sure
+              they were. Naive Bayes multiplies one probability per word as if
+              words were independent, which pushes its answers towards 0 and 1;
+              of its {mistakes(bayes)} mistakes, {bayes.sureWrong} were over 99%
+              sure, and those carry {Math.round(bayes.lossFromWrong * 100)}% of
+              its loss. Loss mixes two things, being right and being suitably
+              sure. Measuring the second alone is calibration (Guo and
+              colleagues); this chapter does not measure it.
             </p>
             <p>
-              <strong>4. Precision and recall.</strong> Precision is caught ÷
-              (caught + false alarms): of what it flags, how much is spam.
-              Recall is caught ÷ all spam: of the spam, how much it flags. The
-              word filter: {precision(words).toFixed(1)}% precision,{" "}
-              {recall(words).toFixed(1)}% recall. Naive Bayes:{" "}
-              {precision(bayes).toFixed(1)}% and {recall(bayes).toFixed(1)}%. The
-              balanced filter, trained so each class counts equally:{" "}
+              <strong>4. Precision, recall and the cut-off.</strong> Precision
+              is caught ÷ (caught + false alarms): of what it flags, how much is
+              spam. Recall is caught ÷ all spam: of the spam, how much it flags.
+              Both move with the cut-off. At 50% the word filter has{" "}
+              {precision(words).toFixed(1)}% precision and{" "}
+              {recall(words).toFixed(1)}% recall; naive Bayes{" "}
+              {precision(bayes).toFixed(1)}% and {recall(bayes).toFixed(1)}%; the
+              balanced filter, trained so each class counts equally,{" "}
               {precision(balanced).toFixed(1)}% and {recall(balanced).toFixed(1)}%.
               Accuracy mixes the two kinds of mistake into one number and
               weights them by how common each class is.
             </p>
             <p>
               <strong>5. How it was measured.</strong> Logistic regression on
-              which words appear, full batch, learning rate 2, no regularisation,
-              checkpoints from 1 to 3,000 passes; once plain and once with
-              class-balanced weights. Naive Bayes with add-one smoothing, and a
-              classifier on a frozen pretrained encoder, for the other filters.
-              All on the site&rsquo;s one split: {fmt(data.split.train)} texts to
-              train, {fmt(data.split.test)} held back, {data.split.testSpam} of
-              them spam.
+              which words appear, full batch, learning rate 2, no
+              regularisation, {fmt(data.passes)} passes; once plain and once
+              with class-balanced weights. Naive Bayes with add-one smoothing,
+              and a balanced classifier on a frozen pretrained encoder. All on
+              the site&rsquo;s one split: {fmt(data.split.train)} texts to train,{" "}
+              {fmt(data.split.test)} held back, {data.split.testSpam} of them
+              spam. The jokes were picked out by reading the five costliest
+              texts, not by any program.
             </p>
           </div>
         </Fold>
@@ -203,8 +225,8 @@ frac, said = calibration_curve(y_val, p, n_bins=10)
         <Fold title="Run it yourself" note="Plain Python, no libraries.">
           <div className="space-y-3">
             <p className="text-ink-soft text-[0.9375rem]">
-              Accuracy and loss on the reel&rsquo;s three texts, then precision
-              and recall for two filters.{" "}
+              Accuracy and loss on the reel&rsquo;s three texts, then the
+              cut-off table for naive Bayes.{" "}
               <a href="/code/loss-vs-accuracy.py" download className="underline underline-offset-2">
                 Download the script
               </a>
@@ -239,13 +261,15 @@ frac, said = calibration_curve(y_val, p, n_bins=10)
               </details>
             </li>
             <li>
-              Training loss keeps falling, validation loss started rising three
-              epochs ago, validation accuracy is flat. What do you ship?
+              Naive Bayes at a 50% cut-off flags {bayes.falseAlarms} real texts.
+              Your product deletes flagged texts. Do you need a new model?
               <details className="text-ink-soft mt-1">
                 <summary className="cursor-pointer underline underline-offset-2">Answer</summary>
-                The checkpoint from three epochs ago, where validation loss was
-                lowest. Training loss always falls; it tells you nothing about
-                new data. The next chapter is about exactly this.
+                Not yet. Move the cut-off: flagging only over{" "}
+                {Math.round(safe(bayes).cut * 100)}% flags no real text and
+                still catches {safe(bayes).caught} of {data.split.testSpam} spam.
+                The same probabilities serve different jobs at different
+                cut-offs.
               </details>
             </li>
             <li>

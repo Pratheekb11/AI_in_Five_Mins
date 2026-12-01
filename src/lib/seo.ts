@@ -336,7 +336,7 @@ const SEO: Record<string, LessonSeo> = {
   "loss-vs-accuracy": {
     title: "Loss vs accuracy: which number to trust",
     description:
-      "Accuracy can rise while loss gets worse. Read real training runs, ship real spam filters, and learn when to judge by loss, false alarms or misses.",
+      "A more accurate filter can have the higher loss. Find the texts that cost most, set a real filter's cut-off for the job, and never report accuracy alone.",
     keywords: [
       "loss vs accuracy",
       "cross entropy loss explained",

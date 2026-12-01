@@ -13,6 +13,7 @@
  *   frost     Oxford air-frost days by month of year, 1996-2025
  *   years     Oxford monthly max temperature, month by month, 2021-2025
  *   sunyears  Oxford monthly sunshine hours, month by month, 2021-2025
+ *   rainyears, frostyears   the same five years, rain and air-frost days
  *   warming   Oxford yearly mean max temperature, 1853-2025
  *   tax       income tax owed in England, 2026/27, from the gov.uk bands
  *             (a story in the closer, not dealt in the game)
@@ -162,6 +163,26 @@ const DATASETS = [
     points: between(2021, 2025)
       .filter((r) => r.sun !== null)
       .map((r) => [(r.year - 2021) * 12 + r.month - 1, r.sun]),
+  },
+  {
+    id: "rainyears",
+    title: "Oxford rain, five years",
+    x: "months since January 2021",
+    y: "rain in the month (mm)",
+    source: "Met Office, Oxford station, January 2021 to December 2025",
+    points: between(2021, 2025)
+      .filter((r) => r.rain !== null)
+      .map((r) => [(r.year - 2021) * 12 + r.month - 1, r.rain]),
+  },
+  {
+    id: "frostyears",
+    title: "Frosty nights, five years",
+    x: "months since January 2021",
+    y: "nights below freezing",
+    source: "Met Office, Oxford station, air frost days, January 2021 to December 2025",
+    points: between(2021, 2025)
+      .filter((r) => r.af !== null)
+      .map((r) => [(r.year - 2021) * 12 + r.month - 1, r.af]),
   },
   {
     id: "warming",

@@ -2,7 +2,7 @@
 
 import { Reel, type ReelStep, useReel } from "@/components/machines/Reel";
 import { type FitLine, ScatterFit } from "@/components/machines/ScatterFit";
-import { type BendsData, fitOf, fmtMiss, type ReelModelId } from "@/lib/game/enoughBends";
+import { type BendsData, fitOf, fmtMiss, foldsWorse, type ReelModelId } from "@/lib/game/enoughBends";
 import { useIsPhone } from "@/lib/useMedia";
 
 /**
@@ -21,8 +21,9 @@ export function BendsReel({ data }: { data: BendsData }) {
   const err = (id: ReelModelId) => fitOf(ds, id).heldOutError;
   const miss = (id: ReelModelId) => fmtMiss(ds, err(id));
   const aliceMiss = (id: ReelModelId) => fmtMiss(alice, fitOf(alice, id).heldOutError);
-  /* Said only if the measurement says it: within 5% is "no better". */
-  const same = (a: ReelModelId, b: ReelModelId) => Math.abs(err(a) - err(b)) / err(b) < 0.05;
+  /* Gains are quoted, never characterised: the numbers say how small. */
+  const gain = (from: ReelModelId, to: ReelModelId) => fmtMiss(ds, err(from) - err(to));
+  const folds = fitOf(alice, "line").foldErrors.length;
   const CAPTIONS: Record<Stage, { label: string; caption: string }> = {
     line: {
       label: "Line",
@@ -34,27 +35,23 @@ export function BendsReel({ data }: { data: BendsData }) {
     },
     bends1: {
       label: "1 bend",
-      caption: `Now one neuron with a bend after it: an activation called ReLU, which turns anything below 0 into 0. The line can turn once. Misses by ${miss("bends1")}.`,
+      caption: `Now one neuron with a bend after it: an activation called ReLU, which turns anything below 0 into 0. One neuron, one kink: flat, then a slope. Misses by ${miss("bends1")}.`,
     },
     bends2: {
       label: "2 bends",
-      caption: `Two neurons, two bends: up into summer, down out of it. Misses by ${miss("bends2")}.`,
+      caption: `Two neurons: one to climb into summer, one to turn down out of it. Misses by ${miss("bends2")}, ${gain("line", "bends2")} better than the line.`,
     },
     bends4: {
       label: "4 bends",
-      caption: same("bends4", "bends2")
-        ? `Four bends: ${miss("bends4")}. No real gain: one hump needs two bends.`
-        : `Four bends: ${miss("bends4")}.`,
+      caption: `Four neurons: ${miss("bends4")}, only ${gain("bends2", "bends4")} better than two. One hump needs two.`,
     },
     bends32: {
       label: "32 bends",
-      caption: same("bends32", "bends2")
-        ? `Thirty-two: ${miss("bends32")}. Still no gain. More humps and kinks need more bends; this shape has one hump.`
-        : `Thirty-two: ${miss("bends32")}.`,
+      caption: `Thirty-two: ${miss("bends32")}, ${gain("bends2", "bends32")} better than two, where the first two bought ${gain("line", "bends2")}. More humps need more neurons; this shape has one.`,
     },
     noise: {
       label: "No hump",
-      caption: `Now data with no hump: Alice sentences, longer means more tokens, plus scatter. Thirty-two bends wiggle after the scatter and miss hidden sentences by ${aliceMiss("bends32")}. A straight line misses by ${aliceMiss("line")}. Extra bends only help where the shape bends.`,
+      caption: `Now data with no hump: Alice sentences, longer means more tokens, plus scatter. Thirty-two neurons wiggle after the scatter: ${aliceMiss("bends32")} on hidden sentences, against ${aliceMiss("line")} for a straight line, worse on ${foldsWorse(alice, "bends32", "line")} of ${folds} folds. Extra kinks only help where the shape has them.`,
     },
   };
   const steps: ReelStep[] = ORDER.map((id, i) => {

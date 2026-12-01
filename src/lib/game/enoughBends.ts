@@ -6,8 +6,9 @@
  * five folds, decides.
  */
 
-export type ModelId = "line" | "bends4" | "bends32";
-export type ReelModelId = ModelId | "stacked" | "bends1" | "bends2";
+/** The four networks offered. `stacked` is never the answer: it is the trap. */
+export type ModelId = "line" | "bends4" | "bends32" | "stacked";
+export type ReelModelId = ModelId | "bends1" | "bends2";
 
 export type Fit = {
   id: ReelModelId;
@@ -47,16 +48,19 @@ export type BendsData = {
   datasets: Dataset[];
 };
 
-export const MODEL_ORDER: ModelId[] = ["line", "bends4", "bends32"];
+export const MODEL_ORDER: ModelId[] = ["line", "bends4", "bends32", "stacked"];
+/** The ones an answer can be, smallest first. */
+export const ANSWER_ORDER: ModelId[] = ["line", "bends4", "bends32"];
 
 export const MODELS: Record<ModelId, { label: string; detail: string }> = {
   line: { label: "A straight line", detail: "1 neuron, no bend" },
-  bends4: { label: "A few bends", detail: "4 neurons, each a bend" },
-  bends32: { label: "Many bends", detail: "32 neurons, each a bend" },
+  bends4: { label: "4 bending neurons", detail: "up to 4 kinks" },
+  bends32: { label: "32 bending neurons", detail: "up to 32 kinks" },
+  stacked: { label: "3 layers, no bend", detail: "8 and 8 neurons, stacked" },
 };
 
 /** Numbers each network learns (weights and biases), as in bends.json. */
-export const PARAMS: Record<ModelId, number> = { line: 2, bends4: 13, bends32: 97 };
+export const PARAMS: Record<ModelId, number> = { line: 2, bends4: 13, bends32: 97, stacked: 97 };
 
 export function fitOf(ds: Dataset, id: ReelModelId): Fit {
   return ds.fits.find((f) => f.id === id)!;
@@ -131,49 +135,92 @@ const UNIT: Record<string, { before?: string; after?: string }> = {
   sunyears: { after: " hours" },
   rain: { after: " mm" },
   frost: { after: " nights" },
+  rainyears: { after: " mm" },
+  frostyears: { after: " nights" },
 };
 
-/** A miss, in the dataset's own unit. */
-export function fmtMiss(ds: Dataset, n: number): string {
+/** A miss, in the dataset's own unit. `extra` adds decimal places. */
+export function fmtMiss(ds: Dataset, n: number, extra = 0): string {
   const u = UNIT[ds.id] ?? {};
-  /* Three figures, so two close misses do not print as a tie; money whole. */
-  const num =
-    n >= 100 || u.before === "£" ? Math.round(n).toLocaleString("en-GB") : n.toFixed(n >= 10 ? 1 : 2);
+  /* Three figures; money whole. */
+  const places = n >= 100 || u.before === "£" ? 0 : n >= 10 ? 1 : 2;
+  const num = (places + extra === 0 ? Math.round(n) : Number(n.toFixed(places + extra))).toLocaleString("en-GB", {
+    minimumFractionDigits: places + extra,
+    maximumFractionDigits: places + extra,
+  });
   return `${u.before ?? ""}${num}${u.after ?? ""}`;
 }
 
+/** Two misses side by side, with as many places as it takes to tell them apart. */
+export function missPair(ds: Dataset, a: ReelModelId, b: ReelModelId): [string, string] {
+  const [x, y] = [fitOf(ds, a).heldOutError, fitOf(ds, b).heldOutError];
+  for (let extra = 0; extra < 3; extra++) {
+    const pair: [string, string] = [fmtMiss(ds, x, extra), fmtMiss(ds, y, extra)];
+    if (pair[0] !== pair[1]) return pair;
+  }
+  return [fmtMiss(ds, x, 2), fmtMiss(ds, y, 2)];
+}
+
+/** On how many folds network a missed the hidden points by more than b. */
+export function foldsWorse(ds: Dataset, a: ReelModelId, b: ReelModelId): number {
+  const fb = fitOf(ds, b).foldErrors;
+  return fitOf(ds, a).foldErrors.filter((e, i) => e > fb[i]).length;
+}
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+/** The month-of-year averages of a by-month dataset: [wettest, driest] etc. */
+function monthExtremes(ds: Dataset): { hi: [string, number]; lo: [string, number] } {
+  const sums = Array(12).fill(0);
+  const counts = Array(12).fill(0);
+  for (const [m, v] of ds.points) {
+    sums[m - 1] += v;
+    counts[m - 1]++;
+  }
+  const means = sums.map((x, i) => x / counts[i]);
+  const hi = means.indexOf(Math.max(...means));
+  const lo = means.indexOf(Math.min(...means));
+  return { hi: [MONTHS[hi], means[hi]], lo: [MONTHS[lo], means[lo]] };
+}
+
 const miss = (ds: Dataset, id: ReelModelId) => fmtMiss(ds, fitOf(ds, id).heldOutError);
-const trainMiss = (ds: Dataset, id: ReelModelId) => fmtMiss(ds, fitOf(ds, id).trainError);
 
 /** Why this dataset's answer is the answer, in its own measured numbers. */
 export function note(ds: Dataset): string {
+  const folds = fitOf(ds, "line").foldErrors.length;
   switch (ds.id) {
-    case "alice":
-      return `A straight rise with scatter round it. Thirty-two bends fit the practice sentences closer (${trainMiss(ds, "bends32")} off, against ${trainMiss(ds, "line")}) and missed hidden ones by more (${miss(ds, "bends32")}, against ${miss(ds, "line")} for a line): they bent to chase the scatter.`;
-    case "rain":
-      return `Oxford's rain barely follows the month: the scatter is the whole story. A line misses by ${miss(ds, "line")}, and no number of bends does meaningfully better.`;
+    case "alice": {
+      const [big, line] = missPair(ds, "bends32", "line");
+      return `A straight rise with scatter round it. Thirty-two bending neurons did no better on hidden sentences (${big}, against ${line} for a line, worse on ${foldsWorse(ds, "bends32", "line")} of ${folds} folds): the extra kinks chased the scatter.`;
+    }
+    case "rain": {
+      const { hi, lo } = monthExtremes(ds);
+      return `Oxford has a rainy season: on average ${hi[0]} gets ${fmtMiss(ds, hi[1])} and ${lo[0]} ${fmtMiss(ds, lo[1])}. But even the best fit still misses a typical month by ${miss(ds, "bends32")}: the season is small beside the scatter. A line misses by ${miss(ds, "line")}, so nothing bigger is worth it.`;
+    }
     case "sun":
-      return `Sunshine climbs to a summer peak and falls: one hump, two bends. A few bends draw it (${miss(ds, "bends4")}, against ${miss(ds, "line")} for a line); thirty-two do no better (${miss(ds, "bends32")}).`;
+      return `Sunshine climbs to a summer peak and falls: one hump. Two neurons draw it, one to climb and one to turn down; four miss by ${miss(ds, "bends4")}, against ${miss(ds, "line")} for a line.`;
     case "frost":
-      return `Frosty nights fall to none from June to September and climb again: a floor with a kink at each end. A few bends draw it (${miss(ds, "bends4")}, against ${miss(ds, "line")} for a line); thirty-two do no better (${miss(ds, "bends32")}).`;
-    case "years":
-    case "sunyears":
-      if (ds.answer === "bends32")
-        return `Five summers, five humps, two bends each. Four bends cannot draw them (${miss(ds, "bends4")}); thirty-two can (${miss(ds, "bends32")}).`;
-      break;
+      return `Frosty nights fall to none from June to September and climb again: a floor with a kink at each end. Four neurons draw it, missing by ${miss(ds, "bends4")}, against ${miss(ds, "line")} for a line.`;
   }
+  if (ds.answer === "bends32")
+    return `Five years, five humps, two neurons each: about ten kinks. Four cannot draw them (${miss(ds, "bends4")}); thirty-two can (${miss(ds, "bends32")}).`;
+  if (ds.answer === "line")
+    return `No hump stands out of the scatter. A line misses by ${miss(ds, "line")}, and nothing bigger does meaningfully better.`;
   return `The smallest network within 5% of the best hidden miss: ${MODELS[ds.answer].label.toLowerCase()}, at ${miss(ds, ds.answer)}.`;
 }
+
+const RANK: Partial<Record<ModelId, number>> = { line: 0, bends4: 1, bends32: 2 };
 
 /** What the player's own wrong pick did, measured. Empty for the right pick. */
 export function pickLine(ds: Dataset, picked: ModelId, tolerance = 0.05): string {
   if (picked === ds.answer) return "";
-  const yours = miss(ds, picked);
-  const best = miss(ds, ds.answer);
+  const [yours, best] = missPair(ds, picked, ds.answer);
   const name = MODELS[picked].label;
-  if (MODEL_ORDER.indexOf(picked) < MODEL_ORDER.indexOf(ds.answer))
-    return `${name} missed by ${yours}, against ${best}: more than 5% worse. This shape needs more bends.`;
+  if (picked === "stacked")
+    return `Three layers with no bend between them learn ${PARAMS.stacked} numbers, as many as 32 bending neurons, and still drew one straight line: ${yours}, the same as a single neuron. Depth without an activation adds nothing.`;
+  if (RANK[picked]! < RANK[ds.answer]!)
+    return `${name} missed by ${yours}, against ${best}: more than 5% worse. This shape needs more neurons to bend with.`;
   if (fitOf(ds, picked).heldOutError <= fitOf(ds, ds.answer).heldOutError * (1 + tolerance))
-    return `${name} missed by ${yours}, against ${best}: within 5%, but it learns ${PARAMS[picked]} numbers to ${PARAMS[ds.answer]}. Same fit, so the smaller network wins.`;
-  return `${name} missed by ${yours}, worse than ${best}: the extra bends chased the scatter in the practice dots.`;
+    return `${name} missed by ${yours}, against ${best}: within 5%, with ${PARAMS[picked]} numbers to ${PARAMS[ds.answer]}. Same fit, so take the smaller: cheaper to run, less room to chase noise.`;
+  return `${name} missed by ${yours}, worse than ${best}: the extra neurons chased the scatter in the practice dots.`;
 }

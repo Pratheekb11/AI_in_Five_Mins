@@ -6,7 +6,7 @@ import { Fold, LessonStageShell, type Beat } from "@/components/lesson/stage";
 import { Check } from "@/components/lesson/checks/Check";
 import { BendsReel } from "@/components/machines/BendsReel";
 import type { CheckBeat } from "@/lib/check";
-import { type BendsData, fitOf, fmtMiss, MODEL_ORDER } from "@/lib/game/enoughBends";
+import { type BendsData, fitOf, fmtMiss, foldsWorse, MODEL_ORDER } from "@/lib/game/enoughBends";
 import { getLesson } from "@/lib/lessons";
 import { lessonMetadata } from "@/lib/metadata";
 import { readGameData } from "@/lib/server/gameData";
@@ -89,11 +89,11 @@ const SOURCES: Source[] = [
 const CHECK: CheckBeat[] = [
   {
     kind: "sort",
-    prompt: "Roughly how many bends does each shape need? Count the humps and kinks; scatter with no shape needs none.",
+    prompt: "Count the kinks and humps: how big a network could draw each shape? Scatter with no shape needs no bend.",
     buckets: [
       { id: "line", label: "A straight line", hint: "no bend" },
-      { id: "few", label: "A few bends", hint: "a handful" },
-      { id: "many", label: "Many bends", hint: "tens or more" },
+      { id: "few", label: "A few neurons", hint: "a handful of kinks" },
+      { id: "many", label: "Many neurons", hint: "tens of kinks or more" },
     ],
     items: [
       { id: "taxi", text: "A taxi fare: a fixed fee plus a rate per mile", bucket: "line" },
@@ -104,19 +104,19 @@ const CHECK: CheckBeat[] = [
       { id: "heart", text: "A heartbeat trace over one minute", bucket: "many" },
     ],
     because:
-      "A fixed fee plus a rate is a line, and a cloud with no shape is best drawn as one too: bends would chase the scatter. A rate that steps up at three weights has three kinks; one hump of daylight takes two bends. Ten years of daylight is ten humps, about twenty bends, and a minute of heartbeat is some seventy spikes.",
+      "A fixed fee plus a rate is a line, and a cloud with no shape is best drawn as one too: kinks would chase the scatter. A rate that steps up at three weights has three kinks; one hump of daylight takes two neurons. Ten years of daylight is ten humps, about twenty kinks, and a minute of heartbeat is some seventy spikes. Training may want spare neurons on top, as the tax fit showed; this counts what could draw it.",
   },
   {
     kind: "choice",
     prompt: "A teammate's model sets self.act = nn.ReLU() in __init__, and its forward returns self.l3(self.l2(self.l1(x))). Adding a fourth Linear layer changes nothing. Why?",
     options: [
       "self.act is never called, so the layers multiply out into one line",
-      "Each layer is too narrow; a deeper model needs wider layers first",
-      "It needs more training data before an extra layer starts to help",
+      "A ReLU must also go after self.l3, or none of the layers can bend",
+      "One nn.ReLU object cannot be shared by several layers at once",
     ],
     answer: 0,
     because:
-      "Defining an activation does nothing until forward calls it. Linear layers with nothing between them multiply out into one linear layer, however many you stack or however wide they are. Width and data cannot help a model that can only draw a straight line.",
+      "Defining an activation does nothing until forward calls it. Linear layers with nothing between them multiply out into one linear layer, however many you stack. The last layer usually has no activation at all, and one ReLU object can be reused anywhere, because it stores nothing.",
   },
 ];
 
@@ -155,17 +155,20 @@ export default function NeuronsAndBendsLesson() {
         </h2>
         <ul className="space-y-2 text-[0.9375rem] leading-snug">
           <li><strong>A layer without an activation adds nothing.</strong> Stacked linear layers multiply out into one.</li>
-          <li><strong>Each ReLU neuron is one bend.</strong> Width is how many turns the fit can make.</li>
-          <li><strong>Judge on hidden data.</strong> On the Alice sentences, 32 bends beat a line on the practice sentences ({fmtMiss(alice, fitOf(alice, "bends32").trainError)} off against {fmtMiss(alice, fitOf(alice, "line").trainError)}) and lost on hidden ones ({fmtMiss(alice, fitOf(alice, "bends32").heldOutError)} against {fmtMiss(alice, fitOf(alice, "line").heldOutError)}, averaged over five folds).</li>
-          <li><strong>Train bigger than you need, then choose by measuring.</strong> Four neurons can draw England&rsquo;s tax rule exactly. Trained, four missed by {fmtMiss(tax, taxFour.heldOutError)}, with {NUMBER_WORDS[taxFour.dead] ?? taxFour.dead} of the four dead; thirty-two missed by {fmtMiss(tax, taxBig.heldOutError)}. Spare neurons give training more chances, and hidden data says whether they cost you.</li>
+          <li><strong>Each ReLU neuron adds at most one kink.</strong> Width is how many turns the fit can make; a hump takes two.</li>
+          <li><strong>Judge on hidden data.</strong> On the Alice sentences, 32 neurons missed hidden ones by {fmtMiss(alice, fitOf(alice, "bends32").heldOutError)} against a line&rsquo;s {fmtMiss(alice, fitOf(alice, "line").heldOutError)}, worse on {foldsWorse(alice, "bends32", "line")} of {t.folds} folds.</li>
+          <li><strong>Try several sizes, bigger ones included, then keep the smallest that measures as well.</strong> Four neurons can draw England&rsquo;s tax rule exactly. Trained, four missed by {fmtMiss(tax, taxFour.heldOutError)}, with {NUMBER_WORDS[taxFour.dead] ?? taxFour.dead} of the four dead; thirty-two missed by {fmtMiss(tax, taxBig.heldOutError)}. Spare neurons give training more chances; hidden data says which size to keep.</li>
         </ul>
         <p className="label text-ink-faint pt-1">At work: three checks</p>
-        <pre className="bg-paper-sunk border-ink/15 overflow-x-auto rounded-[2px] border p-2.5 text-[0.75rem] leading-snug"><code className="font-data">{`# 1. an activation between every pair of layers, and called in forward()
-print(model)
+        <pre className="bg-paper-sunk border-ink/15 overflow-x-auto rounded-[2px] border p-2.5 text-[0.75rem] leading-snug"><code className="font-data">{`# 1. can it bend at all? print(model) lists an activation even if
+#    forward() never calls it, so test the behaviour instead
+a, b, z = torch.randn(1, 10), torch.randn(1, 10), torch.zeros(1, 10)
+f = lambda x: model(x) - model(z)
+print(torch.allclose(f(a + b), f(a) + f(b), atol=1e-5))  # True = one straight line
 
 # 2. dead neurons: share of a batch each hidden unit is on for
 h = torch.relu(model.l1(x))
-print((h > 0).float().mean(0))   # 0.0 = dead, never moves again
+print((h > 0).float().mean(0))   # 0.0 = dead, it gets no more updates
 
 # 3. no ReLU on the output of a regression: it can never predict below 0
 nn.Sequential(nn.Linear(10, 64), nn.ReLU(), nn.Linear(64, 1))  # ends linear`}</code></pre>
@@ -223,7 +226,7 @@ nn.Sequential(nn.Linear(10, 64), nn.ReLU(), nn.Linear(64, 1))  # ends linear`}</
               starts by training error), four neurons missed the tax rule by{" "}
               {fmtMiss(tax, taxFour.heldOutError)}, and {NUMBER_WORDS[taxFour.dead] ?? taxFour.dead}{" "}
               of the four {taxFour.dead === 1 ? "was" : "were"} <em>dead</em>: switched off for every training
-              income, so its blame is zero and it never moves again. Thirty-two
+              income, so its blame is zero and it stops getting updates. Thirty-two
               missed by {fmtMiss(tax, taxBig.heldOutError)}, though they drew{" "}
               {taxBig.kinks.length} bends where the rule has four: training finds
               a close answer, not the tidy one. Extra neurons give gradient
@@ -242,7 +245,12 @@ nn.Sequential(nn.Linear(10, 64), nn.ReLU(), nn.Linear(64, 1))  # ends linear`}</
               On practice points the biggest network nearly always wins, so that
               number cannot tell you which to ship: here it had the smallest
               practice miss on {biggestWinsPractice} of the{" "}
-              {data.datasets.length} datasets. Hiding random points tests fitting a
+              {data.datasets.length} datasets. The 5% bar is this game&rsquo;s
+              rule; a common one at work is the <em>one-standard-error rule</em>:
+              keep the smallest model whose miss is within one standard error of
+              the best, across the folds. And looking at the dots only works with
+              one input: with ten, you cannot see the shape, so measuring is the
+              only way. Hiding random points tests fitting a
               shape; forecasting the future needs the latest points hidden
               instead, which comes later in the track.
             </p>

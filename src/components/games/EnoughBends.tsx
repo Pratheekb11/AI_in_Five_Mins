@@ -34,7 +34,7 @@ import {
 
 const rolls = () => Array.from({ length: 24 }, () => Math.random());
 
-const SHORT: Record<ModelId, string> = { line: "Line", bends4: "4 bends", bends32: "32 bends" };
+const SHORT: Record<ModelId, string> = { line: "Line", bends4: "4 neurons", bends32: "32 neurons", stacked: "3 layers" };
 
 export function EnoughBends({ initialData }: { initialData: BendsData }) {
   const [scene, setScene] = useState<BendsScene>(() => newScene());
@@ -53,7 +53,7 @@ export function EnoughBends({ initialData }: { initialData: BendsData }) {
   const correct = revealed && ds && scene.picked === ds.answer;
 
   const question = (
-    <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
+    <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 sm:gap-2">
       {MODEL_ORDER.map((m, i) => (
         <button
           key={m}
@@ -63,8 +63,9 @@ export function EnoughBends({ initialData }: { initialData: BendsData }) {
         >
           <span className="label text-ink-faint block">{i + 1}</span>
           <span className="block text-[0.875rem] font-semibold sm:text-[0.9375rem]">{MODELS[m].label}</span>
-          <span className="text-ink-soft block text-[0.75rem] sm:text-[0.8125rem]">{MODELS[m].detail}</span>
-          <span className="data text-ink-faint block text-[0.6875rem]">{PARAMS[m]} numbers</span>
+          <span className="text-ink-soft block text-[0.8125rem]">
+            {MODELS[m].detail} · <span className="data whitespace-nowrap">{PARAMS[m]} numbers</span>
+          </span>
         </button>
       ))}
     </div>
@@ -82,8 +83,8 @@ export function EnoughBends({ initialData }: { initialData: BendsData }) {
           </p>
           <p className="text-ink-soft mt-1">{note(ds)}</p>
         </div>
-        <p className="label text-ink-faint mb-1">Typical miss on hidden dots (RMSE, 5 folds)</p>
-        <ul className="mb-2 grid grid-cols-3 gap-1">
+        <p className="label text-ink-faint mb-1">Typical miss on hidden dots</p>
+        <ul className="mb-2 grid grid-cols-4 gap-1">
           {MODEL_ORDER.map((m) => (
             <li
               key={m}
@@ -95,7 +96,7 @@ export function EnoughBends({ initialData }: { initialData: BendsData }) {
                     : "border-ink/15 text-ink-soft"
               }`}
             >
-              <span className="block">{SHORT[m]} · {PARAMS[m]} numbers</span>
+              <span className="block">{SHORT[m]}</span>
               <span className="data block">{fmtMiss(ds, fitOf(ds, m).heldOutError)}</span>
             </li>
           ))}
@@ -139,10 +140,10 @@ export function EnoughBends({ initialData }: { initialData: BendsData }) {
         goal: "Pick the smallest network that fits the data.",
         steps: [
           "Look for humps and kinks in the dots. No shape, just scatter? A line.",
-          "Pick the smallest network that can follow them.",
+          "Each bending neuron can add one kink; a hump takes two. Layers with no bend between them add nothing.",
           "Each network is scored on dots hidden from its training, five times over. The smallest within 5% of the best wins: same fit, fewer numbers.",
         ],
-        controls: "Tap or click, or press 1 to 3.",
+        controls: "Tap or click, or press 1 to 4.",
         scoring: "100 points for each right call.",
       }}
       phase={!playing ? "ready" : scene.done ? "over" : "playing"}
@@ -161,10 +162,10 @@ export function EnoughBends({ initialData }: { initialData: BendsData }) {
           </p>
           <p className="label text-ink-faint mb-2">The rule</p>
           <ul className="space-y-1.5 text-[0.9375rem] leading-snug">
-            <li><strong>Each neuron with a bend</strong> (an activation, like ReLU) lets the fit turn once. Without the bend, stacked layers are still one straight line.</li>
-            <li><strong>Count the humps and kinks</strong>. A hump takes two bends; scatter with no shape takes none.</li>
-            <li><strong>Extra bends chase scatter.</strong> They win on the practice dots and can lose on hidden ones.</li>
-            <li><strong>Decide by measuring:</strong> train a few sizes and keep the smallest that is within a hair of the best on hidden data.</li>
+            <li><strong>No activation, no bend.</strong> Stacked layers without one are a single straight line, however many numbers they learn.</li>
+            <li><strong>Each bending neuron adds at most one kink.</strong> A hump takes two neurons, one to climb and one to turn down; scatter with no shape takes none.</li>
+            <li><strong>Extra neurons chase scatter.</strong> They win on the practice dots and buy nothing on hidden ones.</li>
+            <li><strong>Decide by measuring:</strong> train a few sizes and keep the smallest that does as well on hidden data.</li>
           </ul>
         </div>
       }

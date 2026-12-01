@@ -1,7 +1,10 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+  ANSWER_ORDER,
   type BendsData,
+  foldsWorse,
+  missPair,
   current,
   fitOf,
   MODEL_ORDER,
@@ -44,8 +47,10 @@ describe("enough bends: the deal", () => {
     expect(game.map((d) => d.id)).not.toContain("tax");
   });
 
-  it("offers three networks, no permanent decoy", () => {
-    expect(MODEL_ORDER).toEqual(["line", "bends4", "bends32"]);
+  it("offers the three sizes plus the depth trap, which is never the answer", () => {
+    expect(MODEL_ORDER).toEqual(["line", "bends4", "bends32", "stacked"]);
+    for (const d of data.datasets) expect(d.answer, d.id).not.toBe("stacked");
+    expect(data.models.stacked.params).toBe(data.models.bends32.params);
   });
 
   it("deals four different datasets", () => {
@@ -136,8 +141,8 @@ describe("bends.json is honest", () => {
 
   it("answers with the smallest model within tolerance of the best", () => {
     for (const ds of data.datasets) {
-      const best = Math.min(...MODEL_ORDER.map((m) => fitOf(ds, m).heldOutError));
-      const smaller = MODEL_ORDER.slice(0, MODEL_ORDER.indexOf(ds.answer));
+      const best = Math.min(...ANSWER_ORDER.map((m) => fitOf(ds, m).heldOutError));
+      const smaller = ANSWER_ORDER.slice(0, ANSWER_ORDER.indexOf(ds.answer));
       expect(fitOf(ds, ds.answer).heldOutError).toBeLessThanOrEqual(best * (1 + data.tolerance));
       for (const m of smaller) expect(fitOf(ds, m).heldOutError).toBeGreaterThan(best * (1 + data.tolerance));
     }
@@ -167,9 +172,15 @@ describe("the words after a pick", () => {
         if (m === ds.answer) continue;
         const line = pickLine(ds, m);
         const err = fitOf(ds, m).heldOutError;
-        expect(line, `${ds.id} ${m}`).toContain(fmtMiss(ds, err));
-        const bigger = MODEL_ORDER.indexOf(m) > MODEL_ORDER.indexOf(ds.answer);
-        if (!bigger) expect(line, `${ds.id} ${m}`).toMatch(/more bends/);
+        const [yours, right] = missPair(ds, m, ds.answer);
+        expect(line, `${ds.id} ${m}`).toContain(yours);
+        if (m === "stacked") {
+          expect(line).toMatch(/straight line/);
+          continue;
+        }
+        expect(yours, `${ds.id} ${m} prints as a tie`).not.toBe(right);
+        const bigger = ANSWER_ORDER.indexOf(m) > ANSWER_ORDER.indexOf(ds.answer);
+        if (!bigger) expect(line, `${ds.id} ${m}`).toMatch(/more neurons/);
         else if (err <= best * (1 + data.tolerance)) expect(line, `${ds.id} ${m}`).toContain(`${PARAMS[m]} numbers`);
         else expect(line, `${ds.id} ${m}`).toMatch(/scatter/);
       }
@@ -200,7 +211,7 @@ describe("the page's claims", () => {
 
   it("32 bends really do worse than a line on hidden Alice sentences, by more than the 5% bar", () => {
     expect(fitOf(alice, "bends32").heldOutError).toBeGreaterThan(fitOf(alice, "line").heldOutError * (1 + data.tolerance));
-    expect(fitOf(alice, "bends32").trainError).toBeLessThan(fitOf(alice, "line").trainError);
+    expect(foldsWorse(alice, "bends32", "line")).toBeGreaterThanOrEqual(3);
   });
 
   it("four tax neurons trained to a fit with a dead one, and 32 did far better", () => {

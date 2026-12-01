@@ -450,8 +450,9 @@ https://huggingface.co/distilbert/distilgpt2 (Apache 2.0).
   (https://www.metoffice.gov.uk/pub/data/weather/uk/climate/stationdata/oxforddata.txt,
   saved as `data/raw/oxforddata.txt`): monthly highs by month of year, each
   month's low against its high, rain, sunshine and air-frost days by month of
-  year (all 1996 to 2025), monthly highs and sunshine month by month 2021 to
-  2025, and the yearly mean high for complete years 1853 to 2025.
+  year (all 1996 to 2025), monthly highs, sunshine, rain and frost days month
+  by month 2021 to 2025, and the yearly mean high for complete years 1853 to
+  2025.
 - **Networks:** a single linear neuron; three linear layers (1, 8, 8, 1) with
   no activation; one hidden layer of 4 ReLU neurons; one of 32. On the
   monthly-highs dataset only, 1 and 2 ReLU neurons too, for the reel.
@@ -462,9 +463,12 @@ https://huggingface.co/distilbert/distilgpt2 (Apache 2.0).
   is the RMSE on the hidden fifth, averaged over the five folds.
 - **The answer:** the smallest of line, 4 bends and 32 bends whose mean miss
   is within 5% of the best. **A dataset is dealt in the game only if each fold
-  on its own gives the same answer.** Monthly low against high and the
-  173-year warming series did not (their answer changed between folds), so
-  they are measured and not dealt. The first version of this chapter judged on
+  on its own gives the same answer.** Monthly low against high, the 173-year
+  warming series, and five years of rain and of frost month by month did not
+  (their answer changed between folds), so they are measured and not dealt.
+  Six are dealt: two for each answer.
+- The game also offers the stacked network as a trap. It learns 97 numbers,
+  as many as the 32-neuron network, and is never the answer. The first version of this chapter judged on
   one 80/20 split, and a reviewer showed the warming answer flipped on five
   other splits; that is why this rule exists.
 - Stacked matched the single line to four decimals on every dataset.

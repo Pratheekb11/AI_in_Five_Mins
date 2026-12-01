@@ -17,7 +17,7 @@ export type FitLine = {
 };
 
 const W = 340;
-const PAD = { left: 34, right: 10, top: 10, bottom: 24 };
+const PAD = { left: 34, right: 10, top: 10, bottom: 31 };
 const INK: Record<FitLine["ink"], string> = {
   teal: "var(--teal)",
   ink: "var(--ink)",
@@ -63,7 +63,7 @@ export function ScatterFit({
   const y = (v: number) => PAD.top + (1 - (v - y0) / (y1 - y0)) * (H - PAD.top - PAD.bottom);
   const path = (pts: [number, number][]) =>
     pts.map(([a, b], i) => `${i ? "L" : "M"}${x(a).toFixed(1)},${y(b).toFixed(1)}`).join(" ");
-  const r = points.length > 200 ? 1.8 : 2.4;
+  const r = points.length > 200 ? 2.3 : 3;
 
   return (
     <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} className="block h-auto max-h-64 w-full">
@@ -93,7 +93,7 @@ export function ScatterFit({
 
       {points.map(([a, b], i) =>
         heldOut.has(i) ? (
-          <circle key={i} cx={x(a)} cy={y(b)} r={r} fill="none" stroke="var(--blue)" strokeOpacity={0.8} strokeWidth={1} />
+          <circle key={i} cx={x(a)} cy={y(b)} r={r} fill="var(--paper)" stroke="var(--blue)" strokeWidth={1.4} />
         ) : (
           <circle key={i} cx={x(a)} cy={y(b)} r={r} fill="var(--blue)" fillOpacity={0.45} />
         ),

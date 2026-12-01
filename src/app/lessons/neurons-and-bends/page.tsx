@@ -28,6 +28,9 @@ const t = data.training;
 const biggestWinsPractice = data.datasets.filter((d) =>
   MODEL_ORDER.every((m) => fitOf(d, "bends32").trainError <= fitOf(d, m).trainError),
 ).length;
+const taxFour = fitOf(tax, "bends4");
+const taxBig = fitOf(tax, "bends32");
+const NUMBER_WORDS = ["no", "one", "two", "three", "four"];
 
 /* GPT-2 small, from its published config (n_embd 768, n_layer 12, vocab
    50,257, n_positions 1,024; n_inner unset, so 4 x n_embd). Counted, not
@@ -46,7 +49,7 @@ const SOURCES: Source[] = [
     title: "Historic station data: Oxford",
     publisher: "Met Office",
     url: "https://www.metoffice.gov.uk/pub/data/weather/uk/climate/stationdata/oxforddata.txt",
-    used: "Every month's average high and sunshine hours at Oxford, for four of the six datasets.",
+    used: "Every month's average high and low, rain, sunshine and frost days at Oxford, for the weather datasets.",
     licence: "Open Government Licence",
   },
   {
@@ -67,7 +70,13 @@ const SOURCES: Source[] = [
     title: "On the Number of Linear Regions of Deep Neural Networks",
     publisher: "Montúfar, Pascanu, Cho & Bengio (2014)",
     url: "https://arxiv.org/abs/1402.1869",
-    used: "Why depth multiplies the straight pieces a ReLU network can make.",
+    used: "The most straight pieces a deep ReLU network can make.",
+  },
+  {
+    title: "Deep ReLU Networks Have Surprisingly Few Activation Patterns",
+    publisher: "Hanin & Rolnick (2019)",
+    url: "https://arxiv.org/abs/1906.00904",
+    used: "Trained networks make far fewer pieces than that maximum.",
   },
   {
     title: "GPT-2 configuration",
@@ -80,34 +89,34 @@ const SOURCES: Source[] = [
 const CHECK: CheckBeat[] = [
   {
     kind: "sort",
-    prompt: "What is the smallest network that can draw each shape? Count the humps and kinks.",
+    prompt: "Roughly how many bends does each shape need? Count the humps and kinks; scatter with no shape needs none.",
     buckets: [
       { id: "line", label: "A straight line", hint: "no bend" },
-      { id: "few", label: "A few bends", hint: "a handful of ReLU neurons" },
-      { id: "many", label: "Many bends", hint: "dozens" },
+      { id: "few", label: "A few bends", hint: "a handful" },
+      { id: "many", label: "Many bends", hint: "tens or more" },
     ],
     items: [
       { id: "taxi", text: "A taxi fare: a fixed fee plus a rate per mile", bucket: "line" },
-      { id: "celsius", text: "Fahrenheit from Celsius", bucket: "line" },
-      { id: "postage", text: "A parcel price that rises at three weight limits", bucket: "few" },
-      { id: "daylight", text: "Hours of daylight through one year", bucket: "few" },
+      { id: "revision", text: "Exam marks against hours revised: a rising cloud with lots of scatter", bucket: "line" },
+      { id: "postage", text: "A parcel charge whose price per extra kg goes up at three weights", bucket: "few" },
+      { id: "daylight", text: "Hours of daylight through one year: up to June, down after", bucket: "few" },
       { id: "decade", text: "Hours of daylight, day by day, for ten years", bucket: "many" },
       { id: "heart", text: "A heartbeat trace over one minute", bucket: "many" },
     ],
     because:
-      "A fixed fee plus a rate is a line, and so is converting temperatures. A price that jumps its rate at three limits has three kinks; daylight rises to midsummer and falls, one hump, two bends. Ten years of daylight is ten humps, about twenty bends, and a minute of heartbeat is some seventy spikes. More humps and kinks, more bends.",
+      "A fixed fee plus a rate is a line, and a cloud with no shape is best drawn as one too: bends would chase the scatter. A rate that steps up at three weights has three kinks; one hump of daylight takes two bends. Ten years of daylight is ten humps, about twenty bends, and a minute of heartbeat is some seventy spikes.",
   },
   {
     kind: "choice",
-    prompt: "A teammate's model is nn.Linear(10, 64), nn.Linear(64, 64), nn.Linear(64, 1), stacked. They make it deeper and it gets no better. Why?",
+    prompt: "A teammate's model sets self.act = nn.ReLU() in __init__, and its forward returns self.l3(self.l2(self.l1(x))). Adding a fourth Linear layer changes nothing. Why?",
     options: [
-      "No activation between the layers, so it is still one straight line",
-      "It needs more training data before depth can start to help",
-      "64 neurons is too narrow; each layer should be at least 256 wide",
+      "self.act is never called, so the layers multiply out into one line",
+      "Each layer is too narrow; a deeper model needs wider layers first",
+      "It needs more training data before an extra layer starts to help",
     ],
     answer: 0,
     because:
-      "Linear layers with nothing between them multiply out into one linear layer, however many you stack or however wide they are. A ReLU (or GELU) between them is what lets it bend. More data cannot help a model that can only draw a straight line through it.",
+      "Defining an activation does nothing until forward calls it. Linear layers with nothing between them multiply out into one linear layer, however many you stack or however wide they are. Width and data cannot help a model that can only draw a straight line.",
   },
 ];
 
@@ -122,10 +131,10 @@ export default function NeuronsAndBendsLesson() {
             Why a network needs a <span className="text-pink-text">bend</span>
           </h1>
           <p className="text-ink-soft text-[0.9375rem] leading-snug">
-            A neuron multiplies, adds, and then <strong>bends</strong>: a ReLU
-            turns anything below zero into zero. Without that bend, a hundred
+            A neuron multiplies, adds, and then <strong>bends</strong>. The bend
+            is called an <strong>activation</strong>. Without it, a hundred
             layers can only ever draw a straight line. With it, each neuron
-            lets the fit turn once. Watch one dataset get fitted six ways.
+            lets the fit turn once. Watch real data get fitted seven ways.
           </p>
           <BendsReel data={data} />
         </div>
@@ -147,18 +156,24 @@ export default function NeuronsAndBendsLesson() {
         <ul className="space-y-2 text-[0.9375rem] leading-snug">
           <li><strong>A layer without an activation adds nothing.</strong> Stacked linear layers multiply out into one.</li>
           <li><strong>Each ReLU neuron is one bend.</strong> Width is how many turns the fit can make.</li>
-          <li><strong>Judge on held-out data.</strong> On the Alice sentences, 32 bends beat a line on practice data ({fmtMiss(alice, fitOf(alice, "bends32").trainError)} against {fmtMiss(alice, fitOf(alice, "line").trainError)}) and lost on new sentences ({fmtMiss(alice, fitOf(alice, "bends32").heldOutError)} against {fmtMiss(alice, fitOf(alice, "line").heldOutError)}).</li>
-          <li><strong>Spare neurons help training.</strong> Four can draw the tax rule exactly; trained, four missed by {fmtMiss(tax, fitOf(tax, "bends4").heldOutError)} and thirty-two by {fmtMiss(tax, fitOf(tax, "bends32").heldOutError)}.</li>
+          <li><strong>Judge on hidden data.</strong> On the Alice sentences, 32 bends beat a line on the practice sentences ({fmtMiss(alice, fitOf(alice, "bends32").trainError)} off against {fmtMiss(alice, fitOf(alice, "line").trainError)}) and lost on hidden ones ({fmtMiss(alice, fitOf(alice, "bends32").heldOutError)} against {fmtMiss(alice, fitOf(alice, "line").heldOutError)}, averaged over five folds).</li>
+          <li><strong>Train bigger than you need, then choose by measuring.</strong> Four neurons can draw England&rsquo;s tax rule exactly. Trained, four missed by {fmtMiss(tax, taxFour.heldOutError)}, with {NUMBER_WORDS[taxFour.dead] ?? taxFour.dead} of the four dead; thirty-two missed by {fmtMiss(tax, taxBig.heldOutError)}. Spare neurons give training more chances, and hidden data says whether they cost you.</li>
         </ul>
-        <p className="label text-ink-faint pt-1">At work: the bug to look for</p>
-        <pre className="bg-paper-sunk border-ink/15 overflow-x-auto rounded-[2px] border p-2.5 text-[0.75rem] leading-snug"><code className="font-data">{`# a straight line, however deep
-nn.Sequential(nn.Linear(10, 64), nn.Linear(64, 64), nn.Linear(64, 1))
-# bends
-nn.Sequential(nn.Linear(10, 64), nn.ReLU(), nn.Linear(64, 64), nn.ReLU(), nn.Linear(64, 1))`}</code></pre>
+        <p className="label text-ink-faint pt-1">At work: three checks</p>
+        <pre className="bg-paper-sunk border-ink/15 overflow-x-auto rounded-[2px] border p-2.5 text-[0.75rem] leading-snug"><code className="font-data">{`# 1. an activation between every pair of layers, and called in forward()
+print(model)
+
+# 2. dead neurons: share of a batch each hidden unit is on for
+h = torch.relu(model.l1(x))
+print((h > 0).float().mean(0))   # 0.0 = dead, never moves again
+
+# 3. no ReLU on the output of a regression: it can never predict below 0
+nn.Sequential(nn.Linear(10, 64), nn.ReLU(), nn.Linear(64, 1))  # ends linear`}</code></pre>
         <p className="text-[0.9375rem] leading-snug">
-          In a transformer, the bends live in the <strong>MLP</strong> inside every
-          block: a layer four times wider than the model, a GELU, and a layer back
-          down. In GPT-2 that part holds {mlpShare.toFixed(0)}% of all the parameters.
+          In a transformer, most of the bends live in the <strong>MLP</strong>{" "}
+          inside every block: a layer four times wider than the model, a GELU (a
+          smooth ReLU), and a layer back down. In GPT-2 that part holds{" "}
+          {mlpShare.toFixed(0)}% of all the parameters.
         </p>
       </section>
 
@@ -178,8 +193,9 @@ nn.Sequential(nn.Linear(10, 64), nn.ReLU(), nn.Linear(64, 64), nn.ReLU(), nn.Lin
               activation, two layers give{" "}
               <span className="font-data">W₂(W₁x + b₁) + b₂ = (W₂W₁)x + (W₂b₁ + b₂)</span>:
               one matrix and one bias. Any number of linear layers is one linear
-              layer. The game&rsquo;s stacked network (sizes 1, 8, 8, 1) learned the
-              same line as the single neuron on every dataset.
+              layer. The reel&rsquo;s stacked network (sizes 1, 8, 8, 1), trained on
+              every dataset here, learned the same line as the single neuron each
+              time.
             </p>
             <p>
               <strong>3. One ReLU is one hinge.</strong>{" "}
@@ -204,32 +220,40 @@ nn.Sequential(nn.Linear(10, 64), nn.ReLU(), nn.Linear(64, 64), nn.ReLU(), nn.Lin
             <p>
               <strong>5. Existing is not finding.</strong> Trained with {t.optimiser}{" "}
               ({fmt(t.steps)} steps, learning rate {t.learningRate}, best of {t.starts}{" "}
-              starts by training error), four neurons placed{" "}
-              {fitOf(tax, "bends4").kinks.length} bends and missed by{" "}
-              {fmtMiss(tax, fitOf(tax, "bends4").heldOutError)}; thirty-two missed by{" "}
-              {fmtMiss(tax, fitOf(tax, "bends32").heldOutError)}. A neuron whose
-              hinge starts in the wrong place, or that is switched off for every
-              input (a <em>dead ReLU</em>), gets little or no blame and stays put.
-              Extra neurons give gradient descent more chances. This is one reason
-              real networks are built far bigger than the smallest that could work.
+              starts by training error), four neurons missed the tax rule by{" "}
+              {fmtMiss(tax, taxFour.heldOutError)}, and {NUMBER_WORDS[taxFour.dead] ?? taxFour.dead}{" "}
+              of the four {taxFour.dead === 1 ? "was" : "were"} <em>dead</em>: switched off for every training
+              income, so its blame is zero and it never moves again. Thirty-two
+              missed by {fmtMiss(tax, taxBig.heldOutError)}, though they drew{" "}
+              {taxBig.kinks.length} bends where the rule has four: training finds
+              a close answer, not the tidy one. Extra neurons give gradient
+              descent more chances, which is one reason real networks are built
+              far bigger than the smallest that could work.
             </p>
             <p>
               <strong>6. Why not just make it huge?</strong> More bends can bend
-              towards the noise. Every answer here is the smallest network whose
-              miss on the {Math.round(t.heldOutShare * 100)}% held-out points is
-              within {Math.round(data.tolerance * 100)}% of the best. On the
-              practice points, the biggest network nearly always wins; that number
-              cannot tell you which to ship: here the biggest network had the
-              smallest practice miss on{" "}
-              {biggestWinsPractice}{" "}
-              of the {data.datasets.length} datasets.
+              towards the noise. Every answer here comes from{" "}
+              <em>{t.folds}-fold cross-validation</em>: the points are split into{" "}
+              {t.folds} fifths, each network is trained {t.folds} times with a
+              different fifth hidden, and the miss is the average on the hidden
+              points (as a root mean square error, RMSE). The answer is the
+              smallest network within {Math.round(data.tolerance * 100)}% of the
+              best, and the game only deals data where every fold, alone, agreed.
+              On practice points the biggest network nearly always wins, so that
+              number cannot tell you which to ship: here it had the smallest
+              practice miss on {biggestWinsPractice} of the{" "}
+              {data.datasets.length} datasets. Hiding random points tests fitting a
+              shape; forecasting the future needs the latest points hidden
+              instead, which comes later in the track.
             </p>
             <p>
               <strong>7. Depth, honestly.</strong> With bends between them, deeper
-              layers compose bends into more bends: a deep network can make many
-              more pieces than a shallow one with the same number of neurons
-              (Montúfar et al. 2014 count them). That is why depth helps, and it
-              only works because of the activation.
+              layers can compose bends into more bends: at most, a deep network
+              can make many more pieces than a shallow one with the same number of
+              neurons (Montúfar et al. 2014 count them). Trained networks come
+              nowhere near that maximum (Hanin &amp; Rolnick 2019), so it is one
+              argument for depth, not the whole story. Either way, it only works
+              because of the activation.
             </p>
             <p>
               <strong>8. Where the bends sit in GPT-2.</strong> Each of its{" "}
@@ -248,7 +272,9 @@ nn.Sequential(nn.Linear(10, 64), nn.ReLU(), nn.Linear(64, 64), nn.ReLU(), nn.Lin
           <div className="space-y-3">
             <p className="text-ink-soft text-[0.9375rem]">
               It multiplies three stacked layers out into one line, draws |x|
-              with two ReLUs, and checks four neurons against the tax rule. Then
+              with two ReLUs (one bend, two neurons, because this network has no
+              straight path from input to output to carry the other side), and
+              checks four neurons against the tax rule. Then
               try it: add a fifth neuron for a made-up band at £200,000, and
               check it.{" "}
               <a href="/code/neurons-and-bends.py" download className="underline underline-offset-2">
@@ -288,7 +314,7 @@ nn.Sequential(nn.Linear(10, 64), nn.ReLU(), nn.Linear(64, 64), nn.ReLU(), nn.Lin
                 <summary className="cursor-pointer underline underline-offset-2">Answer</summary>
                 64: each neuron switches on at one point. Some may land outside
                 the data or be dead, so the trained number is often fewer, as the
-                tax round showed.
+                four-neuron tax fit showed.
               </details>
             </li>
             <li>

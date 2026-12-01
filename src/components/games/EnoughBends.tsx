@@ -19,6 +19,7 @@ import {
   newScene,
   next,
   note,
+  PARAMS,
   pick,
   pickLine,
   ROUND_SIZE,
@@ -26,14 +27,14 @@ import {
 } from "@/lib/game/enoughBends";
 
 /**
- * Enough Bends? Real data; four real trained networks; say which is the
+ * Enough Bends? Real data; three real trained networks; say which is the
  * smallest that fits. The reveal draws your pick and the answer over the
- * data, and prints every network's measured miss.
+ * data, and prints every network's measured miss and size.
  */
 
 const rolls = () => Array.from({ length: 24 }, () => Math.random());
 
-const SHORT: Record<ModelId, string> = { line: "Line", stacked: "Stacked", bends4: "4 bends", bends32: "32 bends" };
+const SHORT: Record<ModelId, string> = { line: "Line", bends4: "4 bends", bends32: "32 bends" };
 
 export function EnoughBends({ initialData }: { initialData: BendsData }) {
   const [scene, setScene] = useState<BendsScene>(() => newScene());
@@ -52,17 +53,18 @@ export function EnoughBends({ initialData }: { initialData: BendsData }) {
   const correct = revealed && ds && scene.picked === ds.answer;
 
   const question = (
-    <div className="grid grid-cols-2 gap-2">
+    <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
       {MODEL_ORDER.map((m, i) => (
         <button
           key={m}
           type="button"
           onClick={() => choose(m)}
-          className="tap plate hover:border-ink cursor-pointer px-3 py-2 text-left leading-snug sm:px-4 sm:py-3"
+          className="tap plate hover:border-ink cursor-pointer px-2 py-2 text-left leading-snug sm:px-4 sm:py-3"
         >
           <span className="label text-ink-faint block">{i + 1}</span>
-          <span className="block text-[0.9375rem] font-semibold">{MODELS[m].label}</span>
-          <span className="text-ink-soft block text-[0.8125rem]">{MODELS[m].detail}</span>
+          <span className="block text-[0.875rem] font-semibold sm:text-[0.9375rem]">{MODELS[m].label}</span>
+          <span className="text-ink-soft block text-[0.75rem] sm:text-[0.8125rem]">{MODELS[m].detail}</span>
+          <span className="data text-ink-faint block text-[0.6875rem]">{PARAMS[m]} numbers</span>
         </button>
       ))}
     </div>
@@ -78,10 +80,10 @@ export function EnoughBends({ initialData }: { initialData: BendsData }) {
             {ok ? "Right. " : `Not quite: ${MODELS[ds.answer].label.toLowerCase()}. `}
             {pickLine(ds, choice)}
           </p>
-          <p className="mt-1">{note(ds)}</p>
+          <p className="text-ink-soft mt-1">{note(ds)}</p>
         </div>
-        <p className="label text-ink-faint mb-1">Average miss on the hollow dots</p>
-        <ul className="mb-2 grid grid-cols-4 gap-1">
+        <p className="label text-ink-faint mb-1">Typical miss on hidden dots (RMSE, 5 folds)</p>
+        <ul className="mb-2 grid grid-cols-3 gap-1">
           {MODEL_ORDER.map((m) => (
             <li
               key={m}
@@ -93,7 +95,7 @@ export function EnoughBends({ initialData }: { initialData: BendsData }) {
                     : "border-ink/15 text-ink-soft"
               }`}
             >
-              <span className="block">{SHORT[m]}</span>
+              <span className="block">{SHORT[m]} · {PARAMS[m]} numbers</span>
               <span className="data block">{fmtMiss(ds, fitOf(ds, m).heldOutError)}</span>
             </li>
           ))}
@@ -109,7 +111,7 @@ export function EnoughBends({ initialData }: { initialData: BendsData }) {
     if (!playing || scene.done) return;
     const onKey = (e: KeyboardEvent) => {
       const n = Number(e.key);
-      if (n >= 1 && n <= 4) choose(MODEL_ORDER[n - 1]);
+      if (n >= 1 && n <= MODEL_ORDER.length) choose(MODEL_ORDER[n - 1]);
       else if (e.key === "Enter" || e.key === " ") carryOn();
       else return;
       e.preventDefault();
@@ -136,11 +138,11 @@ export function EnoughBends({ initialData }: { initialData: BendsData }) {
       howToPlay={{
         goal: "Pick the smallest network that fits the data.",
         steps: [
-          "Look for humps and kinks in the dots.",
+          "Look for humps and kinks in the dots. No shape, just scatter? A line.",
           "Pick the smallest network that can follow them.",
-          "Fits are scored on the hollow dots, held back from training. Anything within 5% of the best counts as a fit.",
+          "Each network is scored on dots hidden from its training, five times over. The smallest within 5% of the best wins: same fit, fewer numbers.",
         ],
-        controls: "Tap or click, or press 1 to 4.",
+        controls: "Tap or click, or press 1 to 3.",
         scoring: "100 points for each right call.",
       }}
       phase={!playing ? "ready" : scene.done ? "over" : "playing"}
@@ -159,21 +161,21 @@ export function EnoughBends({ initialData }: { initialData: BendsData }) {
           </p>
           <p className="label text-ink-faint mb-2">The rule</p>
           <ul className="space-y-1.5 text-[0.9375rem] leading-snug">
-            <li><strong>Stacking layers</strong> with no bend between them gives a straight line. Depth alone does nothing.</li>
-            <li><strong>Each neuron with a bend</strong> lets the fit turn once.</li>
-            <li><strong>Count the humps and kinks</strong>, then pick the fewest bends that draw them. Judge on held-out data: extra bends can win on practice data and lose on new data.</li>
-            <li><strong>Spare neurons help training</strong> find the bends, even when fewer could draw them.</li>
+            <li><strong>Each neuron with a bend</strong> (an activation, like ReLU) lets the fit turn once. Without the bend, stacked layers are still one straight line.</li>
+            <li><strong>Count the humps and kinks</strong>. A hump takes two bends; scatter with no shape takes none.</li>
+            <li><strong>Extra bends chase scatter.</strong> They win on the practice dots and can lose on hidden ones.</li>
+            <li><strong>Decide by measuring:</strong> train a few sizes and keep the smallest that is within a hair of the best on hidden data.</li>
           </ul>
         </div>
       }
-      footer={<>Every curve is a real network trained in this site&rsquo;s build. Hollow dots were held back; the miss is measured on them.</>}
+      footer={<>Every curve is a real network trained in this site&rsquo;s build. Each network was trained five times, each time with a different fifth of the dots hidden; the miss is the average on the hidden ones. Hollow dots are the first fifth.</>}
     >
       <div className="p-3 sm:p-5 md:p-6">
         {ds ? (
           <>
             <p className="mb-0.5 text-[0.9375rem] font-semibold leading-snug">{ds.title}</p>
             <p className="text-ink-soft mb-1.5 text-[0.8125rem] leading-snug">
-              {ds.source}. Which is the smallest network that fits? Fits are judged on the hollow dots; within 5% of the best counts.
+              {ds.source}. Which is the smallest network that fits? Judged on hidden dots like the hollow ones: the smallest within 5% of the best wins.
             </p>
             <ScatterFit
               key={ds.id}

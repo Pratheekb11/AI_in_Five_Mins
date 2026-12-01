@@ -9,6 +9,7 @@ import {
   pick,
   fmtMiss,
   note,
+  PARAMS,
   pickLine,
   ROUND_SIZE,
   start,
@@ -26,7 +27,27 @@ const rollsFor = (seed: number) => {
   });
 };
 
+const game = data.datasets.filter((d) => d.inGame);
+
 describe("enough bends: the deal", () => {
+  it("deals only datasets whose answer every fold agrees on", () => {
+    for (let seed = 0; seed < 60; seed++) {
+      for (const d of start(data, rollsFor(seed)).rounds) {
+        expect(d.inGame, d.id).toBe(true);
+        expect(new Set(d.foldAnswers), d.id).toEqual(new Set([d.answer]));
+      }
+    }
+  });
+
+  it("never deals the reel's own dataset or the tax story", () => {
+    expect(game.map((d) => d.id)).not.toContain("seasons");
+    expect(game.map((d) => d.id)).not.toContain("tax");
+  });
+
+  it("offers three networks, no permanent decoy", () => {
+    expect(MODEL_ORDER).toEqual(["line", "bends4", "bends32"]);
+  });
+
   it("deals four different datasets", () => {
     for (let seed = 0; seed < 60; seed++) {
       const ids = start(data, rollsFor(seed)).rounds.map((d) => d.id);
@@ -78,7 +99,10 @@ describe("bends.json is honest", () => {
   it("draws a stacked fit that is a straight line", () => {
     for (const ds of data.datasets) {
       const c = fitOf(ds, "stacked").curve;
-      const slope = (c[1][1] - c[0][1]) / (c[1][0] - c[0][0]);
+      /* End to end: the curve is stored to 3 decimals, and a slope taken
+         across one step of 120 magnifies that rounding past the bar. */
+      const n = c.length - 1;
+      const slope = (c[n][1] - c[0][1]) / (c[n][0] - c[0][0]);
       for (let i = 2; i < c.length; i++) {
         const expected = c[0][1] + slope * (c[i][0] - c[0][0]);
         const scale = Math.max(1, Math.abs(expected));
@@ -97,25 +121,37 @@ describe("bends.json is honest", () => {
     }
   });
 
+  it("reports the mean miss over every fold", () => {
+    for (const ds of data.datasets)
+      for (const f of ds.fits) {
+        expect(f.foldErrors, `${ds.id} ${f.id}`).toHaveLength(data.training.folds);
+        const mean = f.foldErrors.reduce((a, b) => a + b, 0) / f.foldErrors.length;
+        expect(Math.abs(mean - f.heldOutError), `${ds.id} ${f.id}`).toBeLessThan(1e-4);
+      }
+  });
+
+  it("prints the parameter counts the networks really have", () => {
+    for (const m of MODEL_ORDER) expect(PARAMS[m], m).toBe(data.models[m].params);
+  });
+
   it("answers with the smallest model within tolerance of the best", () => {
     for (const ds of data.datasets) {
-      expect(ds.answer).not.toBe("stacked");
       const best = Math.min(...MODEL_ORDER.map((m) => fitOf(ds, m).heldOutError));
-      const smaller = MODEL_ORDER.slice(0, MODEL_ORDER.indexOf(ds.answer)).filter((m) => m !== "stacked");
+      const smaller = MODEL_ORDER.slice(0, MODEL_ORDER.indexOf(ds.answer));
       expect(fitOf(ds, ds.answer).heldOutError).toBeLessThanOrEqual(best * (1 + data.tolerance));
       for (const m of smaller) expect(fitOf(ds, m).heldOutError).toBeGreaterThan(best * (1 + data.tolerance));
     }
   });
 
-  it("has every answer at least once, so no option is always right", () => {
-    const answers = new Set(data.datasets.map((d) => d.answer));
+  it("has every answer in the game at least once, so no option is always right", () => {
+    const answers = new Set(game.map((d) => d.answer));
     for (const m of ["line", "bends4", "bends32"]) expect(answers, m).toContain(m);
   });
 });
 
 describe("the words after a pick", () => {
-  it("has a note for every dataset, quoting the answer's measured miss", () => {
-    for (const ds of data.datasets) {
+  it("has a note for every dealt dataset, quoting the answer's measured miss", () => {
+    for (const ds of game) {
       const n = note(ds);
       expect(n.length, ds.id).toBeGreaterThan(40);
       expect(n, ds.id).toContain(fmtMiss(ds, fitOf(ds, ds.answer).heldOutError));
@@ -124,15 +160,24 @@ describe("the words after a pick", () => {
   });
 
   it("says nothing extra for a right pick, and something true for each wrong one", () => {
-    for (const ds of data.datasets) {
+    for (const ds of game) {
       expect(pickLine(ds, ds.answer)).toBe("");
+      const best = fitOf(ds, ds.answer).heldOutError;
       for (const m of MODEL_ORDER) {
         if (m === ds.answer) continue;
         const line = pickLine(ds, m);
-        expect(line, `${ds.id} ${m}`).toContain(fmtMiss(ds, fitOf(ds, m).heldOutError));
-        if (m === "stacked") expect(line).toMatch(/straight line/);
+        const err = fitOf(ds, m).heldOutError;
+        expect(line, `${ds.id} ${m}`).toContain(fmtMiss(ds, err));
+        const bigger = MODEL_ORDER.indexOf(m) > MODEL_ORDER.indexOf(ds.answer);
+        if (!bigger) expect(line, `${ds.id} ${m}`).toMatch(/more bends/);
+        else if (err <= best * (1 + data.tolerance)) expect(line, `${ds.id} ${m}`).toContain(`${PARAMS[m]} numbers`);
+        else expect(line, `${ds.id} ${m}`).toMatch(/scatter/);
       }
     }
+  });
+
+  it("gives every dataset a unit", () => {
+    for (const ds of data.datasets) expect(fmtMiss(ds, 3), ds.id).toMatch(/^\D|\D$/);
   });
 
   it("prints money as money and the rest with their unit", () => {
@@ -140,6 +185,26 @@ describe("the words after a pick", () => {
     expect(fmtMiss(tax, 18.906)).toBe("£19");
     expect(fmtMiss(tax, 3267.87)).toBe("£3,268");
     const seasons = data.datasets.find((d) => d.id === "seasons")!;
+    expect(fmtMiss(seasons, 1.5594)).toBe("1.56°C");
+    const sun = data.datasets.find((d) => d.id === "sun")!;
+    expect(fmtMiss(sun, 29.7816)).toBe("29.8 hours");
+    expect(fmtMiss(sun, 130.4)).toBe("130 hours");
     expect(fmtMiss(seasons, 1.651)).toBe("1.65°C");
+  });
+});
+
+/* Claims the page makes in words, held to the data. */
+describe("the page's claims", () => {
+  const alice = data.datasets.find((d) => d.id === "alice")!;
+  const tax = data.datasets.find((d) => d.id === "tax")!;
+
+  it("32 bends really do worse than a line on hidden Alice sentences, by more than the 5% bar", () => {
+    expect(fitOf(alice, "bends32").heldOutError).toBeGreaterThan(fitOf(alice, "line").heldOutError * (1 + data.tolerance));
+    expect(fitOf(alice, "bends32").trainError).toBeLessThan(fitOf(alice, "line").trainError);
+  });
+
+  it("four tax neurons trained to a fit with a dead one, and 32 did far better", () => {
+    expect(fitOf(tax, "bends4").dead).toBeGreaterThanOrEqual(1);
+    expect(fitOf(tax, "bends32").heldOutError).toBeLessThan(fitOf(tax, "bends4").heldOutError / 3);
   });
 });

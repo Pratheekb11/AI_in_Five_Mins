@@ -4,30 +4,41 @@
  * AI engineer, chapter 3: neurons, layers, and why you need a bend. One
  * question, measured on real data: which is the smallest network that fits?
  *
- * Six datasets, every one real:
+ * Datasets, every one real:
  *   alice     sentence length vs tokens, 140 sentences (regression.json)
- *   tax       income tax owed in England, 2026/27, from the gov.uk bands
- *   seasons   Oxford monthly max temperature by month of year, 1996-2025
+ *   seasons   Oxford monthly max temperature by month of year, 1996-2025 (reel)
+ *   minmax    Oxford: each month's average low against its average high
+ *   rain      Oxford rainfall by month of year, 1996-2025
+ *   sun       Oxford sunshine hours by month of year, 1996-2025
+ *   frost     Oxford air-frost days by month of year, 1996-2025
  *   years     Oxford monthly max temperature, month by month, 2021-2025
- *   sun       Oxford monthly sunshine hours by month of year, 1996-2025
+ *   sunyears  Oxford monthly sunshine hours, month by month, 2021-2025
  *   warming   Oxford yearly mean max temperature, 1853-2025
+ *   tax       income tax owed in England, 2026/27, from the gov.uk bands
+ *             (a story in the closer, not dealt in the game)
  *
- * Four networks, each one input to one output:
+ * Networks, each one input to one output:
  *   line      y = w x + b
  *   stacked   three linear layers (1 -> 8 -> 8 -> 1), no bend between them
  *   bends4    one hidden layer of 4 ReLU neurons
  *   bends32   one hidden layer of 32 ReLU neurons
  * plus bends1 and bends2 on `seasons`, for the reel.
  *
- * Each is trained full-batch with Adam (lr 0.01, 4,000 steps) from five
- * seeded starts; the start with the lowest TRAINING error is kept, so the
- * held-out number is never used to choose. 20% of each dataset is held out.
+ * Five-fold cross-validation: every point is hidden exactly once. In each
+ * fold every network is trained full-batch with Adam (lr 0.01, 4,000 steps)
+ * from five seeded starts, and the start with the lowest TRAINING error is
+ * kept, so the hidden points never choose anything. The miss reported is the
+ * mean over the five folds; the curve drawn is fold 1's.
+ *
+ * The answer is the smallest of line, bends4, bends32 whose mean miss is
+ * within 5% of the best. A dataset is dealt in the game only if every fold,
+ * judged alone, gives the same answer.
  *
  * Seeded, byte-identical on rerun.
  *
  * Input: data/raw/oxforddata.txt (Met Office historic station data, Oxford),
  * public/data/regression.json.
- * Run: node data/scripts/build-bends.mjs   (about a minute)
+ * Run: node data/scripts/build-bends.mjs   (several minutes)
  */
 
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -56,7 +67,7 @@ const oxford = (await readFile(resolve(ROOT, "data/raw/oxforddata.txt"), "utf8")
   .filter((f) => /^\d{4}$/.test(f[0]) && /^\d{1,2}$/.test(f[1]))
   .map((f) => {
     const num = (s) => (s === undefined || s.startsWith("---") ? null : Number(s.replace(/[*#]/g, "")));
-    return { year: +f[0], month: +f[1], tmax: num(f[2]), sun: num(f[6]) };
+    return { year: +f[0], month: +f[1], tmax: num(f[2]), tmin: num(f[3]), af: num(f[4]), rain: num(f[5]), sun: num(f[6]) };
   });
 
 const between = (a, b) => oxford.filter((r) => r.year >= a && r.year <= b);
@@ -80,6 +91,8 @@ for (let y = 1853; y <= 2025; y++) {
   if (months.length === 12) warming.push([y, months.reduce((s, r) => s + r.tmax, 0) / 12]);
 }
 
+const recent = (key) => between(1996, 2025).filter((r) => r[key] !== null);
+
 const DATASETS = [
   {
     id: "alice",
@@ -90,20 +103,45 @@ const DATASETS = [
     points: regression.points.map((p) => [p.chars, p.tokens]),
   },
   {
-    id: "tax",
-    title: "Income tax in England",
-    x: "yearly income (£)",
-    y: "tax owed (£)",
-    source: "gov.uk income tax bands, 2026/27, at every £1,000 from £0 to £200,000",
-    points: Array.from({ length: 201 }, (_, i) => [i * 1000, Math.round(englandTax(i * 1000))]),
-  },
-  {
     id: "seasons",
     title: "Oxford through the year",
     x: "month (1 = January)",
     y: "average daily high (°C)",
     source: "Met Office, Oxford station, every month 1996 to 2025",
-    points: between(1996, 2025).filter((r) => r.tmax !== null).map((r) => [r.month, r.tmax]),
+    points: recent("tmax").map((r) => [r.month, r.tmax]),
+    reelOnly: true,
+  },
+  {
+    id: "minmax",
+    title: "Warm days, warm nights",
+    x: "average daily high in the month (°C)",
+    y: "average nightly low (°C)",
+    source: "Met Office, Oxford station, every month 1996 to 2025",
+    points: recent("tmax").filter((r) => r.tmin !== null).map((r) => [r.tmax, r.tmin]),
+  },
+  {
+    id: "rain",
+    title: "Oxford rain through the year",
+    x: "month (1 = January)",
+    y: "rain in the month (mm)",
+    source: "Met Office, Oxford station, every month 1996 to 2025",
+    points: recent("rain").map((r) => [r.month, r.rain]),
+  },
+  {
+    id: "sun",
+    title: "Oxford sunshine through the year",
+    x: "month (1 = January)",
+    y: "hours of sun in the month",
+    source: "Met Office, Oxford station, every month 1996 to 2025",
+    points: recent("sun").map((r) => [r.month, r.sun]),
+  },
+  {
+    id: "frost",
+    title: "Frosty nights through the year",
+    x: "month (1 = January)",
+    y: "nights below freezing",
+    source: "Met Office, Oxford station, air frost days, every month 1996 to 2025",
+    points: recent("af").map((r) => [r.month, r.af]),
   },
   {
     id: "years",
@@ -116,12 +154,14 @@ const DATASETS = [
       .map((r) => [(r.year - 2021) * 12 + r.month - 1, r.tmax]),
   },
   {
-    id: "sun",
-    title: "Oxford sunshine through the year",
-    x: "month (1 = January)",
+    id: "sunyears",
+    title: "Oxford sunshine, five years",
+    x: "months since January 2021",
     y: "hours of sun in the month",
-    source: "Met Office, Oxford station, every month 1996 to 2025",
-    points: between(1996, 2025).filter((r) => r.sun !== null).map((r) => [r.month, r.sun]),
+    source: "Met Office, Oxford station, January 2021 to December 2025",
+    points: between(2021, 2025)
+      .filter((r) => r.sun !== null)
+      .map((r) => [(r.year - 2021) * 12 + r.month - 1, r.sun]),
   },
   {
     id: "warming",
@@ -130,6 +170,15 @@ const DATASETS = [
     y: "average daily high (°C)",
     source: "Met Office, Oxford station, yearly mean of monthly highs, complete years 1853 to 2025",
     points: warming.map(([y, t]) => [y, Math.round(t * 100) / 100]),
+  },
+  {
+    id: "tax",
+    title: "Income tax in England",
+    x: "yearly income (£)",
+    y: "tax owed (£)",
+    source: "gov.uk income tax bands, 2026/27, at every £1,000 from £0 to £200,000",
+    points: Array.from({ length: 201 }, (_, i) => [i * 1000, Math.round(englandTax(i * 1000))]),
+    reelOnly: true,
   },
 ];
 
@@ -233,15 +282,25 @@ const CURVE_POINTS = 120;
 const TOLERANCE = 0.05;
 
 const round = (x, d = 4) => Number(x.toFixed(d));
+const FOLDS = 5;
 
-function fitAll(ds, models, split) {
+function deadCount(net, tx) {
+  const L = net.layers[0];
+  let dead = 0;
+  for (let j = 0; j < L.m; j++) {
+    if (tx.every((x) => x * L.W[j] + L.b[j] <= 0)) dead++;
+  }
+  return dead;
+}
+
+function fitFold(ds, models, heldOut, draw) {
   const xs = ds.points.map((p) => p[0]);
   const ys = ds.points.map((p) => p[1]);
   const mean = (a) => a.reduce((s, v) => s + v, 0) / a.length;
   const sd = (a) => Math.sqrt(mean(a.map((v) => (v - mean(a)) ** 2)));
   const [mx, sx, my, sy] = [mean(xs), sd(xs), mean(ys), sd(ys)];
   const nx = (x) => (x - mx) / sx;
-  const trainIdx = split.filter((i) => !split.heldOut.has(i));
+  const trainIdx = ds.points.map((_, i) => i).filter((i) => !heldOut.has(i));
   const tx = trainIdx.map((i) => nx(xs[i]));
   const ty = trainIdx.map((i) => (ys[i] - my) / sy);
   const rmse = (net, idx) =>
@@ -251,37 +310,54 @@ function fitAll(ds, models, split) {
 
   return models.map((model) => {
     let best = null;
+    const deadPerStart = [];
     for (let s = 0; s < STARTS; s++) {
       const net = train(makeNet(model.sizes, model.bend, rng(SEED + s * 101 + model.sizes.length)), tx, ty);
       const tr = rmse(net, trainIdx);
-      if (!best || tr < best.tr) best = { net, tr };
+      /* A dead neuron is off (pre-activation <= 0) on every training point:
+         it outputs 0, gets no blame, and never moves again. */
+      deadPerStart.push(model.bend ? deadCount(net, tx) : 0);
+      if (!best || tr < best.tr) best = { net, tr, dead: deadPerStart[s] };
     }
     const { net } = best;
+    const heldOutError = round(rmse(net, [...heldOut]));
+    if (!draw) return { id: model.id, heldOutError };
     const curve = Array.from({ length: CURVE_POINTS + 1 }, (_, i) => {
       const x = lo + ((hi - lo) * i) / CURVE_POINTS;
       return [round(x, 3), round(forward(net, nx(x)).out * sy + my, 3)];
     });
     /* Where each hidden ReLU switches on: one bend per neuron, if inside the data. */
+    /* Where each live hidden ReLU switches on, and by how much it changes
+       the slope there (in y units per x unit). */
     const kinks = [];
     if (model.bend) {
       const L = net.layers[0];
       const out = net.layers[1];
       for (let j = 0; j < L.m; j++) {
         if (L.W[j] === 0 || out.W[j] === 0) continue;
-        const x = -L.b[j] / L.W[j] * sx + mx;
-        if (x > lo && x < hi) kinks.push(round(x, 2));
+        const x = (-L.b[j] / L.W[j]) * sx + mx;
+        if (x > lo && x < hi) kinks.push([round(x, 2), round((Math.abs(L.W[j] * out.W[j]) * sy) / sx, 6)]);
       }
-      kinks.sort((a, b) => a - b);
+      kinks.sort((a, b) => a[0] - b[0]);
     }
     return {
       id: model.id,
       trainError: round(best.tr),
-      heldOutError: round(rmse(net, [...split.heldOut])),
+      heldOutError,
       curve,
-      kinks,
+      kinks: kinks.map((k) => k[0]),
+      kinkSlopes: kinks.map((k) => k[1]),
+      dead: best.dead,
+      deadPerStart,
     };
   });
 }
+
+const GAME = ["line", "bends4", "bends32"];
+const pickAnswer = (errs) => {
+  const best = Math.min(...GAME.map((id) => errs[id]));
+  return GAME.find((id) => errs[id] <= best * (1 + TOLERANCE));
+};
 
 const datasets = [];
 for (const ds of DATASETS) {
@@ -291,25 +367,31 @@ for (const ds of DATASETS) {
     const j = Math.floor(r() * (i + 1));
     [order[i], order[j]] = [order[j], order[i]];
   }
-  const split = Object.assign(order.slice(), {
-    heldOut: new Set(order.slice(0, Math.round(order.length * 0.2))),
-  });
+  const folds = Array.from({ length: FOLDS }, (_, f) => new Set(order.filter((_, k) => k % FOLDS === f)));
+  const models = ds.id === "seasons" ? [...MODELS, ...REEL_EXTRA] : MODELS;
   const t0 = Date.now();
-  const fits = fitAll(ds, ds.id === "seasons" ? [...MODELS, ...REEL_EXTRA] : MODELS, split);
-  const best = Math.min(...fits.filter((f) => MODELS.some((m) => m.id === f.id)).map((f) => f.heldOutError));
-  const answer = ["line", "bends4", "bends32"].find(
-    (id) => fits.find((f) => f.id === id).heldOutError <= best * (1 + TOLERANCE),
-  );
+  const perFold = folds.map((heldOut, f) => fitFold(ds, models, heldOut, f === 0));
+  const fits = perFold[0].map((fit, m) => {
+    const errs = perFold.map((fold) => fold[m].heldOutError);
+    return { ...fit, foldErrors: errs, heldOutError: round(errs.reduce((a, b) => a + b, 0) / FOLDS) };
+  });
+  const errOf = (rows) => Object.fromEntries(rows.map((f) => [f.id, f.heldOutError]));
+  const answer = pickAnswer(errOf(fits));
+  const foldAnswers = perFold.map((fold) => pickAnswer(errOf(fold)));
+  const stable = foldAnswers.every((a) => a === answer);
   console.log(
     ds.id.padEnd(8),
-    fits.map((f) => `${f.id} ${f.trainError}/${f.heldOutError}`).join("  "),
-    `-> ${answer}  ${((Date.now() - t0) / 1000).toFixed(0)}s`,
+    fits.map((f) => `${f.id} ${f.heldOutError}`).join("  "),
+    `-> ${answer} folds ${foldAnswers.join(",")}  ${((Date.now() - t0) / 1000).toFixed(0)}s`,
   );
+  const { reelOnly, ...rest } = ds;
   datasets.push({
-    ...ds,
-    heldOut: [...split.heldOut].sort((a, b) => a - b),
+    ...rest,
+    heldOut: [...folds[0]].sort((a, b) => a - b),
     fits,
     answer,
+    foldAnswers,
+    inGame: !reelOnly && stable,
   });
 }
 
@@ -320,7 +402,7 @@ const out = {
       { sizes: m.sizes, bend: m.bend, params: m.sizes.slice(1).reduce((s, n, i) => s + n * m.sizes[i] + n, 0) },
     ]),
   ),
-  training: { optimiser: "Adam", learningRate: 0.01, steps: 4000, starts: STARTS, heldOutShare: 0.2 },
+  training: { optimiser: "Adam", learningRate: 0.01, steps: 4000, starts: STARTS, folds: FOLDS },
   tolerance: TOLERANCE,
   datasets,
 };

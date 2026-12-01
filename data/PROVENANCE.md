@@ -438,34 +438,43 @@ https://huggingface.co/distilbert/distilgpt2 (Apache 2.0).
 
 ## bends.json (AI engineer, chapter 3: Neurons, layers, and why you need a bend)
 
-`node data/scripts/build-bends.mjs`, about a minute, byte-identical on rerun.
+`node data/scripts/build-bends.mjs`, about 25 minutes, byte-identical on rerun.
 
 - **Datasets, all real:** 140 Alice in Wonderland sentences, characters
   against GPT-4o tokens (`regression.json`); England income tax for 2026/27
   at every £1,000 from £0 to £200,000, computed from the gov.uk bands
   (personal allowance £12,570 withdrawn £1 per £2 above £100,000; 20% to
   £37,700 taxable, 40% to £125,140, 45% above), checked against
-  https://www.gov.uk/income-tax-rates on 2026-12-01; and four from the Met
-  Office Oxford station file
+  https://www.gov.uk/income-tax-rates on 2026-12-01; and from the Met Office
+  Oxford station file
   (https://www.metoffice.gov.uk/pub/data/weather/uk/climate/stationdata/oxforddata.txt,
-  saved as `data/raw/oxforddata.txt`): monthly highs by month of year
-  1996 to 2025, monthly highs month by month 2021 to 2025, sunshine hours by
-  month 1996 to 2025, and the yearly mean high for complete years 1853 to
-  2025.
+  saved as `data/raw/oxforddata.txt`): monthly highs by month of year, each
+  month's low against its high, rain, sunshine and air-frost days by month of
+  year (all 1996 to 2025), monthly highs and sunshine month by month 2021 to
+  2025, and the yearly mean high for complete years 1853 to 2025.
 - **Networks:** a single linear neuron; three linear layers (1, 8, 8, 1) with
   no activation; one hidden layer of 4 ReLU neurons; one of 32. On the
   monthly-highs dataset only, 1 and 2 ReLU neurons too, for the reel.
-- **Training:** full batch, Adam, learning rate 0.01, 4,000 steps, five
-  seeded starts, keeping the start with the lowest TRAINING error. 20% of
-  each dataset held out and never used to choose anything.
-- **The answer:** the smallest of line, 4 bends and 32 bends whose held-out
-  error is within 5% of the best. Line twice (Alice, the yearly warming),
-  4 bends twice (seasons, sunshine), 32 bends twice (tax, five years).
-  Stacked matched the line to the digit on all six.
-- **Tax, honestly:** four ReLU neurons draw the tax rule exactly (checked
-  every £10 to £300,000 in `public/code/neurons-and-bends.py`), but trained
-  from a random start the four-neuron network placed three bends and missed
-  by £245; thirty-two missed by £19.
+- **Five-fold cross-validation.** Points shuffled (seeded) and dealt into five
+  fifths; each network trained five times, each time with one fifth hidden.
+  Each training: full batch, Adam, learning rate 0.01, 4,000 steps, five
+  seeded starts, keeping the start with the lowest TRAINING error. The miss
+  is the RMSE on the hidden fifth, averaged over the five folds.
+- **The answer:** the smallest of line, 4 bends and 32 bends whose mean miss
+  is within 5% of the best. **A dataset is dealt in the game only if each fold
+  on its own gives the same answer.** Monthly low against high and the
+  173-year warming series did not (their answer changed between folds), so
+  they are measured and not dealt. The first version of this chapter judged on
+  one 80/20 split, and a reviewer showed the warming answer flipped on five
+  other splits; that is why this rule exists.
+- Stacked matched the single line to four decimals on every dataset.
+- **Tax, honestly (closer, not the game):** four ReLU neurons draw the tax
+  rule exactly (checked every £10 to £300,000 in
+  `public/code/neurons-and-bends.py`), but trained from a random start the
+  kept four-neuron network had one neuron dead (off for every training
+  income) and placed three bends; every one of the five starts had at least
+  one dead neuron. Thirty-two neurons missed by about £24 while drawing 22
+  bends.
 - **GPT-2 count** in the page is computed from the published config
   (https://huggingface.co/openai-community/gpt2/blob/main/config.json):
   124,439,808 parameters, MLPs 56,669,184 (45.5%).

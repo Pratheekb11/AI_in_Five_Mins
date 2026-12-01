@@ -66,17 +66,17 @@ export const ROUND_SIZE = 4;
 const POINTS = 100;
 
 export const SOURCE_ORDER: Source[] = ["people", "itself", "none"];
-export const SOURCE: Record<Source, { label: string; detail: string }> = {
-  people: { label: "People label it", detail: "a person gives the answer for each example" },
-  itself: { label: "The data labels itself", detail: "hide part of it, ask for it back" },
-  none: { label: "No labels: find groups", detail: "let it sort the examples on its own" },
+export const SOURCE: Record<Source, { label: string; detail: string; short: string }> = {
+  people: { label: "People label it", detail: "a person gives the answer for each example", short: "people's labels" },
+  itself: { label: "The data labels itself", detail: "hide part of it, ask for it back", short: "the data's own labels" },
+  none: { label: "No labels: find groups", detail: "let it sort the examples on its own", short: "no labels, find groups" },
 };
 
 export const CALL_ORDER: Call[] = ["pretrained", "scratch", "close"];
-export const CALL: Record<Call, { label: string; detail: string }> = {
-  pretrained: { label: "Pretrained, your labels on top", detail: "already turns any text into numbers; a small model learns your labels" },
-  scratch: { label: "Your labels alone", detail: "learns which words spam uses, from your labelled texts only" },
-  close: { label: "Too close to call", detail: "neither wins clearly: measure both on your data" },
+export const CALL: Record<Call, { label: string; detail: string; short: string }> = {
+  pretrained: { label: "Pretrained, your labels on top", detail: "already turns any text into numbers; a small model learns your labels", short: "pretrained" },
+  scratch: { label: "Your labels alone", detail: "learns which words spam uses, from your labelled texts only", short: "your labels alone" },
+  close: { label: "Too close to call", detail: "neither wins clearly: measure both on your data", short: "too close to call" },
 };
 
 const fmt = (n: number) => n.toLocaleString("en-GB");
@@ -84,10 +84,10 @@ const fmt = (n: number) => n.toLocaleString("en-GB");
 /** The tasks, each with the answer and the prompt. Prompts never name a source. */
 export const TASKS: Record<TaskId, { title: string; answer: Source; prompt: (d: LabelsData) => string }> = {
   report: {
-    title: "Two years of complaints",
+    title: "The junk folder",
     answer: "people",
     prompt: () =>
-      "Users of your messaging app have flagged 30,000 messages as junk over two years. You want new junk caught before anyone sees it.",
+      "Over two years, users of your messaging app moved 30,000 messages into their junk folders. You want new junk caught before anyone sees it.",
   },
   autocomplete: {
     title: "Finish the sentence",
@@ -98,7 +98,7 @@ export const TASKS: Record<TaskId, { title: string; answer: Source; prompt: (d: 
     title: "Thirty years of weather",
     answer: "none",
     prompt: (d) =>
-      `You have ${d.weather.months} months of Oxford weather: each month's average high and hours of sun. Nobody has said what to look for. You want to see what patterns are in there.`,
+      `You have ${d.weather.months} months of Oxford weather, each month's average high and hours of sun, and nothing else. You want to plan a café's staffing by the kind of month it is.`,
   },
 };
 
@@ -214,14 +214,14 @@ function sourceVerdict(d: LabelsData, task: TaskId, c: Source): string {
   switch (task) {
     case "report": {
       const fact = `Trained on ${fmt(d.split.train)} labelled texts, a filter caught ${all.wordsCaught} of ${d.testSpam} spam in ${fmt(d.split.test)} new ones, with ${all.wordsFalseAlarms} false alarms.`;
-      const trap = "One catch: a message nobody flagged is not proof it was fine. Unflagged is not the same as labelled real.";
-      if (c === "people") return `Every flag is a person's answer, collected for free. ${term} ${fact} ${trap}`;
+      const trap = "One catch: a message nobody moved is not proof it was fine.";
+      if (c === "people") return `Every move to junk is a person's answer, collected for free. ${term} ${fact} ${trap}`;
       if (c === "none")
-        return `Without the flags, the texts split into two groups, ${two.spamShare[0]}% and ${two.spamShare[1]}% spam: junking the spammier makes ${two.topGroupMistakes} mistakes in ${fmt(d.split.test)} new texts. The flags are people's answers: ${term} ${fact}`;
-      return `Hiding words teaches what text means, but no text says "I am junk". The flags are people's answers: ${term} ${fact}`;
+        return `Without labels, the texts split into two groups, ${two.spamShare[0]}% and ${two.spamShare[1]}% spam: junking the spammier makes ${two.topGroupMistakes} mistakes in ${fmt(d.split.test)} new texts, against ${d.testSpam} for junking nothing. Each move to junk is a person's answer. ${term} ${fact} ${trap}`;
+      return `Hiding words teaches what text means, but no text says "I am junk". Each move to junk is a person's answer. ${term} ${fact} ${trap}`;
     }
     case "autocomplete": {
-      const fact = `Chapter 1's model learned from exactly this kind of label, on Alice in Wonderland: every one of ${fmt(d.write.trainChars)} next characters. It went from as unsure as choosing among ${among(d.write.blind)} characters to about ${among(d.write.heldOut)}.`;
+      const fact = `Chapter 1's model learned from the same kind of free label, one character at a time: every one of ${fmt(d.write.trainChars)} next characters of Alice in Wonderland. It went from as unsure as choosing among ${among(d.write.blind)} characters to about ${among(d.write.heldOut)}.`;
       if (c === "itself") return `The next word of every sent reply is an answer nobody had to write. ${term} ${fact}`;
       if (c === "people")
         return `Nobody needs to write answers: each sent reply already shows which word came next. Hide it, ask for it back. ${term} ${fact}`;
@@ -241,24 +241,24 @@ function budgetVerdict(d: LabelsData, r: BudgetRound, c: Call): string {
   const tries = row.draws === 1 ? "one try each, as no labels are left to draw" : `pretrained won ${row.meaningsWins} of ${row.draws} tries`;
   const measured = `Pretrained ${row.meaningsMistakes} mistakes, yours ${row.wordsMistakes}; ${tries}.`;
   const why: Record<Call, string> = {
-    pretrained: "Pretrained already knows how texts are written, mostly from labels the text supplied itself. That part is frozen (never changes); your labels train only a small model on top.",
-    scratch: "Yours knows only words your labels showed it: with few labels most spam slips through; with all of them it learns this task's own words.",
+    pretrained: "Pretrained already knows how texts are written; that part is frozen (never changes) and your labels train a small model on top.",
+    scratch: "Yours learns only words your labels show it: with few, most spam slips through; with all, it learns this task's own words.",
     close: "Here the winner changes from one random set of labels to the next.",
   };
   const miss: Record<Call, string> = {
     pretrained: "Its head start matters most when labels are few.",
     scratch: "Yours needs many labels before it knows spam's words.",
-    close: "Not close: one side won nearly every try.",
+    close: row.draws === 1 ? `Not close: with every label, ${row.wordsMistakes} mistakes to ${row.meaningsMistakes}.` : "Not close: one side won nearly every try.",
   };
   const [p5, w5] = [costOf(d, row.meaningsCaught, row.meaningsFalseAlarms, 5), costOf(d, row.wordsCaught, row.wordsFalseAlarms, 5)];
   const weighted = p5 < w5 ? "pretrained" : "scratch";
-  const alarms = `Pretrained raised ${row.meaningsFalseAlarms} false alarms, yours ${row.wordsFalseAlarms}.`;
+  const alarms = `At the default 50% cut-off, pretrained raised ${row.meaningsFalseAlarms} false alarms, yours ${row.wordsFalseAlarms}.`;
   const score = weighted === "scratch" ? `yours ${w5}, pretrained ${p5}` : `pretrained ${p5}, yours ${w5}`;
   const cost =
     r.answer === "close"
       ? `${alarms} When it is close, cost decides: weigh a binned real text as five missed spam and it is ${score}.`
       : weighted !== r.answer
-        ? `${alarms} Weigh a binned real text as five missed spam and the call flips: ${score}.`
+        ? `${alarms} Weigh a binned real text as five missed spam and the call flips: ${score}. With costs that lopsided, set the cut-off for the cost first (chapter 5).`
         : `${alarms} Weigh each as five missed spam and it still holds: ${score}.`;
   const lead = c === r.answer ? why[c] : `${miss[c]} ${why[r.answer]}`;
   return `${measured} ${lead} ${cost}`;

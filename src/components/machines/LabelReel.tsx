@@ -30,7 +30,7 @@ export function LabelReel({ data }: { data: LabelsData }) {
   const caption: Record<Stage, { label: string; caption: string }> = {
     stamp: {
       label: "Supervised",
-      caption: `A real text message, and its label: spam. Every one of the ${fmt(data.split.train + data.split.test)} messages here carries a label: spam picked out by hand from people's complaints on a phone forum, real texts taken from collections of everyday messages. Learning from labelled examples is supervised learning. Labels cost people's time.`,
+      caption: `A real text message, and its label: spam. People labelled all ${fmt(data.split.train + data.split.test)} messages here. Learning from labelled examples is supervised learning. Labels cost people's time.`,
     },
     groups: {
       label: "Unsupervised",

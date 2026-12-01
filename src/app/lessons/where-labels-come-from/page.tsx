@@ -79,24 +79,24 @@ const CHECK: CheckBeat[] = [
       { id: "fraud", text: "Flag fraud from the payments customers later disputed", bucket: "sup" },
       { id: "reviews", text: "Predict a review's star rating from its text", bucket: "sup" },
       { id: "shoppers", text: "Group customers by what they buy", bucket: "unsup" },
-      { id: "news", text: "Sort a year of news articles into topics nobody has listed yet", bucket: "unsup" },
-      { id: "write", text: "Learn to write by predicting the next word of web pages", bucket: "self" },
+      { id: "songs", text: "Find which songs tend to be played together", bucket: "unsup" },
+      { id: "colour", text: "Colour old photos, trained on colour photos turned grey", bucket: "self" },
       { id: "patch", text: "Learn about photos by filling in a patch that was cut out", bucket: "self" },
     ],
     because:
-      "A disputed payment and a star rating are people's answers, collected for free as a by-product: supervised. Grouping shoppers or articles has no answers to learn from: unsupervised. The next word and the missing patch were in the data already: self-supervised, free at any scale. Many books count self-supervised as a kind of unsupervised, since no person gives a label; what sets it apart is that it turns the data into a question with an answer.",
+      "A disputed payment and a star rating are people's answers, collected for free as a by-product: supervised. Grouping shoppers or songs has no answers to learn from: unsupervised. The colour and the missing patch were in the data already: self-supervised, free at any scale. Many books count self-supervised as a kind of unsupervised, since no person gives a label; what sets it apart is that it turns the data into a question with an answer.",
   },
   {
     kind: "choice",
     prompt:
-      "Your team labelled 800 support tickets and measured both ways over ten random splits. Each won about half. But the pretrained one sends far more tickets wrongly to the urgent queue, which wakes someone at night. What do you ship?",
+      "Your team labelled 800 support tickets and measured both ways over ten random splits. Each won about half. The pretrained one sends far more tickets wrongly to the urgent queue, which pages the on-call engineer. What do you ship?",
     options: [
       "The pretrained one: with few labels, starting pretrained is the safer bet",
-      "Your own model: level on mistakes, and fewer of the mistakes that cost most",
+      "Your own model: fewer of the mistakes that page someone",
       "Neither yet: a tie over ten splits means the measurement has failed",
     ],
     answer: 1,
-    because: `When the random tries split, the approaches are level on mistakes, and the cost of each kind of mistake decides. This chapter saw the same thing: at 1,000 labels pretrained won ${r1000.meaningsWins} tries and your own model ${r1000.wordsWins}, but pretrained raised ${r1000.meaningsFalseAlarms} false alarms to ${r1000.wordsFalseAlarms}. A tie is a result, not a failure. "Start pretrained" is the rule for few labels, and 800 is not few here.`,
+    because: `When the random tries split, the approaches are level on mistakes, and the cost of each kind of mistake decides. This chapter saw the same thing: at 1,000 labels pretrained won ${r1000.meaningsWins} tries and your own model ${r1000.wordsWins}, but pretrained raised ${r1000.meaningsFalseAlarms} false alarms to ${r1000.wordsFalseAlarms}. A tie is a result, not a failure. "Start pretrained" is the rule for few labels, and 800 is not few here. One more lever before shipping: either model's cut-off can be moved to trade false alarms for misses (chapter 5).`,
   },
 ];
 
@@ -152,7 +152,7 @@ own = (texts, make_pipeline(CountVectorizer(binary=True), clf()))
 
 cv = RepeatedStratifiedKFold(n_splits=5, n_repeats=10, random_state=0)
 for name, (X, model) in {"pretrained": pretrained, "own": own}.items():
-    s = cross_validate(model, X, labels, cv=cv, scoring=["precision", "recall"])  # 2 classes; else _macro
+    s = cross_validate(model, X, labels, cv=cv, scoring=["precision", "recall"])  # labels 0/1; >2 classes: _macro
     print(name, s["test_precision"].mean(), s["test_recall"].mean())`}</code></pre>
         <p className="text-[0.9375rem] leading-snug">
           With a few hundred labels, one split leaves a handful of the rare
@@ -204,8 +204,8 @@ for name, (X, model) in {"pretrained": pretrained, "own": own}.items():
               <span className="font-data">(w₁ … w_(t−1)) → w_t</span>, T − 1
               labels nobody wrote. A chatbot&rsquo;s pretraining is exactly this,
               scored with cross-entropy. The encoder used here began as a
-              model pretrained by filling in hidden
-              words, then was trained to match
+              smaller copy of a model pretrained by filling in
+              hidden words, then was trained to match
               sentences that go together, mostly pairs that occur naturally (a
               comment and its reply, a title and its post), across about a
               billion pairs.
@@ -213,8 +213,8 @@ for name, (X, model) in {"pretrained": pretrained, "own": own}.items():
             <p>
               <strong>4. Why pretrained wins with few labels.</strong> A message
               becomes the encoder&rsquo;s 384 numbers, and the classifier learns
-              just 385 weights. A word no label ever showed still lands near
-              words that did. From scratch, {fewest.labelled} messages teach a
+              just 385 weights. A message full of words no label ever
+              showed still lands near messages that did. From scratch, {fewest.labelled} messages teach a
               handful of words; most new messages are full of words it has never
               seen: it caught {fewest.wordsCaught} of {data.testSpam} spam.
             </p>

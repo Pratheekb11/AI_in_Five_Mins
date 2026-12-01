@@ -30,9 +30,9 @@ import {
 
 /**
  * Label Budget. Two rounds give a real task and ask where its labels would
- * come from. Two set a target for mistakes on 1,115 new texts and ask which
- * plan, an approach and a number of labels to pay for, meets it for the
- * fewest labels. Every reveal is a measurement.
+ * come from. Two name a number of labels you can pay for and ask which filter
+ * makes fewer mistakes on 1,115 new texts, or whether it is too close to call.
+ * Every reveal is a measurement.
  */
 
 const rolls = () => Array.from({ length: 8 }, () => Math.random());
@@ -109,19 +109,20 @@ export function LabelBudget({ initialData: data }: { initialData: LabelsData }) 
 
   const reveal = (round: Round, choice: Choice, live: boolean) => {
     const ok = choice === answerId(round);
-    const name = (round.kind === "source" ? SOURCE[round.answer].label : CALL[round.answer].label).toLowerCase();
+    const short = (c: Choice) => (round.kind === "source" ? SOURCE[c as keyof typeof SOURCE].short : CALL[c as keyof typeof CALL].short);
     return (
       <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} aria-live={live ? "polite" : undefined}>
         <p className="mb-2 text-[0.875rem] leading-snug sm:text-[0.9375rem]">
           <span className={`font-semibold ${ok ? "text-teal-text" : "text-pink-text"}`}>
-            {ok ? `Right: ${name}. ` : `Not this time: it was ${name}. `}
+            {ok ? `Right: ${short(round.answer)}. ` : `You picked ${short(choice)}; it was ${short(round.answer)}. `}
           </span>
           {verdict(data, round, choice)}
         </p>
         {round.kind === "budget" && (
           <>
             <LabelCurve
-              curve={data.curve}
+              curve={data.curve.filter((x) => x.labelled <= round.row.labelled)}
+              domain={data.curve}
               flagNothing={data.testSpam}
               at={round.row.labelled}
               height={phone ? 130 : 170}
@@ -145,7 +146,7 @@ export function LabelBudget({ initialData: data }: { initialData: LabelsData }) 
       <>
         <p className="label text-ink-faint mb-0.5">Which makes fewer mistakes?</p>
         <p className="display-md mb-1">
-          {round.row.labelled === data.split.train ? `All ${fmt(round.row.labelled)} labels` : `${fmt(round.row.labelled)} labels`}
+          {fmt(round.row.labelled)} labels
         </p>
         <p className="mb-3 text-[0.9375rem] leading-snug">
           A label is a person marking one text spam or not, and you can pay for this many. Counting a missed spam and a

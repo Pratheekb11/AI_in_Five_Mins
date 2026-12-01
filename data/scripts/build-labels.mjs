@@ -31,7 +31,7 @@
  *
  * Seeded, byte-identical on rerun.
  * Inputs: data/raw/SMSSpamCollection, data/raw/glove.6B.50d.txt (PDDL).
- * Run: node data/scripts/build-labels.mjs   (about a minute)
+ * Run: node data/scripts/build-labels.mjs   (about 4 min to cache the encoder, then long: both models train to convergence)
  */
 
 import { createReadStream, existsSync, readFileSync } from "node:fs";

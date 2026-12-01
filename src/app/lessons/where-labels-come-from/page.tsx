@@ -29,7 +29,9 @@ const two = data.groups["2"];
 const spammy = two.spamShare.indexOf(Math.max(...two.spamShare));
 const eight = data.groups["8"];
 const topShare = Math.round(Math.max(...eight.spamShare));
-const r100 = row(100);
+/* groups.8's caught and mistakes count every group more than half spam. */
+const mostlySpam = eight.spamShare.filter((x) => x > 50).sort((a, b) => a - b).map(Math.round);
+const r1000 = row(1000);
 /* The largest budget pretrained won in at least 9 of 10 random tries. */
 const lastSure = data.curve.filter((r) => answerOf(r) === "pretrained" && r.meaningsWins >= 9).at(-1)!.labelled;
 const [warm] = data.weather.groups;
@@ -39,7 +41,7 @@ const SOURCES: Source[] = [
     title: "SMS Spam Collection v.1",
     publisher: "Almeida, Gómez Hidalgo & Yamakami",
     url: "https://archive.ics.uci.edu/dataset/228/sms+spam+collection",
-    used: "All 5,574 real messages and their labels: the spam reported by phone users, the rest everyday texts. The same 1,115 held back for every score.",
+    used: "All 5,574 real messages and their labels: the spam picked out by hand from phone users' complaints, the rest from collections of everyday texts. The same 1,115 held back for every score.",
     licence: "Free to use with attribution to the authors' 2011 paper",
   },
   {
@@ -75,7 +77,7 @@ const CHECK: CheckBeat[] = [
     ],
     items: [
       { id: "fraud", text: "Flag fraud from the payments customers later disputed", bucket: "sup" },
-      { id: "reviews", text: "Read reviews, using the star ratings their writers gave", bucket: "sup" },
+      { id: "reviews", text: "Predict a review's star rating from its text", bucket: "sup" },
       { id: "shoppers", text: "Group customers by what they buy", bucket: "unsup" },
       { id: "news", text: "Sort a year of news articles into topics nobody has listed yet", bucket: "unsup" },
       { id: "write", text: "Learn to write by predicting the next word of web pages", bucket: "self" },
@@ -86,14 +88,15 @@ const CHECK: CheckBeat[] = [
   },
   {
     kind: "choice",
-    prompt: "You have 100 labelled support tickets to route to five teams. What do you try first?",
+    prompt:
+      "Your team labelled 800 support tickets and measured both ways over ten random splits. Each won about half. But the pretrained one sends far more tickets wrongly to the urgent queue, which wakes someone at night. What do you ship?",
     options: [
-      "A pretrained text encoder with a small classifier on top, scored with repeated cross-validation",
-      "A word-count model trained on the 100 tickets alone, scored with repeated cross-validation",
-      "Cluster the tickets into five groups, then name each group after the team it most resembles",
+      "The pretrained one: with few labels, starting pretrained is the safer bet",
+      "Your own model: level on mistakes, and fewer of the mistakes that cost most",
+      "Neither yet: a tie over ten splits means the measurement has failed",
     ],
-    answer: 0,
-    because: `At 100 labels in this chapter's measurement, starting pretrained made ${r100.meaningsMistakes} mistakes and learning from the labels alone ${r100.wordsMistakes}; pretrained won ${r100.meaningsWins} of 10 random tries. Clustering finds its own five groups, not your five teams. Also worth trying now: ask a large language model to route each ticket with no training at all, and score it on the same tickets.`,
+    answer: 1,
+    because: `When the random tries split, the approaches are level on mistakes, and the cost of each kind of mistake decides. This chapter saw the same thing: at 1,000 labels pretrained won ${r1000.meaningsWins} tries and your own model ${r1000.wordsWins}, but pretrained raised ${r1000.meaningsFalseAlarms} false alarms to ${r1000.wordsFalseAlarms}. A tie is a result, not a failure. "Start pretrained" is the rule for few labels, and 800 is not few here.`,
   },
 ];
 
@@ -133,7 +136,7 @@ export default function WhereLabelsComeFromLesson() {
           <li><strong>Supervised:</strong> people wrote the answers. Use it when only a person knows the answer you want, like which texts you call junk.</li>
           <li><strong>Unsupervised:</strong> no answers; it finds groups. On Oxford weather it found summer ({warm.aprToSep} of its {warm.months} warm months fall April to September). On spam, junking the spammier of two groups made {two.topGroupMistakes} mistakes: a little better than junking nothing ({data.testSpam}), far worse than a filter trained on the labels ({all.wordsMistakes}). It finds structure, not your question.</li>
           <li><strong>Self-supervised:</strong> the answer is in the data, like the next word. Free, so it scales to billions. It is how every chatbot is pretrained, and how the encoder here began.</li>
-          <li><strong>Few labels, start pretrained; many, measure your own too.</strong> With {fewest.labelled} labels: {fewest.meaningsMistakes} mistakes against {fewest.wordsMistakes}. With all {fmt(all.labelled)}: {all.meaningsMistakes} against {all.wordsMistakes}. Pretrained won clearly up to {lastSure} labels; your own model only with all {fmt(all.labelled)}. In between, the random tries split both ways: measure both. That holds for this task and these models.</li>
+          <li><strong>Few labels, start pretrained; many, measure your own too.</strong> With {fewest.labelled} labels: {fewest.meaningsMistakes} mistakes against {fewest.wordsMistakes}. With all {fmt(all.labelled)}: {all.meaningsMistakes} against {all.wordsMistakes}. Pretrained won clearly up to {lastSure} labels; your own model only with all {fmt(all.labelled)}. In between, the random tries split both ways: measure both. That counts every mistake the same; pretrained raised far more false alarms ({row(1000).meaningsFalseAlarms} to {row(1000).wordsFalseAlarms} at 1,000 labels), so if a binned real text costs more than a missed spam, count that too. It holds for this task and these models.</li>
         </ul>
         <p className="label text-ink-faint pt-1">At work: a few hundred labels, both ways</p>
         <pre className="bg-paper-sunk border-ink/15 overflow-x-auto rounded-[2px] border p-2.5 text-[0.75rem] leading-snug"><code className="font-data">{`from sentence_transformers import SentenceTransformer
@@ -149,7 +152,7 @@ own = (texts, make_pipeline(CountVectorizer(binary=True), clf()))
 
 cv = RepeatedStratifiedKFold(n_splits=5, n_repeats=10, random_state=0)
 for name, (X, model) in {"pretrained": pretrained, "own": own}.items():
-    s = cross_validate(model, X, labels, cv=cv, scoring=["precision", "recall"])
+    s = cross_validate(model, X, labels, cv=cv, scoring=["precision", "recall"])  # 2 classes; else _macro
     print(name, s["test_precision"].mean(), s["test_recall"].mean())`}</code></pre>
         <p className="text-[0.9375rem] leading-snug">
           With a few hundred labels, one split leaves a handful of the rare
@@ -187,10 +190,11 @@ for name, (X, model) in {"pretrained": pretrained, "own": own}.items():
               did find a spam-ish direction, but calling it spam makes{" "}
               {two.topGroupMistakes} mistakes on the held-back messages, against{" "}
               {data.testSpam} for flagging nothing and {all.wordsMistakes} for a
-              filter trained on the labels. With eight groups, one was{" "}
-              {topShare}% spam, and a person naming it would catch{" "}
-              {eight.spamCaught} of {eight.spamTotal} spam with {eight.mistakes}{" "}
-              mistakes. Naming it is a label.
+              filter trained on the labels. With eight groups,{" "}
+              {mostlySpam.length} were mostly spam ({mostlySpam.join("% and ")}%), and a
+              person naming them would catch {eight.spamCaught} of{" "}
+              {eight.spamTotal} spam with {eight.mistakes} mistakes. Naming them
+              is a label.
             </p>
             <p>
               <strong>3. Self-supervised.</strong> Make the pairs out of{" "}
@@ -200,7 +204,8 @@ for name, (X, model) in {"pretrained": pretrained, "own": own}.items():
               <span className="font-data">(w₁ … w_(t−1)) → w_t</span>, T − 1
               labels nobody wrote. A chatbot&rsquo;s pretraining is exactly this,
               scored with cross-entropy. The encoder used here began as a
-              language model pretrained the same way, then was trained to match
+              model pretrained by filling in hidden
+              words, then was trained to match
               sentences that go together, mostly pairs that occur naturally (a
               comment and its reply, a title and its post), across about a
               billion pairs.

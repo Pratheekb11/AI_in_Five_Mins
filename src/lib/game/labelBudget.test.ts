@@ -2,13 +2,15 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   answerOf,
+  answerId,
+  budgetRounds,
+  CALL_ORDER,
+  callOf,
+  type Choice,
   current,
   type LabelsData,
-  MARGIN,
   next,
   pick,
-  planRounds,
-  type PlanRound,
   type Round,
   ROUND_SIZE,
   type Source,
@@ -33,73 +35,80 @@ const rollsFor = (seed: number) => {
 const ANSWERS = (seed: number) => start(data, rollsFor(seed)).rounds;
 
 describe("label budget: the deal", () => {
-  it("deals two where-is-the-label tasks and two spending rounds, all shuffled together", () => {
-    const firsts = new Set<string>();
+  it("deals two where-is-the-label tasks and two budget calls, all shuffled together", () => {
+    const orders = new Set<string>();
     for (let seed = 0; seed < 80; seed++) {
       const rounds = ANSWERS(seed);
       expect(rounds).toHaveLength(ROUND_SIZE);
       expect(rounds.filter((r) => r.kind === "source")).toHaveLength(2);
-      expect(rounds.filter((r) => r.kind === "plan")).toHaveLength(2);
-      firsts.add(rounds.map((r) => r.kind).join());
+      expect(rounds.filter((r) => r.kind === "budget")).toHaveLength(2);
+      orders.add(rounds.map((r) => r.kind).join());
     }
-    expect(firsts.size).toBeGreaterThan(3);
+    expect(orders.size).toBeGreaterThan(3);
   });
 
-  it("one spending round is won by pretrained, the other by your own labels", () => {
+  it("the two budget calls never share an answer, and every answer turns up", () => {
+    const seen = new Set<string>();
     for (let seed = 0; seed < 80; seed++) {
-      const plans = ANSWERS(seed).flatMap((r) => (r.kind === "plan" ? [r] : []));
-      expect(plans.map((r) => r.answer.approach).sort()).toEqual(["pretrained", "scratch"]);
+      const calls = ANSWERS(seed).flatMap((r) => (r.kind === "budget" ? [r.answer] : []));
+      expect(new Set(calls).size).toBe(2);
+      calls.forEach((c) => seen.add(c));
     }
+    expect([...seen].sort()).toEqual([...CALL_ORDER].sort());
   });
 
-  it("varies the tasks, the targets and the order", () => {
+  it("varies the tasks, the budgets and the order", () => {
     const deals = new Set(
       Array.from({ length: 80 }, (_, s) =>
         ANSWERS(s)
-          .map((r) => (r.kind === "source" ? r.task : r.target))
+          .map((r) => (r.kind === "source" ? r.task : r.row.labelled))
           .join(),
       ),
     );
-    expect(deals.size).toBeGreaterThan(20);
+    expect(deals.size).toBeGreaterThan(30);
   });
 
-  it("caps button-mashing: one source, or always the cheapest or dearest plan, stays under 3 of 4", () => {
-    const byLabels = (r: PlanRound, dir: 1 | -1) => [...r.plans].sort((a, b) => dir * (a.labelled - b.labelled))[0].id;
-    const strategies: [string, (r: Round) => string][] = [
-      ...SOURCE_ORDER.map((src): [string, (r: Round) => string] => [src, (r) => (r.kind === "source" ? src : r.plans[0].id)]),
-      ["cheapest", (r) => (r.kind === "source" ? "people" : byLabels(r, 1))],
-      ["dearest", (r) => (r.kind === "source" ? "itself" : byLabels(r, -1))],
-      ["pretrained", (r) => (r.kind === "source" ? "none" : r.plans.find((p) => p.approach === "pretrained")!.id)],
-    ];
+  it("caps button-mashing: one answer every time stays under 2 of 4 on average", () => {
+    const strategies: [string, (r: Round) => Choice][] = SOURCE_ORDER.flatMap((src) =>
+      CALL_ORDER.map((call): [string, (r: Round) => Choice] => [`${src}+${call}`, (r) => (r.kind === "source" ? src : call)]),
+    );
     for (const [name, choose] of strategies) {
       let total = 0;
-      for (let seed = 0; seed < 200; seed++) {
+      for (let seed = 0; seed < 300; seed++) {
         let s = start(data, rollsFor(seed));
         while (!s.done) s = next(pick(s, choose(current(s)!)));
         total += s.right;
       }
-      expect(total / 200, name).toBeLessThan(3);
+      expect(total / 300, name).toBeLessThan(2);
     }
   });
 });
 
-describe("label budget: spending rounds are clear on the measurements", () => {
-  it("the answer meets the target with room, and every cheaper offer misses it with room", () => {
-    const rounds = planRounds(data);
-    expect(rounds.length).toBeGreaterThan(2);
-    for (const r of rounds) {
-      expect(r.plans).toHaveLength(4);
-      expect(new Set(r.plans.map((p) => p.id)).size).toBe(4);
-      expect(r.answer.mistakes).toBeLessThanOrEqual(r.target * (1 - MARGIN));
-      for (const p of r.plans) {
-        if (p.id === r.answer.id) continue;
-        if (p.labelled <= r.answer.labelled) expect(p.mistakes).toBeGreaterThan(r.target * (1 + MARGIN));
-      }
+describe("label budget: budget calls follow the random tries", () => {
+  it("a clear call needs 9 of 10 tries; too close means neither side won more than 7", () => {
+    for (const r of budgetRounds(data)) {
+      const { meaningsWins: p, wordsWins: w, draws } = r.row;
+      if (r.answer === "pretrained") expect(p).toBeGreaterThanOrEqual(draws === 1 ? 1 : 9);
+      if (r.answer === "scratch") expect(w).toBeGreaterThanOrEqual(draws === 1 ? 1 : 9);
+      if (r.answer === "close") expect(Math.max(p, w)).toBeLessThanOrEqual(7);
     }
   });
 
-  it("only rows with ten random tries or the full set are used", () => {
-    for (const r of planRounds(data)) for (const p of r.plans) expect([10, 1]).toContain(p.draws);
+  it("every call has at least one budget, and in-between budgets are not dealt", () => {
+    const rounds = budgetRounds(data);
+    for (const c of CALL_ORDER) expect(rounds.some((r) => r.answer === c)).toBe(true);
+    for (const row of data.curve) {
+      const wins = Math.max(row.meaningsWins, row.wordsWins);
+      if (row.draws === 10 && wins === 8) expect(callOf(row)).toBeNull();
+    }
+  });
+
+  it("measured: few labels go to pretrained, the middle is a coin flip, every label goes to yours", () => {
+    const by = Object.fromEntries(budgetRounds(data).map((r) => [r.row.labelled, r.answer]));
+    expect(by[10]).toBe("pretrained");
+    expect(by[100]).toBe("pretrained");
+    expect(by[500]).toBe("close");
+    expect(by[4459]).toBe("scratch");
   });
 });
 
@@ -151,8 +160,8 @@ describe("label budget: the rules", () => {
 
   it("pays 100 for the right call and nothing otherwise, one pick per round", () => {
     const r = current(scene)!;
-    const right = r.kind === "source" ? r.answer : r.answer.id;
-    const wrong = r.kind === "source" ? SOURCE_ORDER.find((s) => s !== r.answer)! : r.plans.find((p) => p.id !== right)!.id;
+    const right = answerId(r);
+    const wrong = r.kind === "source" ? SOURCE_ORDER.find((s) => s !== r.answer)! : CALL_ORDER.find((c) => c !== r.answer)!;
     expect(pick(scene, right).score).toBe(100);
     const once = pick(scene, wrong);
     expect(once.score).toBe(0);
@@ -162,30 +171,41 @@ describe("label budget: the rules", () => {
 
   it("ends after the last round", () => {
     let s = scene;
-    for (let i = 0; i < ROUND_SIZE; i++) {
-      const r = current(s)!;
-      s = next(pick(s, r.kind === "source" ? r.answer : r.answer.id));
-    }
+    for (let i = 0; i < ROUND_SIZE; i++) s = next(pick(s, answerId(current(s)!)));
     expect(s.done).toBe(true);
     expect(s.right).toBe(ROUND_SIZE);
   });
 });
 
 describe("label budget: the words", () => {
-  it("every pick on every task gets its own explanation, never an em dash", () => {
+  it("every pick on every task gets its own explanation, names the kind of learning, never an em dash", () => {
     for (const id of Object.keys(TASKS) as (keyof typeof TASKS)[]) {
       const r = { kind: "source" as const, task: id, answer: TASKS[id].answer };
       const said = SOURCE_ORDER.map((s: Source) => verdict(data, r, s));
       expect(new Set(said).size).toBe(SOURCE_ORDER.length);
-      for (const v of said) expect(v).not.toMatch(/\u2014/);
+      for (const v of said) {
+        expect(v).not.toMatch(/\u2014/);
+        expect(v).toMatch(/supervised/);
+      }
     }
   });
 
-  it("every plan pick says what that plan measured, and differs by pick", () => {
-    for (const r of planRounds(data)) {
-      const said = r.plans.map((p) => verdict(data, r, p.id));
-      expect(new Set(said).size).toBe(4);
-      r.plans.forEach((p, i) => expect(said[i]).toContain(String(p.mistakes)));
+  it("every budget pick prints both measurements and what a costlier false alarm does", () => {
+    for (const r of budgetRounds(data)) {
+      const said = CALL_ORDER.map((c) => verdict(data, r, c));
+      expect(new Set(said).size).toBe(CALL_ORDER.length);
+      for (const v of said) {
+        expect(v).toContain(String(r.row.meaningsMistakes));
+        expect(v).toContain(String(r.row.wordsMistakes));
+        expect(v).toContain(`${r.row.meaningsFalseAlarms} false alarms`);
+      }
     }
+  });
+
+  it("says where weighting a false alarm as five missed spam flips the call, and only there", () => {
+    const at200 = budgetRounds(data).find((r) => r.row.labelled === 200)!;
+    expect(verdict(data, at200, "pretrained")).toMatch(/flips/);
+    const at10 = budgetRounds(data).find((r) => r.row.labelled === 10)!;
+    expect(verdict(data, at10, "pretrained")).not.toMatch(/flips/);
   });
 });

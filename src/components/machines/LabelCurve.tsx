@@ -19,7 +19,6 @@ export function LabelCurve({
   domain = curve,
   flagNothing,
   at,
-  target,
   height = 170,
 }: {
   curve: CurveRow[];
@@ -29,8 +28,6 @@ export function LabelCurve({
   flagNothing: number;
   /** The budget to mark, if any. */
   at?: number;
-  /** A mistake target to draw across, if any. */
-  target?: number;
   height?: number;
 }) {
   const H = height;
@@ -91,14 +88,6 @@ export function LabelCurve({
         flag nothing
       </text>
 
-      {target !== undefined && (
-        <>
-          <line x1={PAD.left} x2={W - PAD.right} y1={y(target)} y2={y(target)} stroke="var(--yellow)" strokeWidth={2} strokeDasharray="6 3" />
-          <text x={PAD.left + 4} y={y(target) - 4} fontSize="12" className="fill-yellow-text">
-            target {target}
-          </text>
-        </>
-      )}
       {row && (
         <line x1={x(row.labelled)} x2={x(row.labelled)} y1={PAD.top} y2={H - PAD.bottom} stroke="var(--yellow)" strokeWidth={3} />
       )}

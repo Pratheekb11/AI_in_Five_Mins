@@ -517,10 +517,16 @@ later runs read the cache.
   against your own: 10: 103/153, 20: 104/149, 50: 55/126, 100: 43/92,
   200: 38/57, 500: 32/34, 1,000: 30/28, all: 31/18. Pretrained wins 9 or 10 of 10 tries
   up to 200; 500 and 1,000 split; your own wins with every label.
-- **Spending rounds** are chosen by rule in `src/lib/game/labelBudget.ts`:
-  targets in steps of 5, the answer is the plan with the fewest labels that
-  meets the target with 8% to spare, and every plan with as few labels or
-  fewer misses it by 8%.
+- **Budget calls** in the game (`callOf` in `src/lib/game/labelBudget.ts`):
+  a budget is "pretrained" or "yours" only if that side won 9 or 10 of 10
+  tries (the full set is one try each), "too close to call" if neither won
+  more than 7, and not dealt otherwise. Result: 10 to 200 pretrained, 500 and
+  1,000 too close, all 4,459 yours. Mistakes count a missed spam and a binned
+  real text the same; the reveal also prints both false-alarm counts and the
+  call with a false alarm weighted as five missed spam (from the means), which
+  flips at 200 labels.
+- **Eight groups:** `groups.8.spamCaught` and `mistakes` count every group
+  more than half spam, which is two groups (57.2% and 90.3%), not one.
 - **Not claimed:** that the crossover sits at 200-500 labels in general. It
   belongs to this task and these two models; fine-tuning the encoder itself
   was not measured.

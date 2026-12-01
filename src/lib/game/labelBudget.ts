@@ -3,16 +3,15 @@
  *
  * Two kinds of round. A source round gives a real task and asks where its
  * labels would come from: people, the data itself, or nowhere (find groups).
- * A plan round sets a target, at most so many mistakes on 1,115 new texts, and
- * offers four plans (an approach and a number of labels to pay for); the right
- * one meets the target with the fewest labels. Every consequence quoted is a
- * measurement in labels.json.
+ * A budget round names a number of labels you can pay for and asks which
+ * approach makes fewer mistakes on 1,115 new texts, or whether it is too close
+ * to call. The answer is the random tries' verdict. Every consequence quoted
+ * is a measurement in labels.json.
  */
 
 export type Approach = "scratch" | "pretrained";
 export type Source = "people" | "itself" | "none";
-/** A source, or a plan's id such as "pretrained-100". */
-export type Choice = Source | string;
+export type Choice = Source | Call;
 export type TaskId = "report" | "autocomplete" | "weather";
 
 export type CurveRow = {
@@ -57,23 +56,14 @@ export type LabelsData = {
   weather: { months: number; groups: { months: number; meanHigh: number; meanSun: number; aprToSep: number }[] };
 };
 
-export type Plan = {
-  id: string;
-  approach: Approach;
-  labelled: number;
-  mistakes: number;
-  caught: number;
-  falseAlarms: number;
-  draws: number;
-};
+/** A budget call: which approach makes fewer mistakes, or neither clearly. */
+export type Call = Approach | "close";
 export type SourceRound = { kind: "source"; task: TaskId; answer: Source };
-export type PlanRound = { kind: "plan"; target: number; plans: Plan[]; answer: Plan };
-export type Round = SourceRound | PlanRound;
+export type BudgetRound = { kind: "budget"; row: CurveRow; answer: Call };
+export type Round = SourceRound | BudgetRound;
 
 export const ROUND_SIZE = 4;
 const POINTS = 100;
-/** A plan meets a target only with 8% to spare, and misses it only by 8%: draws are noisy. */
-export const MARGIN = 0.08;
 
 export const SOURCE_ORDER: Source[] = ["people", "itself", "none"];
 export const SOURCE: Record<Source, { label: string; detail: string }> = {
@@ -82,9 +72,11 @@ export const SOURCE: Record<Source, { label: string; detail: string }> = {
   none: { label: "No labels: find groups", detail: "let it sort the examples on its own" },
 };
 
-export const APPROACH: Record<Approach, { label: string; detail: string }> = {
-  scratch: { label: "Your labels alone", detail: "learns which words spam uses, from the labelled texts only" },
-  pretrained: { label: "Pretrained", detail: "a model that already turns any text into numbers, with a small one trained on top" },
+export const CALL_ORDER: Call[] = ["pretrained", "scratch", "close"];
+export const CALL: Record<Call, { label: string; detail: string }> = {
+  pretrained: { label: "Pretrained, your labels on top", detail: "already turns any text into numbers; a small model learns your labels" },
+  scratch: { label: "Your labels alone", detail: "learns which words spam uses, from your labelled texts only" },
+  close: { label: "Too close to call", detail: "neither wins clearly: measure both on your data" },
 };
 
 const fmt = (n: number) => n.toLocaleString("en-GB");
@@ -92,20 +84,21 @@ const fmt = (n: number) => n.toLocaleString("en-GB");
 /** The tasks, each with the answer and the prompt. Prompts never name a source. */
 export const TASKS: Record<TaskId, { title: string; answer: Source; prompt: (d: LabelsData) => string }> = {
   report: {
-    title: "A Report spam button",
+    title: "Two years of complaints",
     answer: "people",
-    prompt: () => "Your messaging app has a Report spam button, and people press it every day. You want a filter that catches spam before anyone has to.",
+    prompt: () =>
+      "Users of your messaging app have flagged 30,000 messages as junk over two years. You want new junk caught before anyone sees it.",
   },
   autocomplete: {
-    title: "Autocomplete",
+    title: "Finish the sentence",
     answer: "itself",
-    prompt: () => "Your support team has years of past replies. You want to suggest the next few words as they type a new one.",
+    prompt: () => "Your support team has sent 200,000 replies. You want to finish an agent's sentence while they type.",
   },
   weather: {
-    title: "Kinds of weather",
+    title: "Thirty years of weather",
     answer: "none",
     prompt: (d) =>
-      `You have ${d.weather.months} months of Oxford weather: each month's average high and hours of sun. You want to find out what kinds of month there are.`,
+      `You have ${d.weather.months} months of Oxford weather: each month's average high and hours of sun. Nobody has said what to look for. You want to see what patterns are in there.`,
   },
 };
 
@@ -113,53 +106,28 @@ export function answerOf(row: CurveRow): Approach {
   return row.meaningsMistakes < row.wordsMistakes ? "pretrained" : "scratch";
 }
 
-const planOf = (row: CurveRow, approach: Approach): Plan => ({
-  id: `${approach}-${row.labelled}`,
-  approach,
-  labelled: row.labelled,
-  mistakes: approach === "scratch" ? row.wordsMistakes : row.meaningsMistakes,
-  caught: approach === "scratch" ? row.wordsCaught : row.meaningsCaught,
-  falseAlarms: approach === "scratch" ? row.wordsFalseAlarms : row.meaningsFalseAlarms,
-  draws: row.draws,
-});
-
 /**
- * Every clear spending round, targets in steps of 5. The answer is the plan
- * with the fewest labels that meets the target with room to spare; every plan
- * with as few labels or fewer misses it with room. Offered with it: the other
- * approach at the same budget, the best plan that misses for less, and the
- * cheapest other plan that also meets it, for more (or a second miss).
+ * The random tries' verdict on a budget. Clear means 9 or more of 10 tries
+ * (or the one full-data try); too close means neither side won more than 7.
+ * Anything between is not dealt: it is neither clear nor a coin flip.
  */
-export function planRounds(data: LabelsData): PlanRound[] {
-  const all = data.curve.flatMap((row) => [planOf(row, "pretrained"), planOf(row, "scratch")]);
-  const out: PlanRound[] = [];
-  const seen = new Set<string>();
-  for (let target = 15; target <= 150; target += 5) {
-    const meets = (p: Plan) => p.mistakes <= target * (1 - MARGIN);
-    const misses = (p: Plan) => p.mistakes > target * (1 + MARGIN);
-    const answer = all.filter(meets).sort((a, b) => a.labelled - b.labelled)[0];
-    if (!answer) continue;
-    if (!all.filter((p) => p !== answer && p.labelled <= answer.labelled).every(misses)) continue;
-    const twin = all.find((p) => p.labelled === answer.labelled && p !== answer)!;
-    const cheaper = all
-      .filter((p) => p.labelled < answer.labelled)
-      .sort((a, b) => a.mistakes - b.mistakes);
-    const dearer = all
-      .filter((p) => p.labelled > answer.labelled && meets(p))
-      .sort((a, b) => a.labelled - b.labelled || a.mistakes - b.mistakes);
-    const missDearer = all.filter((p) => p.labelled > answer.labelled && misses(p));
-    const offers = [answer, twin, ...cheaper.slice(0, 1), ...dearer.slice(0, 1), ...cheaper.slice(1), ...missDearer];
-    const plans = [...new Map(offers.map((p) => [p.id, p])).values()].slice(0, 4);
-    if (plans.length < 4) continue;
-    const key = plans.map((p) => p.id).sort().join();
-    if (seen.has(key)) continue;
-    seen.add(key);
-    out.push({ kind: "plan", target, plans: [...plans].sort((a, b) => a.labelled - b.labelled || a.approach.localeCompare(b.approach)), answer });
-  }
-  return out;
+export function callOf(row: CurveRow): Call | null {
+  const [p, w] = [row.meaningsWins, row.wordsWins];
+  if (row.draws === 1) return answerOf(row);
+  if (p >= Math.ceil(row.draws * 0.9)) return "pretrained";
+  if (w >= Math.ceil(row.draws * 0.9)) return "scratch";
+  if (Math.max(p, w) <= Math.floor(row.draws * 0.7)) return "close";
+  return null;
 }
 
-export const answerId = (r: Round): Choice => (r.kind === "source" ? r.answer : r.answer.id);
+export function budgetRounds(data: LabelsData): BudgetRound[] {
+  return data.curve.flatMap((row) => {
+    const answer = callOf(row);
+    return answer ? [{ kind: "budget" as const, row, answer }] : [];
+  });
+}
+
+export const answerId = (r: Round): Choice => r.answer;
 
 export type LabelScene = {
   rounds: Round[];
@@ -178,23 +146,24 @@ export function newScene(): LabelScene {
 const take = <T,>(xs: T[], roll: number): T => xs[Math.min(xs.length - 1, Math.floor(roll * xs.length))];
 
 /**
- * Two of the three tasks, one spending round pretrained wins and one your own
- * labels win, all four in a shuffled order. 7 rolls.
+ * Two of the three tasks and budget calls for two of the three answers, one
+ * budget each, all four in a shuffled order. 8 rolls.
  */
 export function start(data: LabelsData, rolls: number[]): LabelScene {
   const ids = Object.keys(TASKS) as TaskId[];
-  const skip = Math.floor((rolls[0] ?? 0) * ids.length) % ids.length;
-  const sources: Round[] = ids.filter((_, i) => i !== skip).map((task) => ({ kind: "source", task, answer: TASKS[task].answer }));
-  const pool = planRounds(data);
-  const plans: Round[] = (["pretrained", "scratch"] as const).map((a, i) =>
+  const skipTask = Math.floor((rolls[0] ?? 0) * ids.length) % ids.length;
+  const sources: Round[] = ids.filter((_, i) => i !== skipTask).map((task) => ({ kind: "source", task, answer: TASKS[task].answer }));
+  const pool = budgetRounds(data);
+  const skipCall = Math.floor((rolls[1] ?? 0) * CALL_ORDER.length) % CALL_ORDER.length;
+  const budgets: Round[] = CALL_ORDER.filter((_, i) => i !== skipCall).map((c, i) =>
     take(
-      pool.filter((r) => r.answer.approach === a),
-      rolls[1 + i] ?? 0,
+      pool.filter((r) => r.answer === c),
+      rolls[2 + i] ?? 0,
     ),
   );
-  const rounds = [...sources, ...plans];
+  const rounds = [...sources, ...budgets];
   for (let i = rounds.length - 1; i > 0; i--) {
-    const j = Math.floor((rolls[2 + i] ?? 0) * (i + 1)) % (i + 1);
+    const j = Math.floor((rolls[4 + i] ?? 0) * (i + 1)) % (i + 1);
     [rounds[i], rounds[j]] = [rounds[j], rounds[i]];
   }
   return { ...newScene(), rounds };
@@ -232,54 +201,71 @@ const among = (nats: number) => {
   return n >= 10 ? String(Math.round(n)) : n.toFixed(1);
 };
 
-export const planName = (p: Plan) => `${APPROACH[p.approach].label.toLowerCase()}, ${fmt(p.labelled)} labels`;
+/** Missed spam plus false alarms, with a false alarm weighted as `w` missed spam. */
+const costOf = (d: LabelsData, caught: number, falseAlarms: number, w: number) => d.testSpam - caught + w * falseAlarms;
+
+const TERM: Record<Source, string> = { people: "supervised", itself: "self-supervised", none: "unsupervised" };
 
 function sourceVerdict(d: LabelsData, task: TaskId, c: Source): string {
   const two = d.groups["2"];
   const all = d.curve.at(-1)!;
   const [warm, cool] = d.weather.groups;
+  const term = `That is ${TERM[TASKS[task].answer]} learning.`;
   switch (task) {
     case "report": {
       const fact = `Trained on ${fmt(d.split.train)} labelled texts, a filter caught ${all.wordsCaught} of ${d.testSpam} spam in ${fmt(d.split.test)} new ones, with ${all.wordsFalseAlarms} false alarms.`;
-      if (c === "people")
-        return `Every press is a person's label, free: a by-product of using the app. ${fact} The spam in this chapter's own data was found the slow way: by hand, in people's complaints on a phone forum.`;
+      const trap = "One catch: a message nobody flagged is not proof it was fine. Unflagged is not the same as labelled real.";
+      if (c === "people") return `Every flag is a person's answer, collected for free. ${term} ${fact} ${trap}`;
       if (c === "none")
-        return `With no labels, the texts split into two groups, ${two.spamShare[0]}% and ${two.spamShare[1]}% spam. Junking the spammier group makes ${two.topGroupMistakes} mistakes on ${fmt(d.split.test)} new texts. You already have labels: the presses. ${fact}`;
-      return `Hiding words teaches what text means, but no text says "I am spam". The presses already are labels, given by people. ${fact}`;
+        return `Without the flags, the texts split into two groups, ${two.spamShare[0]}% and ${two.spamShare[1]}% spam: junking the spammier makes ${two.topGroupMistakes} mistakes in ${fmt(d.split.test)} new texts. The flags are people's answers: ${term} ${fact}`;
+      return `Hiding words teaches what text means, but no text says "I am junk". The flags are people's answers: ${term} ${fact}`;
     }
     case "autocomplete": {
       const fact = `Chapter 1's model learned from exactly this kind of label, on Alice in Wonderland: every one of ${fmt(d.write.trainChars)} next characters. It went from as unsure as choosing among ${among(d.write.blind)} characters to about ${among(d.write.heldOut)}.`;
-      if (c === "itself") return `The next word of every past reply is a label nobody had to write. ${fact}`;
+      if (c === "itself") return `The next word of every sent reply is an answer nobody had to write. ${term} ${fact}`;
       if (c === "people")
-        return `Nobody needs to write the answers: each past reply already says which word came next. Hide it and ask for it back. ${fact}`;
-      return `Groups of replies sort the archive; they suggest nothing. Suggesting is guessing what comes next, and the archive holds every answer. ${fact}`;
+        return `Nobody needs to write answers: each sent reply already shows which word came next. Hide it, ask for it back. ${term} ${fact}`;
+      return `Groups of replies sort the archive; they finish no sentences. The archive already holds every next word. ${term} ${fact}`;
     }
     case "weather": {
-      const fact = `Asked for two groups with no labels, it split ${d.weather.months} months into ${warm.months} warm ones (${warm.meanHigh}°C, ${warm.meanSun} hours of sun on average) and ${cool.months} cool ones (${cool.meanHigh}°C, ${cool.meanSun} hours). ${warm.aprToSep} of the ${warm.months} warm months fall April to September.`;
-      if (c === "none") return `${fact} It found summer. A person still has to call it summer.`;
-      if (c === "people") return `There is no answer to write down yet: finding the kinds is the question. ${fact}`;
-      return `Hiding a month and guessing it back teaches forecasting, not what kinds there are. ${fact}`;
+      const fact = `Asked for two groups, with no labels, it split ${d.weather.months} months into ${warm.months} warm ones (${warm.meanHigh}°C, ${warm.meanSun} hours of sun on average) and ${cool.months} cool ones (${cool.meanHigh}°C, ${cool.meanSun} hours). ${warm.aprToSep} of the ${warm.months} warm months fall April to September.`;
+      if (c === "none") return `${fact} It found summer. ${term} A person still has to call it summer.`;
+      if (c === "people") return `There is no answer to write down yet: what kinds exist is the question. ${term} ${fact}`;
+      return `Hiding a month and guessing it back teaches forecasting, not what kinds there are. ${term} ${fact}`;
     }
   }
 }
 
-function planVerdict(d: LabelsData, r: PlanRound, c: string): string {
-  const picked = r.plans.find((p) => p.id === c)!;
-  const a = r.answer;
-  const say = (p: Plan) => `${planName(p)}: ${p.mistakes} mistakes`;
-  const Say = (p: Plan) => say(p).charAt(0).toUpperCase() + say(p).slice(1);
-  const tail = `Pretrained starts knowing how texts are written, so it needs few labels; but it is frozen, and only your own labels in bulk get below about ${Math.min(...d.curve.map((x) => x.meaningsMistakes))} mistakes.`;
-  const rest = r.plans
-    .filter((p) => p !== a && p !== picked)
-    .map(say)
-    .join("; ");
-  if (picked === a) return `${Say(a)}, under ${r.target} with the fewest labels. The others: ${rest}. ${tail}`;
-  if (picked.mistakes > r.target) return `${Say(picked)}, over the target of ${r.target}. ${Say(a)} meets it. ${tail}`;
-  return `${Say(picked)} meets the target, but pays for ${fmt(picked.labelled)} labels. ${Say(a)} meets it with ${fmt(a.labelled)}. ${tail}`;
+function budgetVerdict(d: LabelsData, r: BudgetRound, c: Call): string {
+  const row = r.row;
+  const tries = row.draws === 1 ? "one try each, as no labels are left to draw" : `pretrained won ${row.meaningsWins} of ${row.draws} tries`;
+  const measured = `Pretrained ${row.meaningsMistakes} mistakes, yours ${row.wordsMistakes}; ${tries}.`;
+  const why: Record<Call, string> = {
+    pretrained: "Pretrained already knows how texts are written, mostly from labels the text supplied itself. That part is frozen (never changes); your labels train only a small model on top.",
+    scratch: "Yours knows only words your labels showed it: with few labels most spam slips through; with all of them it learns this task's own words.",
+    close: "Here the winner changes from one random set of labels to the next.",
+  };
+  const miss: Record<Call, string> = {
+    pretrained: "Its head start matters most when labels are few.",
+    scratch: "Yours needs many labels before it knows spam's words.",
+    close: "Not close: one side won nearly every try.",
+  };
+  const [p5, w5] = [costOf(d, row.meaningsCaught, row.meaningsFalseAlarms, 5), costOf(d, row.wordsCaught, row.wordsFalseAlarms, 5)];
+  const weighted = p5 < w5 ? "pretrained" : "scratch";
+  const alarms = `Pretrained raised ${row.meaningsFalseAlarms} false alarms, yours ${row.wordsFalseAlarms}.`;
+  const score = weighted === "scratch" ? `yours ${w5}, pretrained ${p5}` : `pretrained ${p5}, yours ${w5}`;
+  const cost =
+    r.answer === "close"
+      ? `${alarms} When it is close, cost decides: weigh a binned real text as five missed spam and it is ${score}.`
+      : weighted !== r.answer
+        ? `${alarms} Weigh a binned real text as five missed spam and the call flips: ${score}.`
+        : `${alarms} Weigh each as five missed spam and it still holds: ${score}.`;
+  const lead = c === r.answer ? why[c] : `${miss[c]} ${why[r.answer]}`;
+  return `${measured} ${lead} ${cost}`;
 }
 
 /** The explanation after a pick: what the pick would have done, in numbers. */
 export function verdict(data: LabelsData, r: Round, choice: Choice): string {
   if (r.kind === "source") return sourceVerdict(data, r.task, choice as Source);
-  return planVerdict(data, r, choice);
+  return budgetVerdict(data, r, choice as Call);
 }

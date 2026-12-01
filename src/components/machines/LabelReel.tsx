@@ -30,11 +30,11 @@ export function LabelReel({ data }: { data: LabelsData }) {
   const caption: Record<Stage, { label: string; caption: string }> = {
     stamp: {
       label: "Supervised",
-      caption: `A real text message, and its label: spam. Every one of the ${fmt(data.split.train + data.split.test)} messages in this collection came labelled by people. Learning from labelled examples is supervised learning. Labels cost time: the spam here was found by hand, page by page, in people's complaints on a phone forum.`,
+      caption: `A real text message, and its label: spam. Every one of the ${fmt(data.split.train + data.split.test)} messages here carries a label: spam picked out by hand from people's complaints on a phone forum, real texts taken from collections of everyday messages. Learning from labelled examples is supervised learning. Labels cost people's time.`,
     },
     groups: {
       label: "Unsupervised",
-      caption: `Take the labels away and sort ${fmt(data.split.train)} messages into two groups by what their words mean: unsupervised learning. You get groups. What a group means, nothing in the data says; a person does.`,
+      caption: `Take the labels away and sort ${fmt(data.split.train)} messages into two groups by what their words mean: unsupervised learning. You get groups. Checked against the labels afterwards, one group is ${two.spamShare[0]}% spam and the other ${two.spamShare[1]}%: a direction, not a spam filter. What a group means, nothing in the data says; a person does.`,
     },
     hidden: {
       label: "Self-supervised",
@@ -106,6 +106,7 @@ export function LabelReel({ data }: { data: LabelsData }) {
               <p className="label text-ink-faint">Group {i + 1}</p>
               <p className="data text-[0.8125rem]">{fmt(size)} messages</p>
               <p className="text-ink-faint mt-0.5 text-[0.75rem]">no name, no label</p>
+              <p className="data text-pink-text mt-0.5 text-[0.75rem]">{two.spamShare[i]}% spam, checked later</p>
             </div>
           ))}
         </div>

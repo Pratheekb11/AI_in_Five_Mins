@@ -4,7 +4,7 @@ import { AiPathLine } from "@/components/AiPathLine";
 import { BeatThePredictor } from "@/components/games/BeatThePredictor";
 import { Engagement } from "@/components/Engagement";
 import { JsonLd } from "@/components/JsonLd";
-import { MlPathTeaser } from "@/components/MlPathTeaser";
+import { PathTeaser } from "@/components/PathTeaser";
 import { NimoSays } from "@/components/nimo/NimoSays";
 import { Reveal } from "@/components/Reveal";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -40,6 +40,7 @@ export default function Home() {
       {/* The two ordered courses this page offers, for a crawler. Nothing
           visible, and the same lessons the two roads below draw. */}
       <JsonLd data={trackList("chapter")} />
+      <JsonLd data={trackList("engineer")} />
       <JsonLd data={trackList("ml")} />
       <SiteHeader />
 
@@ -121,7 +122,7 @@ export default function Home() {
           </div>
         </section>
 
-        {/* The ML path and "why this exists" paired the same way, two short
+        {/* The build paths and "why this exists" paired the same way, two short
             pitches that don't need to be read in order. */}
         <section className="border-ink/25 border-t">
           <div className="mx-auto max-w-6xl px-5 py-14">
@@ -136,7 +137,10 @@ export default function Home() {
                   </h2>
                 </Reveal>
                 <Reveal delay={0.06}>
-                  <MlPathTeaser />
+                  <div className="space-y-3">
+                    <PathTeaser track="engineer" line="Real training runs and code you can run; new chapters as they land." />
+                    <PathTeaser track="ml" line="One real dataset the whole way." />
+                  </div>
                 </Reveal>
               </div>
               <div className="max-w-2xl lg:max-w-none">

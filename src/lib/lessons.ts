@@ -431,7 +431,7 @@ export const LESSONS: Lesson[] = [
       kicker: "Next time a training run stops learning",
       line: "Check whether the blame is reaching the knobs at all.",
       instead: "The loss is stuck, so try a bigger model.",
-      try: "Look at the gradient sizes: near zero means vanishing, huge means exploding. And make sure they are zeroed every step.",
+      try: "Print each layer's gradient size next to its weights' size. Missing means cut off, tiny everywhere with a stuck loss means vanishing, huge with a jumping loss means exploding. Zero them once per step.",
     },
   },
 

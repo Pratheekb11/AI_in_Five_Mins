@@ -1,9 +1,10 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { backward, forward, guiltiest } from "./blame";
+import { backward, fmtExact, forward } from "./blame";
 import {
   answerOf,
   type BlameRound,
+  MISREAD,
   current,
   type GradData,
   next,
@@ -21,7 +22,7 @@ const grads: GradData = JSON.parse(readFileSync("public/data/gradnorms.json", "u
 /* mulberry32, so the rolls spread the way Math.random's do. */
 const rollsFor = (seed: number) => {
   let x = seed + 1;
-  return Array.from({ length: 80 }, () => {
+  return Array.from({ length: 100 }, () => {
     x = (x + 0x6d2b79f5) | 0;
     let t = Math.imul(x ^ (x >>> 15), 1 | x);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
@@ -61,12 +62,12 @@ describe("who's to blame: the deal", () => {
         let s = start(rollsFor(seed), grads);
         while (!s.done) {
           const r = current(s)!;
-          const choices = r.kind === "graph" ? r.dealt.order : (["vanishing", "healthy", "exploding"] as string[]);
+          const choices = r.kind === "graph" ? r.options.map((_, i) => String(i)) : (["vanishing", "healthy", "exploding"] as string[]);
           s = next(pick(s, choices[press]));
         }
         best += s.right;
       }
-      expect(best / 300, `button ${press + 1}`).toBeLessThan(2.4);
+      expect(best / 300, `button ${press + 1}`).toBeLessThan(2.2);
     }
   });
 });
@@ -75,7 +76,7 @@ describe("who's to blame: the rules", () => {
   const scene = start(rollsFor(7), grads);
   const round = current(scene)!;
   const right = answerOf(round);
-  const wrong = graphRound(round)!.template.knobs.find((k) => k !== right)!;
+  const wrong = right === "0" ? "1" : "0";
 
   it("pays only for the right answer", () => {
     expect(pick(scene, right).score).toBe(100);
@@ -98,33 +99,74 @@ describe("who's to blame: the rules", () => {
   });
 });
 
-describe("the verdict teaches back the player's own pick", () => {
-  it("names the pick, spells its blame from the graph, and compares", () => {
-    for (let seed = 0; seed < 60; seed++) {
-      for (const r of start(rollsFor(seed), grads).rounds) {
-        if (r.kind !== "graph") continue;
-        const g = backward(r.dealt.graph);
-        for (const k of r.template.knobs) {
-          const line = verdictLine(r, k);
-          expect(line).toContain(r.dealt.names[k]);
-          if (k !== answerOf(r)) expect(line).toContain(r.dealt.names[answerOf(r)]);
-          expect(line).not.toMatch(/e[-+]\d/);
-          expect(line).not.toMatch(/is (\S+) = \1[.,](\s|$)/);
-          expect(Number.isFinite(g[k])).toBe(true);
-        }
-      }
+const graphRounds = (n: number) =>
+  Array.from({ length: n }, (_, seed) => start(rollsFor(seed), grads).rounds.filter((r) => r.kind === "graph")).flat() as Extract<BlameRound, { kind: "graph" }>[];
+
+describe("the question: what is the blame on this knob?", () => {
+  const rounds = graphRounds(400);
+
+  it("offers three different answers, exactly one of them the real blame", () => {
+    for (const r of rounds) {
+      expect(r.options).toHaveLength(3);
+      const g = backward(r.dealt.graph)[r.target];
+      expect(r.options.filter((o) => o.kind === "right")).toHaveLength(1);
+      expect(r.options.find((o) => o.kind === "right")!.value).toBeCloseTo(g, 9);
+      const shown = r.options.map((o) => fmtExact(o.value));
+      expect(new Set(shown).size).toBe(3);
     }
   });
 
-  it("says which way to turn the guiltiest knob, matching the sign of its blame", () => {
-    for (let seed = 0; seed < 60; seed++) {
-      for (const r of start(rollsFor(seed), grads).rounds) {
-        if (r.kind !== "graph") continue;
-        const k = answerOf(r);
-        const blame = backward(r.dealt.graph)[k];
-        const line = turnLine(r);
-        expect(line).toMatch(blame > 0 ? /turn it down/ : /turn it up/);
-      }
+  it("builds every wrong answer from a named mistake", () => {
+    for (const r of rounds) for (const o of r.options) if (o.kind !== "right") expect(MISREAD[o.kind]).toBeTruthy();
+  });
+
+  it("cannot be beaten by a rule of thumb about the numbers", () => {
+    const rules: Record<string, (r: (typeof rounds)[number]) => number> = {
+      smallest: (r) => r.options.reduce((b, o, i) => (Math.abs(o.value) < Math.abs(r.options[b].value) ? i : b), 0),
+      largest: (r) => r.options.reduce((b, o, i) => (Math.abs(o.value) > Math.abs(r.options[b].value) ? i : b), 0),
+      positive: (r) => Math.max(0, r.options.findIndex((o) => o.value > 0)),
+      "not its own value": (r) => r.options.findIndex((o) => o.kind !== "own"),
+    };
+    for (const [name, rule] of Object.entries(rules)) {
+      const wins = rounds.filter((r) => r.options[rule(r)].kind === "right").length;
+      expect(wins / rounds.length, name).toBeLessThan(0.55);
+    }
+  });
+
+  it("asks about every knob of every template over enough plays", () => {
+    const asked = new Set(rounds.map((r) => `${r.template.rule}:${r.target}`));
+    for (const t of new Set(rounds.map((r) => r.template))) for (const k of t.knobs) expect(asked, `${t.rule}:${k}`).toContain(`${t.rule}:${k}`);
+  });
+});
+
+describe("the verdict teaches back the player's own pick", () => {
+  it("names the mistake behind a wrong pick, and spells out the real blame", () => {
+    for (const r of graphRounds(60)) {
+      r.options.forEach((o, i) => {
+        const line = verdictLine(r, String(i));
+        expect(line).toContain(r.dealt.names[r.target]);
+        expect(line).not.toMatch(/e[-+]\d/);
+        expect(line).not.toMatch(/is (\S+) = \1[.,](\s|$)/);
+      });
+    }
+  });
+
+  it("says which way to turn the knob, matching the sign of its blame", () => {
+    for (const r of graphRounds(60)) {
+      const blame = backward(r.dealt.graph)[r.target];
+      if (Math.abs(blame) < 1e-4) expect(turnLine(r)).toMatch(/barely/);
+      else expect(turnLine(r)).toMatch(blame > 0 ? /turn it down/ : /turn it up/);
+    }
+  });
+});
+
+describe("the real network, trained", () => {
+  it("records what training actually did to each kind", () => {
+    for (const run of grads.runs) {
+      const losses = run.curve.map(([, l]) => l);
+      if (run.kind === "vanishing") expect(Math.abs(losses.at(-1)! - losses[0]!)).toBeLessThan(0.05);
+      if (run.kind === "healthy") expect(losses.at(-1)!).toBeLessThan(losses[0]! - 1);
+      if (run.kind === "exploding") expect(losses.at(-1)).toBeNull();
     }
   });
 });
@@ -159,10 +201,6 @@ describe("the proof row", () => {
     }
   });
 
-  it("agrees with the engine on which knob is guiltiest", () => {
-    const r = graphRound(current(start(rollsFor(3), grads))!)!;
-    expect(answerOf(r)).toBe(guiltiest(r.template, r.dealt.graph));
-  });
 });
 
 describe("blame.json is honest", () => {

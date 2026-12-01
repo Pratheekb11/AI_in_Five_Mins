@@ -6,7 +6,8 @@ import { GameShell } from "@/components/game/GameShell";
 import { WORKING_LINES } from "@/lib/nimoReactions";
 import { HoldRoom } from "@/components/game/HoldRoom";
 import { BlameGraph, fmtNum } from "@/components/machines/BlameGraph";
-import { forward } from "@/lib/game/blame";
+import { fmtExact } from "@/lib/game/blame";
+import { LossChart } from "@/components/machines/LossChart";
 import {
   answerOf,
   type BlameRound,
@@ -16,6 +17,7 @@ import {
   type GraphRound,
   NORM_KINDS,
   type NormKind,
+  type NormRun,
   type NormsRound,
   newScene,
   next,
@@ -23,7 +25,6 @@ import {
   nudgeEffects,
   pick,
   ROUND_SIZE,
-  ruleLine,
   start as deal,
   turnLine,
   verdictLine,
@@ -36,7 +37,7 @@ import {
  * measured blame, to diagnose the way an engineer reads a training log.
  */
 
-const rolls = () => Array.from({ length: 80 }, () => Math.random());
+const rolls = () => Array.from({ length: 100 }, () => Math.random());
 const NUDGE = 0.01;
 
 const KIND_LABEL: Record<NormKind, { label: string; detail: string }> = {
@@ -109,52 +110,47 @@ export function WhoToBlame({ grads }: { grads: GradData }) {
     </button>
   );
 
-  const graphQuestion = (r: GraphRound) => {
-    const values = forward(r.dealt.graph);
-    return (
-      <div className="grid grid-cols-3 gap-2">
-        {r.dealt.order.map((k, i) => (
-          <button key={k} type="button" onClick={() => choose(k)}
-            className="tap plate hover:border-ink cursor-pointer px-2 py-2.5 text-center">
-            <span className="label text-ink-faint block">{i + 1}</span>
-            <span className="data block text-[1rem] font-bold">{r.dealt.names[k]}</span>
-            <span className="text-ink-soft data block text-[0.8125rem]">= {fmtNum(values[k])}</span>
-          </button>
-        ))}
-      </div>
-    );
-  };
+  const graphQuestion = (r: GraphRound) => (
+    <div className="grid grid-cols-3 gap-2">
+      {r.options.map((o, i) => (
+        <button key={i} type="button" onClick={() => choose(String(i))}
+          className="tap plate hover:border-ink cursor-pointer px-2 py-2.5 text-center">
+          <span className="label text-ink-faint block">{i + 1}</span>
+          <span className="data block text-[1.0625rem] font-bold">{fmtExact(o.value)}</span>
+        </button>
+      ))}
+    </div>
+  );
 
   const graphReveal = (r: GraphRound, choice: string, live: boolean) => {
     const ok = choice === answerOf(r);
     const effects = nudgeEffects(r.template, r.dealt.graph, NUDGE);
-    const right = answerOf(r);
     return (
       <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
         aria-live={live ? "polite" : undefined} className="flex flex-col sm:block">
-        <div className="order-1 mb-1 text-[0.875rem] leading-snug sm:text-[0.9375rem]">
+        <div className="mb-1 text-[0.875rem] leading-snug sm:text-[0.9375rem]">
           <p className={`font-semibold ${ok ? "text-teal-text" : "text-pink-text"}`}>
             {ok ? "Right. " : "Not quite. "}
             {verdictLine(r, choice)}
           </p>
-          <p className="mt-1">{ruleLine(r)}</p>
           <p className="text-ink-soft mt-1">{turnLine(r)}</p>
         </div>
-        <div className="order-3 mt-2 sm:order-2 sm:mb-3">
+        <div className="mt-1 mb-2">
           <p className="label text-ink-faint mb-1">Check: nudge each knob up by {NUDGE}, run it again</p>
           <ul className="grid grid-cols-3 gap-1.5">
             {r.dealt.order.map((k) => {
               const e = effects.find((x) => x.knob === k)!;
+              const shown = fmtNum(e.change);
               return (
                 <li key={k} className={`data rounded-[2px] border px-1.5 py-1 text-center text-[0.8125rem] ${
-                  k === right ? "bg-teal-wash border-teal/40 text-teal-text font-bold" : "border-ink/15 text-ink-soft"}`}>
-                  {r.dealt.names[k]}: {e.change >= 0 ? "+" : ""}{fmtNum(e.change)}
+                  k === r.target ? "bg-teal-wash border-teal/40 text-teal-text font-bold" : "border-ink/15 text-ink-soft"}`}>
+                  {r.dealt.names[k]}: {e.change > 0 && !shown.startsWith("≈") ? "+" : ""}{shown}
                 </li>
               );
             })}
           </ul>
         </div>
-        <div className="order-2 sm:order-3">{nextButton}</div>
+        <div>{nextButton}</div>
       </motion.div>
     );
   };
@@ -176,26 +172,47 @@ export function WhoToBlame({ grads }: { grads: GradData }) {
     const ok = choice === r.run.kind;
     const { low, high } = normsReading(r.run);
     const fix = normsReading(r.healthy);
+    const tr = grads.training;
+    const end = (run: NormRun) => run.curve.at(-1)!;
+    const broke = r.run.curve.find(([, l]) => l === null);
     const said: Record<NormKind, string> = {
-      vanishing: `Every layer's blame is under ${pct(high)} of its weights, so a training step barely moves anything. The loss sits at ${r.run.loss}, exactly guessing blind (${grads.blind}): the signal shrank to nothing on the way through. The fix is the starting scale. The same network started at the scale He et al. worked out gets ${pct(fix.low)} to ${pct(fix.high)}.`,
-      healthy: `Blame between ${pct(low)} and ${pct(high)} of the weights at every layer, and a loss of ${r.run.loss}, a little above guessing blind (${grads.blind}). Steps will move the weights without wrecking them. Start the weights at half this scale and blame drops under 1%; at double, it passes 1,000%.`,
-      exploding: `Blame is ${pct(low)} to ${pct(high)} of the weights: one step would throw every weight far past where it was. The loss is ${r.run.loss}, against ${grads.blind} for guessing blind. The fix is the starting scale; the same network started at the scale He et al. worked out gets ${pct(fix.low)} to ${pct(fix.high)}. Clipping the gradient is the guard rail during training.`,
+      vanishing: `Blame under ${pct(high)} of the weights at every layer: a wrong starting scale hits every layer at once. Trained for ${tr.steps} steps (plain SGD, rate ${tr.rate}), the loss stayed at ${end(r.run)[1]}, guessing blind. The same network at the scale He et al. worked out (blame ${pct(fix.low)} to ${pct(fix.high)}) fell to ${end(r.healthy)[1]}.`,
+      healthy: `Blame ${pct(low)} to ${pct(high)} of the weights. Random weights start worse than guessing blind (${r.run.loss} against ${grads.blind}): they make confident wrong guesses. Trained for ${tr.steps} steps (plain SGD, rate ${tr.rate}), it fell to ${end(r.run)[1]}. Half this starting scale never moved off ${grads.blind.toFixed(2)}; double it broke.`,
+      exploding: `Blame ${pct(low)} to ${pct(high)} of the weights. Trained with plain SGD at rate ${tr.rate}, the loss was not a number by step ${broke?.[0]}: the weights blew up. The same network at the scale He et al. worked out fell to ${end(r.healthy)[1]}. Clipping the gradient is the guard rail during training.`,
     };
+    const points = (run: NormRun) => run.curve.filter(([, l]) => l !== null) as [number, number][];
     return (
       <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
-        aria-live={live ? "polite" : undefined} className="flex flex-col sm:block">
-        <p className={`order-1 mb-1 text-[0.875rem] leading-snug font-semibold sm:text-[0.9375rem] ${ok ? "text-teal-text" : "text-pink-text"}`}>
+        aria-live={live ? "polite" : undefined}>
+        <p className={`mb-1 text-[0.875rem] leading-snug font-semibold sm:text-[0.9375rem] ${ok ? "text-teal-text" : "text-pink-text"}`}>
           {ok ? "Right. " : `Not quite. It is ${KIND_LABEL[r.run.kind].label.toLowerCase()}. `}
           <span className="text-ink font-normal">{said[r.run.kind]}</span>
         </p>
-        <div className="order-2 sm:order-3">{nextButton}</div>
+        <div className="max-w-sm">
+        <LossChart
+          lines={[
+            ...(r.run.kind === "healthy" ? [] : [{ id: "this", points: points(r.run), ink: "pink" as const }]),
+            { id: "fixed", points: points(r.healthy), ink: "teal" as const },
+          ]}
+          blind={grads.blind}
+          steps={tr.steps}
+          yMax={6}
+          height={110}
+          marker={broke ? { step: broke[0], text: "not a number" } : undefined}
+          label={`Loss while training: this network in pink, the right starting scale in teal.`}
+        />
+        </div>
+        <p className="text-ink-faint mt-0.5 text-[0.75rem]">
+          {r.run.kind === "healthy" ? "Teal: this network, trained." : "Pink: this network, trained. Teal: the same network at the right starting scale."}
+        </p>
+        <div className="mt-1">{nextButton}</div>
       </motion.div>
     );
   };
 
   useEffect(() => {
     if (!playing || scene.done || !round) return;
-    const choices: string[] = round.kind === "graph" ? round.dealt.order : NORM_KINDS;
+    const choices: string[] = round.kind === "graph" ? round.options.map((_, i) => String(i)) : NORM_KINDS;
     const onKey = (e: KeyboardEvent) => {
       const n = Number(e.key);
       if (n >= 1 && n <= choices.length) choose(choices[n - 1]);
@@ -214,8 +231,9 @@ export function WhoToBlame({ grads }: { grads: GradData }) {
       return (
         <>
           <p className="mb-1 text-[0.875rem] leading-snug sm:text-[0.9375rem]">
-            A real network, 8 layers deep, before any training. Each bar is the
-            blame on one layer&rsquo;s weights, as a share of the weights&rsquo; own size.
+            A real network before any training: 8 hidden layers plus the output
+            layer, so 9 sets of weights. Each bar is the blame on one set, as a
+            share of the weights&rsquo; own size. Will it learn?
           </p>
           <p className="text-ink-soft mb-2 text-[0.8125rem] leading-snug">
             Loss on one batch: <strong className="data text-ink">{round.run.loss}</strong>. Guessing blind scores {grads.blind}.
@@ -232,10 +250,10 @@ export function WhoToBlame({ grads }: { grads: GradData }) {
     }
     return (
       <>
-        <p className="text-ink-soft mb-2 text-[0.875rem] leading-snug sm:text-[0.9375rem]">
-          {round.template.rule === "reuse"
-            ? "One knob feeds two boxes. Which yellow knob, nudged a little, moves the output on the right the most?"
-            : "Which yellow knob, nudged a little, moves the output on the right the most?"}
+        <p className="mb-2 text-[0.875rem] leading-snug sm:text-[0.9375rem]">
+          {round.template.rule === "reuse" ? "One knob feeds two boxes. " : ""}
+          What is the blame on <strong className="data">{round.dealt.names[round.target]}</strong>? That is how much
+          the output on the right moves for each unit {round.dealt.names[round.target]} is nudged up.
         </p>
         <BlameGraph
           key={`${scene.at}-${round.template.rule}`}
@@ -246,12 +264,12 @@ export function WhoToBlame({ grads }: { grads: GradData }) {
           names={round.dealt.names}
           shown={revealed ? new Set(round.dealt.graph.nodes.map((n) => n.id)) : new Set()}
           stagger
-          mark={revealed ? answer : undefined}
+          mark={round.target}
         />
         <div className="mt-3">
           <HoldRoom
             shown={revealed ? graphReveal(round, scene.picked!, true) : graphQuestion(round)}
-            held={revealed ? graphQuestion(round) : graphReveal(round, round.template.knobs.find((k) => k !== answer)!, false)}
+            held={revealed ? graphQuestion(round) : graphReveal(round, answer === "0" ? "1" : "0", false)}
           />
         </div>
       </>
@@ -263,13 +281,13 @@ export function WhoToBlame({ grads }: { grads: GradData }) {
       voice={WORKING_LINES}
       gameId="who-to-blame"
       name="Who's to Blame?"
-      instruction="Find the knob that moves the output most, then read a real network's blame."
+      instruction="Work out the blame on one knob, then read a real network's blame."
       howToPlay={{
-        goal: "Find the knob that moves the output the most.",
+        goal: "Work out the blame on the ringed knob.",
         steps: [
           "Read the graph. The output is on the right.",
-          "Pick the knob you think carries the most blame.",
-          "See its blame worked out, and checked by nudging.",
+          "Use the rules from the reel to work out the ringed knob's blame.",
+          "See it worked out, and checked by nudging.",
         ],
         controls: "Tap or click, or press 1 to 3.",
         scoring: "100 points for each right call.",
@@ -299,7 +317,7 @@ export function WhoToBlame({ grads }: { grads: GradData }) {
             <li><strong>Used twice:</strong> the blames add up.</li>
             <li><strong>tanh:</strong> multiplies by 1 − out². Flat near ±1, so almost nothing gets through.</li>
             <li><strong>Which way:</strong> knob − rate × blame lowers the loss.</li>
-            <li><strong>Read a network:</strong> compare each layer&rsquo;s blame with its weights. Tiny everywhere is vanishing; bigger than the weights is exploding.</li>
+            <li><strong>Read a network:</strong> compare each layer&rsquo;s blame with its weights. Tiny everywhere and the loss will not move: vanishing. Huge and training breaks: exploding.</li>
           </ul>
         </div>
       }

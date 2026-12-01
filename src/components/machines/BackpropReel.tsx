@@ -27,7 +27,7 @@ export function BackpropReel() {
   const CAPTIONS: Record<string, { label: string; caption: string }> = {
     forward: {
       label: "Forward",
-      caption: `One neuron. Inputs times weights, plus a bias, squashed by tanh. Every box is a number, worked out left to right. The yellow ones are knobs training can turn.`,
+      caption: `One neuron. Inputs times weights, plus a bias, squashed by tanh (which squeezes any number into −1 to 1). Every box is a number, worked out left to right. The yellow ones are knobs training can turn.`,
     },
     start: {
       label: "Start",
@@ -35,7 +35,7 @@ export function BackpropReel() {
     },
     tanh: {
       label: "tanh",
-      caption: `tanh passes back 1 − out². Out is ${fmtNum(out)}, so 1 − ${fmtNum(out)}² = ${fmtNum(g.n)}: about half the blame gets through.`,
+      caption: `tanh passes back 1 − out². Out is ${fmtNum(out)}, so 1 − ${fmtNum(out)}² = ${fmtNum(g.n)}: about half the blame gets through. Near ±1 a tanh is flat and passes almost none: a vanishing gradient.`,
     },
     add: {
       label: "Add",

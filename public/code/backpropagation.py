@@ -8,7 +8,7 @@ from the output back to the knobs, and each step applies one local rule:
   multiply:  hand each input the other one's value times the blame
   tanh:      multiply the blame by 1 - out**2
 Blame is ADDED (+=), so a value used twice collects both shares. That is also
-why you must zero the blame before every backward pass.
+why you must zero the blame once per training step.
 
 Run: python3 backpropagation.py   (no libraries needed)
 """
@@ -93,6 +93,7 @@ for step, x in enumerate([2.0, 3.0], start=1):
     y = w * Value(x)            # a new graph each step
     y.backward()                # adds to w.grad; nothing clears it
     print(f"step {step}, input {x}: blame on w {w.grad:+.1f} (should be {x:+.1f})")
+    w.data -= 0.1 * w.grad      # the step itself, pushed by the stale blame too
 # Step 2 is pushed by both inputs' blame. Zero it once per optimizer step:
 # w.grad = 0 here, optimizer.zero_grad() in PyTorch. Skipping it on purpose,
 # to sum several small batches before one step, is gradient accumulation.

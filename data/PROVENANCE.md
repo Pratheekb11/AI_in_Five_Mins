@@ -429,5 +429,9 @@ https://huggingface.co/distilbert/distilgpt2 (Apache 2.0).
 - **Result:** vanishing 0.07–0.31% of the weights, loss 3.58 (exactly
   guessing blind, ln 36 = 3.5835); healthy 14–67%, loss 4.2–5.8; exploding
   2,100–8,600%, loss 554–641.
-- **Not claimed:** that these thresholds hold for other networks. The
-  percentages describe this network at its first step.
+- **Then trained:** every run, plain SGD, learning rate 0.05, 300 steps of
+  fresh batches of 32. Vanishing runs stay at 3.57 to 3.58 the whole way;
+  healthy runs fall to about 2.5; exploding runs are not a number by step 4.
+  These curves are what the reveal draws.
+- **Not claimed:** that these thresholds hold for other networks or other
+  optimisers. The percentages describe this network at its first step.

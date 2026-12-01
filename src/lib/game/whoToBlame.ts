@@ -13,7 +13,6 @@ import {
   fmtExact,
   forward,
   type Graph,
-  guiltiest,
   type Template,
   TEMPLATES,
 } from "./blame";
@@ -31,16 +30,30 @@ export type NormRun = {
   norms: number[];
   /** Size of each layer's weights. */
   weights: number[];
+  /** Loss while actually trained with SGD: [step, loss], null once it is not a number. */
+  curve: [number, number | null][];
 };
 
 export type GradData = {
   blind: number;
   network: { context: number; embed: number; width: number; hiddenLayers: number; alphabet: number; batch: number };
   init: string;
+  training: { optimiser: string; rate: number; steps: number };
   runs: NormRun[];
 };
 
-export type GraphRound = { kind: "graph"; template: Template; dealt: Dealt };
+/** The mistake a wrong answer is built from. */
+export type Misread = "own" | "flip" | "asAdd" | "branch" | "oneUse" | "noSlope" | "throughTanh";
+export type BlameOption = { value: number; kind: "right" | Misread };
+
+export type GraphRound = {
+  kind: "graph";
+  template: Template;
+  dealt: Dealt;
+  /** The knob the question asks about. */
+  target: string;
+  options: BlameOption[];
+};
 export type NormsRound = { kind: "norms"; run: NormRun; healthy: NormRun };
 export type BlameRound = GraphRound | NormsRound;
 
@@ -75,22 +88,89 @@ export function newScene(): BlameScene {
   };
 }
 
-/** Needs 80 rolls. */
+/** Every wrong answer, named for the mistake it comes from. */
+export const MISREAD: Record<Misread, string> = {
+  own: "its own value",
+  flip: "the right size with the sign flipped",
+  asAdd: "what a + would pass back",
+  branch: "the value of the other branch",
+  oneUse: "one of its two uses only",
+  noSlope: "the blame with the tanh's slope left out",
+  throughTanh: "the blame as if it went through the tanh",
+};
+
+/** Candidate wrong answers for a knob, most telling first. */
+function misreads(t: Template, graph: Graph, knob: string): BlameOption[] {
+  const v = forward(graph);
+  const g = backward(graph)[knob];
+  const slope = (id: string) => 1 - v[id] * v[id];
+  const own: BlameOption = { value: v[knob], kind: "own" };
+  const flip: BlameOption = { value: -g, kind: "flip" };
+  switch (t.rule) {
+    case "add":
+      return knob === "c"
+        ? [{ value: v.ab, kind: "branch" }, own, flip]
+        : [own, { value: 1, kind: "asAdd" }, flip];
+    case "mul":
+      return [own, flip, { value: 1, kind: "asAdd" }];
+    case "reuse":
+      return knob === "a"
+        ? [{ value: v.b, kind: "oneUse" }, { value: 1, kind: "oneUse" }, own, flip]
+        : knob === "b"
+          ? [own, flip, { value: 1, kind: "asAdd" }]
+          : [own, { value: v.ab + v.a, kind: "branch" }, flip];
+    case "tanh":
+      return knob === "w"
+        ? [{ value: v.x, kind: "noSlope" }, own, flip]
+        : knob === "b"
+          ? [{ value: 1, kind: "noSlope" }, own, { value: v.t, kind: "branch" }]
+          : [{ value: v.u * slope("t"), kind: "throughTanh" }, own, flip];
+  }
+}
+
+/** The real blame plus two wrong answers that print differently, shuffled. */
+export function optionsFor(t: Template, graph: Graph, knob: string, rolls: number[]): BlameOption[] {
+  const right: BlameOption = { value: backward(graph)[knob], kind: "right" };
+  const seen = new Set([fmtExact(right.value)]);
+  const wrong: BlameOption[] = [];
+  for (const m of misreads(t, graph, knob)) {
+    const shown = fmtExact(m.value);
+    if (seen.has(shown) || wrong.length === 2) continue;
+    seen.add(shown);
+    wrong.push(m);
+  }
+  const all = [right, ...wrong];
+  for (let i = all.length - 1; i > 0; i--) {
+    const j = Math.min(i, Math.floor((rolls[i] ?? 0) * (i + 1)));
+    [all[i], all[j]] = [all[j], all[i]];
+  }
+  return all;
+}
+
+/** A dealt graph whose chosen knob has three printable, different answers. */
+function graphRound(template: Template, rolls: number[]): GraphRound {
+  for (let attempt = 0; attempt < 40; attempt++) {
+    const shifted = rolls.map((r) => (r + attempt * 0.381966) % 1);
+    const dealt = dealRound(template, shifted.slice(0, 16));
+    const target = template.knobs[Math.min(template.knobs.length - 1, Math.floor((shifted[16] ?? 0) * template.knobs.length))];
+    const options = optionsFor(template, dealt.graph, target, shifted.slice(17, 20));
+    if (options.length === 3) return { kind: "graph", template, dealt, target, options };
+  }
+  throw new Error(`no askable deal for ${template.rule}`);
+}
+
+/** Needs 100 rolls. */
 export function start(rolls: number[], grads: GradData): BlameScene {
   const order = [...TEMPLATES];
   for (let i = order.length - 1; i > 0; i--) {
     const j = Math.min(i, Math.floor((rolls[i] ?? 0) * (i + 1)));
     [order[i], order[j]] = [order[j], order[i]];
   }
-  const graphs: BlameRound[] = order.map((template, k) => ({
-    kind: "graph",
-    template,
-    dealt: dealRound(template, rolls.slice(4 + k * 16, 20 + k * 16)),
-  }));
+  const graphs: BlameRound[] = order.map((template, k) => graphRound(template, rolls.slice(4 + k * 20, 24 + k * 20)));
   /* One kind at a time, evenly, then one run of it. */
-  const kind = NORM_KINDS[Math.min(2, Math.floor((rolls[70] ?? 0) * 3))];
+  const kind = NORM_KINDS[Math.min(2, Math.floor((rolls[90] ?? 0) * 3))];
   const ofKind = grads.runs.filter((r) => r.kind === kind);
-  const run = ofKind[Math.min(ofKind.length - 1, Math.floor((rolls[71] ?? 0) * ofKind.length))];
+  const run = ofKind[Math.min(ofKind.length - 1, Math.floor((rolls[91] ?? 0) * ofKind.length))];
   const healthy = grads.runs.find((r) => r.kind === "healthy" && r.seed === run.seed) ?? grads.runs.find((r) => r.kind === "healthy")!;
   return { ...newScene(), rounds: [...graphs, { kind: "norms", run, healthy }] };
 }
@@ -100,7 +180,7 @@ export function current(scene: BlameScene): BlameRound | undefined {
 }
 
 export function answerOf(round: BlameRound): string {
-  return round.kind === "graph" ? guiltiest(round.template, round.dealt.graph) : round.run.kind;
+  return round.kind === "graph" ? String(round.options.findIndex((o) => o.kind === "right")) : round.run.kind;
 }
 
 export function pick(scene: BlameScene, choice: string): BlameScene {
@@ -159,22 +239,47 @@ export function ruleLine(r: GraphRound): string {
   }
 }
 
-/** Teaches back the pick: its blame, spelled out, against the answer's. */
-export function verdictLine(r: GraphRound, choice: string): string {
-  const answer = guiltiest(r.template, r.dealt.graph);
-  if (choice === answer) return `${spelled(r, answer)}, the biggest.`;
-  return `You picked ${r.dealt.names[choice]}. ${spelled(r, choice)}. ${spelled(r, answer)}.`;
+/** Why a wrong answer is wrong, in this round's own numbers. */
+function whyWrong(r: GraphRound, o: BlameOption): string {
+  const n = r.dealt.names[r.target];
+  const v = forward(r.dealt.graph);
+  switch (o.kind) {
+    case "own":
+      return `That is ${n}'s own value. A knob's blame is not its size: it is what the rest of the graph does with it.`;
+    case "flip":
+      return "Right size, wrong sign: the signs multiply along the way too.";
+    case "asAdd":
+      return `That is what a + would pass back. ${n} goes into a ×, which passes back the other side's value.`;
+    case "branch":
+      return "That is the value of another box. A + passes blame straight through, unchanged.";
+    case "oneUse":
+      return `That counts only one of ${n}'s two uses. The blames from both add up.`;
+    case "noSlope":
+      return `That skips the tanh. Blame coming back through a tanh is multiplied by 1 − out², here ${fmtExact(1 - v.t * v.t)}.`;
+    case "throughTanh":
+      return "v's path does not go through the tanh, so nothing shrinks its blame on the way.";
+    default:
+      return "";
+  }
 }
 
-/** Which way the guiltiest knob should turn to make the output smaller. */
+/** Teaches back the pick: what the picked number was, then the real blame. */
+export function verdictLine(r: GraphRound, choice: string): string {
+  const picked = r.options[Number(choice)];
+  const real = spelled(r, r.target);
+  if (!picked || picked.kind === "right") return `${real}.`;
+  return `You picked ${fmtExact(picked.value)}. ${whyWrong(r, picked)} ${real}.`;
+}
+
+/** Which way the asked-about knob should turn to make the output smaller. */
 export function turnLine(r: GraphRound): string {
-  const answer = guiltiest(r.template, r.dealt.graph);
-  const name = r.dealt.names[answer];
-  const blame = backward(r.dealt.graph)[answer];
-  const b = fmtBlame(blame);
+  const name = r.dealt.names[r.target];
+  const blame = backward(r.dealt.graph)[r.target];
+  const b = fmtExact(blame);
+  if (Math.abs(blame) < 1e-4) return `Which way: its blame is ${b}, so training would barely move ${name} at all.`;
   return blame > 0
-    ? `Which way: blame ${b} is positive, so turning ${name} up raises the output. In training the output is the loss, so turn it down: ${name} − 0.01 × ${b}.`
-    : `Which way: blame ${b} is negative, so turning ${name} up lowers the output. In training the output is the loss, so turn it up: ${name} − 0.01 × (${b}).`;
+    ? `Which way: blame ${b} is positive, so turning ${name} up raises the output. In training the output is the loss, so turn it down: ${name} − rate × ${b}.`
+    : `Which way: blame ${b} is negative, so turning ${name} up lowers the output. In training the output is the loss, so turn it up: ${name} − rate × (${b}).`;
 }
 
 /** Each layer's blame as a percentage of its weights' size. */

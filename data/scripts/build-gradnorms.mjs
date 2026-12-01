@@ -18,6 +18,11 @@
  * vanishing every layer under 0.05, exploding every layer over 100, healthy
  * every layer between 0.5 and 20.
  *
+ * Then every run is actually trained: plain SGD, learning rate 0.05, 300
+ * steps of fresh batches of 32, the same for all nine, and its loss recorded
+ * (every step for the first ten, then every tenth; null once it is not a
+ * number). The reveal draws these, so it never predicts what a step would do.
+ *
  * Seeded, byte-identical on rerun.
  * Run: node data/scripts/build-gradnorms.mjs   (seconds)
  */
@@ -64,23 +69,14 @@ const WIDTH = 64;
 const HIDDEN_LAYERS = 8;
 const B = 32;
 const sizes = [C * E, ...Array(HIDDEN_LAYERS).fill(WIDTH), V];
+const RATE = 0.05;
+const STEPS = 300;
+const EVERY = 10;
 
-function runOnce(gain, seed) {
-  const r = rng(SEED + seed);
-  const gauss = () => {
-    let u = 0;
-    while (u === 0) u = r();
-    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r());
-  };
-  const emb = Float64Array.from({ length: V * E }, gauss);
-  const W = [];
-  for (let l = 0; l + 1 < sizes.length; l++) {
-    const [n, m] = [sizes[l], sizes[l + 1]];
-    const sd = gain * Math.sqrt(2 / n);
-    W.push(Float64Array.from({ length: n * m }, () => gauss() * sd));
-  }
+/* One forward and backward pass over a batch: loss, and the gradient on
+   every weight matrix (embedding held fixed). */
+function pass(W, emb, batch) {
   const grads = W.map((w) => new Float64Array(w.length));
-  const batch = Array.from({ length: B }, () => C + Math.floor(r() * (DATA.length - C)));
   let loss = 0;
   for (const pos of batch) {
     const x = new Float64Array(C * E);
@@ -102,8 +98,8 @@ function runOnce(gain, seed) {
     const ex = logits.map((v) => Math.exp(v - top));
     const sum = ex.reduce((a, b) => a + b, 0);
     const p = ex.map((v) => v / sum);
-    loss += -Math.log(Math.max(p[DATA[pos]], 1e-300)) / B;
-    let delta = p.map((v, k) => (v - (k === DATA[pos] ? 1 : 0)) / B);
+    loss += -Math.log(Math.max(p[DATA[pos]], 1e-300)) / batch.length;
+    let delta = p.map((v, k) => (v - (k === DATA[pos] ? 1 : 0)) / batch.length);
     for (let l = W.length - 1; l >= 0; l--) {
       const [n, m] = [sizes[l], sizes[l + 1]];
       const a = acts[l];
@@ -118,8 +114,42 @@ function runOnce(gain, seed) {
       delta = back;
     }
   }
-  const size = (xs) => Math.sqrt(xs.reduce((s, v) => s + v * v, 0));
-  return { loss, norms: grads.map(size), weights: W.map(size) };
+  return { loss, grads };
+}
+
+const size = (xs) => Math.sqrt(xs.reduce((s, v) => s + v * v, 0));
+
+function runOnce(gain, seed) {
+  const r = rng(SEED + seed);
+  const gauss = () => {
+    let u = 0;
+    while (u === 0) u = r();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r());
+  };
+  const emb = Float64Array.from({ length: V * E }, gauss);
+  const W = [];
+  for (let l = 0; l + 1 < sizes.length; l++) {
+    const [n, m] = [sizes[l], sizes[l + 1]];
+    const sd = gain * Math.sqrt(2 / n);
+    W.push(Float64Array.from({ length: n * m }, () => gauss() * sd));
+  }
+  const draw = () => Array.from({ length: B }, () => C + Math.floor(r() * (DATA.length - C)));
+  const first = pass(W, emb, draw());
+  const norms = first.grads.map(size);
+  const weights = W.map(size);
+  /* Then actually train: plain SGD, the same rate for every run, and record
+     the loss, so the reveal shows what happened rather than predicting it. */
+  const curve = [[0, first.loss]];
+  let grads = first.grads;
+  for (let step = 1; step <= STEPS; step++) {
+    for (let l = 0; l < W.length; l++) for (let k = 0; k < W[l].length; k++) W[l][k] -= RATE * grads[l][k];
+    const next = pass(W, emb, draw());
+    grads = next.grads;
+    const ok = Number.isFinite(next.loss);
+    if (step <= 10 || step % EVERY === 0 || !ok) curve.push([step, ok ? next.loss : null]);
+    if (!ok) break;
+  }
+  return { loss: first.loss, norms, weights, curve };
 }
 
 const KINDS = [
@@ -132,7 +162,7 @@ const sig = (x) => Number(x.toPrecision(3));
 const runs = [];
 for (const { kind, gain } of KINDS) {
   for (let seed = 1; seed <= 3; seed++) {
-    const { loss, norms, weights } = runOnce(gain, seed * 7 + Math.round(gain * 10));
+    const { loss, norms, weights, curve } = runOnce(gain, seed * 7 + Math.round(gain * 10));
     /* At the start, a wrong weight scale shows in EVERY layer at once: the
        signal shrinks (or grows) going forward and the blame shrinks (or
        grows) coming back, so each layer's weight gradient, which is the two
@@ -143,8 +173,8 @@ for (const { kind, gain } of KINDS) {
         : kind === "exploding"
           ? Math.min(...norms) > 100
           : norms.every((n) => n > 0.5 && n < 20);
-    console.log(kind.padEnd(9), `seed ${seed}`, `loss ${sig(loss)}`, norms.map((n) => sig(n)).join(" "), shows ? "" : "DROPPED");
-    if (shows) runs.push({ id: `${kind}-${seed}`, kind, gain, seed, loss: sig(loss), norms: norms.map(sig), weights: weights.map(sig) });
+    console.log(kind.padEnd(9), `seed ${seed}`, `loss ${sig(loss)}`, "curve", curve.slice(0, 4).concat(curve.slice(-2)).map(([, l]) => (l === null ? "NaN" : sig(l))).join(" "), shows ? "" : "DROPPED");
+    if (shows) runs.push({ id: `${kind}-${seed}`, kind, gain, seed, loss: sig(loss), norms: norms.map(sig), weights: weights.map(sig), curve: curve.map(([st, l]) => [st, l === null ? null : sig(l)]) });
   }
 }
 for (const { kind } of KINDS) if (!runs.some((r) => r.kind === kind)) throw new Error(`no honest ${kind} run`);
@@ -153,6 +183,7 @@ const out = {
   blind: Number(Math.log(V).toFixed(4)),
   network: { context: C, embed: E, width: WIDTH, hiddenLayers: HIDDEN_LAYERS, alphabet: V, batch: B, activation: "ReLU" },
   init: "Kaiming normal (He et al. 2015) times a gain",
+  training: { optimiser: "SGD", rate: RATE, steps: STEPS },
   runs,
 };
 await mkdir(dirname(OUT), { recursive: true });

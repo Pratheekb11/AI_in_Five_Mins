@@ -86,15 +86,15 @@ const SOURCES: Source[] = [
 const CHECK: CheckBeat[] = [
   {
     kind: "choice",
-    prompt: "y = a × b × c, with a = 4, b = 0.5, c = −2. Which knob, nudged up a little, moves y the most, and which way?",
+    prompt: "y = a × b + c, with a = 2, b = 4, c = 1. Which knob, nudged up a little, moves y the most, and which way?",
     options: [
-      "b, and y goes down: its blame is a × c = −8",
-      "a, and y goes down: it is the biggest knob",
-      "c, and y goes up: its blame is a × b = 2",
+      "a, and y goes up: its blame is b, which is 4",
+      "b, and y goes up: it is the biggest knob",
+      "c, and y goes up: it is added straight on",
     ],
     answer: 0,
     because:
-      "Each knob's blame is the product of the other two: a gets 0.5 × −2 = −1, b gets 4 × −2 = −8, c gets 4 × 0.5 = 2. b, the smallest knob, carries the most, and its blame is negative, so turning it up lowers y. A knob's own size does not set its blame.",
+      "a's blame is b's value, 4. b's blame is a's value, 2. c is added, so its blame is 1. a carries the most, neither the biggest knob nor the smallest, and its blame is positive, so turning it up raises y.",
   },
   {
     kind: "sort",
@@ -102,18 +102,18 @@ const CHECK: CheckBeat[] = [
     buckets: [
       { id: "vanishing", label: "Vanishing", hint: "too little blame" },
       { id: "exploding", label: "Exploding", hint: "too much blame" },
-      { id: "bug", label: "A bug in the code", hint: "not the maths" },
+      { id: "bug", label: "A bug", hint: "in your code" },
     ],
     items: [
-      { id: "flat", text: "Early layers' blame is 0.001% of their weights; loss stuck at guessing blind", bucket: "vanishing" },
-      { id: "tanh", text: "Every tanh in the first layer outputs 0.9999 or −0.9999", bucket: "vanishing" },
+      { id: "flat", text: "Every layer's blame is 0.001% of its weights, and the loss has not moved in 300 steps", bucket: "vanishing" },
+      { id: "start", text: "Weights started tiny; the loss sits at exactly guessing blind", bucket: "vanishing" },
       { id: "nan", text: "Blame is 10,000 times the weights, then the loss reads NaN", bucket: "exploding" },
-      { id: "spike", text: "Loss jumps to hundreds right after a step; clipping the gradient stops it", bucket: "exploding" },
+      { id: "spike", text: "The logged gradient size spikes, then the loss jumps to hundreds", bucket: "exploding" },
       { id: "zero", text: "Blame on step 2 equals step 1's plus step 2's", bucket: "bug" },
-      { id: "check", text: "Your new operation's blame disagrees with nudging it by 0.0001", bucket: "bug" },
+      { id: "check", text: "In float64, your new operation's blame disagrees with nudging it", bucket: "bug" },
     ],
     because:
-      "Vanishing is blame too small to move anything: flat tanhs and a stuck loss are its signs. Exploding is blame so big one step throws the weights away: huge ratios, NaN, a fix by clipping. Blame that carries over between steps is a forgotten zero_grad, and a gradient check that disagrees means the backward rule was written wrong. Both are bugs, not maths.",
+      "Vanishing is blame too small to move anything: tiny ratios and a loss that will not move. Exploding is blame so big one step throws the weights away: huge ratios, spikes, NaN. Blame that carries over between steps is a forgotten zero_grad, and a float64 gradient check that disagrees means the backward rule was written wrong.",
   },
 ];
 
@@ -149,8 +149,13 @@ export default function BackpropagationLesson() {
     <>
       <section aria-labelledby="blame-rules" className="plate prose-measure mb-4 space-y-3 p-4 sm:p-5">
         <h2 id="blame-rules" className="display-md">
-          The four rules of blame
+          The rules of blame
         </h2>
+        <p className="text-[0.9375rem] leading-snug">
+          <strong>Why backwards:</strong> on chapter 1&rsquo;s model, finding every
+          knob&rsquo;s blame the slow way took {fmt(data.slowForwardPasses)} forward
+          passes. One backward pass found the same numbers.
+        </p>
         <ul className="space-y-2 text-[0.9375rem] leading-snug">
           <li><strong>Add:</strong> passes blame through unchanged, to every input.</li>
           <li><strong>Multiply:</strong> each input gets the other one&rsquo;s value times the blame. A 0 beside a knob means it gets none.</li>
@@ -160,11 +165,14 @@ export default function BackpropagationLesson() {
         </ul>
         <p className="label text-ink-faint pt-1">At work: when a run stops learning, print the blame</p>
         <pre className="bg-paper-sunk border-ink/15 overflow-x-auto rounded-[2px] border p-2.5 text-[0.75rem] leading-snug"><code className="font-data">{`for name, p in model.named_parameters():
-    if p.grad is not None:
-        print(name, p.grad.norm() / p.norm())`}</code></pre>
+    if p.grad is None:
+        print(name, "NO GRAD")  # the loss never reaches it
+    else:
+        print(name, (p.grad.norm() / p.norm()).item())`}</code></pre>
         <ol className="list-decimal space-y-1.5 pl-5 text-[0.9375rem] leading-snug">
-          <li><strong>Tiny everywhere</strong> (<em>vanishing</em>): a flat squashing function, or weights started too small. Fix the starting scale; normalisation layers and shortcut connections help deep networks.</li>
-          <li><strong>Bigger than the weights</strong> (<em>exploding</em>): weights started too large, or a learning rate too high. Fix the scale, and clip: <span className="font-data">torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)</span> returns the norm before clipping, so log it.</li>
+          <li><strong>NO GRAD</strong>: that layer is cut off from the loss (detached, frozen, or never used). The most common silent bug of the lot.</li>
+          <li><strong>Tiny on every layer, loss stuck</strong> (<em>vanishing</em>): weights started too small, or squashing functions stuck flat. Fix the starting scale.</li>
+          <li><strong>Huge, loss jumping or NaN</strong> (<em>exploding</em>): weights started too large, or a learning rate too high. Fix the scale, and clip: <span className="font-data">torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)</span> returns the total size before clipping. Log it every step and watch for spikes.</li>
           <li><strong>Blame carried over</strong>: blame adds, so zero it once per optimizer step (<span className="font-data">optimizer.zero_grad()</span>). Skipping it on purpose, to sum several small batches before one step, is <em>gradient accumulation</em>.</li>
         </ol>
       </section>
@@ -212,17 +220,18 @@ export default function BackpropagationLesson() {
             <p>
               <strong>5. Why it matters: cost.</strong> The slow way to find
               every blame is to nudge each knob up and down and re-run the
-              model: two forward passes per knob. One backward pass costs about
-              twice a forward pass, whatever the number of knobs (the standard
-              accounting, from Kaplan et al. 2020). We measured the agreement on chapter 1&rsquo;s model shape ({fmt(m.params)}{" "}
+              model: two forward passes per knob, nudging it up and down. One
+              backward pass covers every knob at once, at about twice the cost
+              of a forward pass (the standard accounting, from Kaplan et al.
+              2020). We measured the agreement on chapter 1&rsquo;s model shape ({fmt(m.params)}{" "}
               knobs, one batch of {m.batch} places in the book): the slow way
               took {fmt(data.slowForwardPasses)} forward passes; backpropagation
               took one forward and one backward. Over the{" "}
               {fmt(a.comparedKnobs)} knobs with blame to compare, the two
-              agreed to a median relative difference of{" "}
-              {a.medianRelativeError.toExponential(1)} and a worst of{" "}
-              {a.worstRelativeError.toExponential(1)}: the same numbers, up to
-              the rounding of the slow method.
+              differed by a median of{" "}
+              {(a.medianRelativeError * 1e9).toFixed(1)} billionths and at worst{" "}
+              {(a.worstRelativeError * 1e6).toFixed(1)} millionths of their size:
+              the same numbers, up to the rounding of the slow method.
             </p>
             <p>
               <strong>6. Zero blame is information.</strong> {fmt(z.knobs)}{" "}
@@ -244,11 +253,14 @@ export default function BackpropagationLesson() {
               give 2¹⁰ = 1,024: the nudges blow up. Careful starting values
               (chapter 1&rsquo;s initialisation), normalisation layers and
               shortcut connections are how modern networks keep the product
-              near 1. The game&rsquo;s last round is a real 8-layer network
-              started at half, exactly, and double the scale He et al. (2015)
-              worked out for ReLU layers: blame at most {scale.vanishing} of the
-              weights, {scale.healthyLow} to {scale.healthyHigh}, and at least{" "}
-              {scale.exploding}. Chapter 3 builds the layers that make
+              near 1. The game&rsquo;s last round shows a different cause: a
+              wrong starting scale, which makes the blame too small or too big
+              on every layer at once. That network, started at half, exactly
+              and double the scale He et al. (2015) worked out for ReLU layers,
+              had blame at most {scale.vanishing} of the weights,{" "}
+              {scale.healthyLow} to {scale.healthyHigh}, and at least{" "}
+              {scale.exploding}. Those numbers belong to that network; compare
+              your own runs against one that trains. Chapter 3 builds the layers that make
               this real.
             </p>
             <p>
@@ -270,7 +282,8 @@ export default function BackpropagationLesson() {
               twice, and two training steps that forget to zero the blame. Then
               add a <span className="font-data">__pow__</span> or{" "}
               <span className="font-data">exp</span> operation with its own
-              local rule, and check it with a nudge.{" "}
+              local rule (wrap plain numbers in <span className="font-data">Value</span>{" "}
+              first), and check it with a nudge.{" "}
               <a href="/code/backpropagation.py" download className="underline underline-offset-2">
                 Download the script
               </a>
@@ -312,7 +325,8 @@ export default function BackpropagationLesson() {
             </li>
             <li>
               A model has a billion knobs. How many forward passes would the
-              slow way need for one set of blames?
+              slow way need for one set of blames, nudging each knob up and
+              down?
               <details className="text-ink-soft mt-1">
                 <summary className="cursor-pointer underline underline-offset-2">Answer</summary>
                 Two billion. Backpropagation needs one forward and one

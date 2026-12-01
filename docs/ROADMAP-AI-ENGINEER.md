@@ -180,7 +180,7 @@ Everything later in the track is this loop with one part changed.
   - Game: same data, linear model vs one hidden layer; predict which fits.
   - Monday takeaway: when a bigger model will help and when it cannot.
   - Study: 3Blue1Brown `aircAruvnKk`; makemore Part 3 (`P6sfmUTpUmc`).
-- [ ] **4. Supervised, unsupervised, self-supervised**
+- [x] ~~**4. Supervised, unsupervised, self-supervised**~~ `where-labels-come-from` *(shipped 2026-12-01, after four brutal reviews)*
   - Idea: where the labels come from. The third kind is how every LLM was made:
     the next word is a free label, billions of times over.
   - Game: sort real tasks by where their label comes from.

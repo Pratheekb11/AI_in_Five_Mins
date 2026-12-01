@@ -8,16 +8,23 @@
  * Supervised: a person labelled each message. Logistic regression is trained
  * on n labelled messages, n from 10 to all 4,459, two ways:
  *   words     which words appear, learned from those n messages alone
- *   meanings  the average GloVe vector of the message's words. GloVe was
- *             learned from 6 billion words of Wikipedia and news with no
- *             human labels at all: each word's neighbours were its label.
- *             That is self-supervised learning, done once, reused here.
+ *   meanings  a pretrained sentence encoder, all-MiniLM-L6-v2, frozen: 384
+ *             numbers per message. It was pretrained on unlabelled text,
+ *             then taught to match sentences that naturally go together
+ *             across a billion pairs (its model card). Nobody labelled
+ *             anything spam. Cached in data/raw/sms-minilm.json.
+ * Both are trained with class-balanced weights (each class counts equally in
+ * the loss), the standard first fix when one class is rare: spam is 13%.
  * Each n is drawn ten times (each draw redrawn until it holds at least one
- * spam and one ham, or nothing can be learned), and the accuracy on the
- * 1,115 held-out messages is averaged.
+ * spam and one ham, or nothing can be learned); mistakes on the 1,115
+ * held-out messages are averaged, and each draw's winner is counted.
  *
- * Unsupervised: no labels at all. k-means on the meaning vectors of every
- * training message, k = 2 and k = 8, ten seeded starts each, lowest inertia
+ * Also measured, for the game's "where is the label" rounds: GloVe's nearest
+ * neighbours of one word, and k-means with no labels on thirty years of
+ * Oxford months (average high and sunshine).
+ *
+ * Unsupervised: no labels at all. k-means on the average GloVe vector of each
+ * training message's words, k = 2 and k = 8, ten seeded starts each, lowest inertia
  * kept. Reported: what share of each group is spam, and how well "call the
  * spammier group spam" does on the held-out messages.
  *
@@ -26,7 +33,7 @@
  * Run: node data/scripts/build-labels.mjs   (about a minute)
  */
 
-import { createReadStream } from "node:fs";
+import { createReadStream, existsSync, readFileSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { createInterface } from "node:readline";
@@ -102,6 +109,23 @@ const meaning = tokens.map((ws) => {
   if (n) for (let d = 0; d < D; d++) v[d] /= n;
   return v;
 });
+/* The pretrained encoder, run once and cached (data/raw is not committed). */
+const CACHE = resolve(ROOT, "data/raw/sms-minilm.json");
+let encoded;
+if (existsSync(CACHE)) encoded = JSON.parse(await readFile(CACHE, "utf8"));
+else {
+  const { pipeline } = await import("@huggingface/transformers");
+  const fe = await pipeline("feature-extraction", "Xenova/all-MiniLM-L6-v2", { dtype: "fp32" });
+  encoded = [];
+  for (let i = 0; i < messages.length; i += 64) {
+    const out = await fe(messages.slice(i, i + 64).map((m) => m.body), { pooling: "mean", normalize: true });
+    const [n, dim] = out.dims;
+    for (let k = 0; k < n; k++) encoded.push(Array.from(out.data.slice(k * dim, (k + 1) * dim), (v) => Number(v.toFixed(6))));
+  }
+  await writeFile(CACHE, JSON.stringify(encoded));
+}
+const encoder = encoded.map((v) => Float64Array.from(v));
+
 const covered = tokens.flat().filter((w) => glove.has(w)).length / tokens.flat().length;
 console.log(`${messages.length} messages, GloVe covers ${(covered * 100).toFixed(1)}% of word uses`);
 
@@ -111,6 +135,9 @@ function train(X, y, { epochs = 300, rate = 0.5, l2 = 1e-3 } = {}) {
   const d = X[0].length;
   const w = new Float64Array(d);
   let b = 0;
+  /* Class-balanced: each class carries half the total weight. */
+  const pos = y.filter((v) => v === 1).length;
+  const cw = [X.length / (2 * (X.length - pos)), X.length / (2 * pos)];
   for (let e = 0; e < epochs; e++) {
     const gw = new Float64Array(d);
     let gb = 0;
@@ -118,7 +145,7 @@ function train(X, y, { epochs = 300, rate = 0.5, l2 = 1e-3 } = {}) {
       let z = b;
       const x = X[i];
       for (let k = 0; k < d; k++) z += w[k] * x[k];
-      const err = 1 / (1 + Math.exp(-z)) - y[i];
+      const err = (1 / (1 + Math.exp(-z)) - y[i]) * cw[y[i]];
       for (let k = 0; k < d; k++) gw[k] += err * x[k];
       gb += err;
     }
@@ -146,8 +173,8 @@ function wordsModel(idx) {
 }
 
 function meaningsModel(idx) {
-  const predict = train(idx.map((i) => meaning[i]), idx.map((i) => labels[i]), { rate: 2 });
-  return (i) => predict(meaning[i]);
+  const predict = train(idx.map((i) => encoder[i]), idx.map((i) => labels[i]), { rate: 2 });
+  return (i) => predict(encoder[i]);
 }
 
 const accuracy = (model) => testIdx.filter((i) => model(i) === labels[i]).length / testIdx.length;
@@ -200,6 +227,9 @@ for (const n of SIZES) {
     meaningsFalseAlarms: Math.round(mean(fpM)),
     wordsMistakes: Math.round(mean(errW)),
     meaningsMistakes: Math.round(mean(errM)),
+    /* Draws where each approach made strictly fewer mistakes. */
+    wordsWins: errW.filter((e, i) => e < errM[i]).length,
+    meaningsWins: errM.filter((e, i) => e < errW[i]).length,
     draws: accW.length,
   };
   console.log(row);
@@ -275,8 +305,15 @@ for (const k of [2, 8]) {
   const acc = testIdx.filter((i) => (spammy[nearest(cent, meaning[i])] ? 1 : 0) === labels[i]).length / testIdx.length;
   const caught = testIdx.filter((i) => labels[i] === 1 && spammy[nearest(cent, meaning[i])]).length;
   const spamTotal = testIdx.filter((i) => labels[i] === 1).length;
+  const trainSpam = trainIdx.filter((i) => labels[i] === 1).length;
+  /* Call the spammiest group spam, with no other rule: what it costs. */
+  const top = share.indexOf(Math.max(...share));
+  const topMistakes = testIdx.filter((i) => (nearest(cent, meaning[i]) === top ? 1 : 0) !== labels[i]).length;
   groups[k] = {
     sizes,
+    spamCounts: spam,
+    trainSpam,
+    topGroupMistakes: topMistakes,
     spamShare: share.map((s) => Number((s * 100).toFixed(1))),
     heldOutAccuracy: Number((acc * 100).toFixed(1)),
     mistakes: mistakesK,
@@ -299,7 +336,95 @@ const sample = (label) => {
   return { body: messages[i].body, label: messages[i].label };
 };
 
+/* ------------------------------------------- GloVe: neighbours of one word */
+
+const PROBE = "ringtone";
+const cos = (a, b) => {
+  let d = 0;
+  let na = 0;
+  let nb = 0;
+  for (let t = 0; t < D; t++) {
+    d += a[t] * b[t];
+    na += a[t] * a[t];
+    nb += b[t] * b[t];
+  }
+  return d / Math.sqrt(na * nb);
+};
+const probe = { word: PROBE, neighbours: [] };
+{
+  const target = glove.get(PROBE);
+  const scored = [];
+  const rl2 = createInterface({ input: createReadStream(resolve(ROOT, "data/raw/glove.6B.50d.txt")) });
+  let vocab = 0;
+  for await (const line of rl2) {
+    vocab++;
+    const sp = line.indexOf(" ");
+    const w = line.slice(0, sp);
+    if (w === PROBE || !/^[a-z]+$/.test(w)) continue;
+    scored.push([w, cos(target, Float64Array.from(line.slice(sp + 1).split(" "), Number))]);
+  }
+  scored.sort((a, b) => b[1] - a[1]);
+  probe.vocab = vocab;
+  probe.neighbours = scored.slice(0, 5).map(([w, c]) => ({ word: w, cosine: Number(c.toFixed(3)) }));
+  console.log(probe);
+}
+
+/* ------------------------------- Oxford months, grouped with no labels at all */
+
+const oxford = (await readFile(resolve(ROOT, "data/raw/oxforddata.txt"), "utf8"))
+  .split("\n")
+  .map((line) => line.trim().split(/\s+/))
+  .filter((f) => /^\d{4}$/.test(f[0]) && +f[0] >= 1996 && +f[0] <= 2025)
+  .map((f) => ({ month: +f[1], tmax: Number(f[2].replace(/[*#]/g, "")), sun: Number(f[6].replace(/[*#]/g, "")) }))
+  .filter((r) => Number.isFinite(r.tmax) && Number.isFinite(r.sun));
+const weather = (() => {
+  const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+  const sd = (a) => Math.sqrt(mean(a.map((v) => (v - mean(a)) ** 2)));
+  const [mt, st, ms, ss] = [mean(oxford.map((r) => r.tmax)), sd(oxford.map((r) => r.tmax)), mean(oxford.map((r) => r.sun)), sd(oxford.map((r) => r.sun))];
+  const pts = oxford.map((r) => [(r.tmax - mt) / st, (r.sun - ms) / ss]);
+  let best = null;
+  for (let start = 0; start < 10; start++) {
+    const r = mulberry(SEED + 7 + start * 101);
+    let cent = [pts[Math.floor(r() * pts.length)], pts[Math.floor(r() * pts.length)]].map((c) => c.slice());
+    let assign = pts.map(() => 0);
+    for (let it = 0; it < 100; it++) {
+      const next = pts.map((p) => (cent.map((c) => (p[0] - c[0]) ** 2 + (p[1] - c[1]) ** 2).reduce((bi, d, j, all) => (d < all[bi] ? j : bi), 0)));
+      const moved = next.some((a, i) => a !== assign[i]);
+      assign = next;
+      cent = cent.map((c, j) => {
+        const g = pts.filter((_, i) => assign[i] === j);
+        return g.length ? [mean(g.map((p) => p[0])), mean(g.map((p) => p[1]))] : c;
+      });
+      if (!moved) break;
+    }
+    const inertia = pts.reduce((s2, p, i) => s2 + (p[0] - cent[assign[i]][0]) ** 2 + (p[1] - cent[assign[i]][1]) ** 2, 0);
+    if (!best || inertia < best.inertia) best = { inertia, assign };
+  }
+  const groups2 = [0, 1].map((j) => {
+    const g = oxford.filter((_, i) => best.assign[i] === j);
+    return {
+      months: g.length,
+      meanHigh: Number(mean(g.map((r) => r.tmax)).toFixed(1)),
+      meanSun: Math.round(mean(g.map((r) => r.sun))),
+      aprToSep: g.filter((r) => r.month >= 4 && r.month <= 9).length,
+    };
+  });
+  /* Warm group first. */
+  groups2.sort((a, b) => b.meanHigh - a.meanHigh);
+  return { months: oxford.length, groups: groups2 };
+})();
+console.log(weather);
+
+/* Chapter 1's model, for the "write like Carroll" task: every next
+   character of Alice was a label nobody wrote. Read from write.json. */
+const write = (() => {
+  const w = JSON.parse(readFileSync(resolve(ROOT, "public/data/write.json"), "utf8"));
+  const last = w.reel.curve[w.reel.curve.length - 1];
+  return { trainChars: w.corpus.trainChars, blind: w.blind, heldOut: last[2], steps: last[0] };
+})();
+
 const out = {
+  write,
   examples: { spam: sample(1), ham: sample(0) },
   split: { train: trainIdx.length, test: testIdx.length, seed: SEED },
   gloveCoverage: Number((covered * 100).toFixed(1)),
@@ -307,6 +432,8 @@ const out = {
   testSpam: testIdx.filter((i) => labels[i] === 1).length,
   curve,
   groups,
+  probe,
+  weather,
 };
 await mkdir(dirname(OUT), { recursive: true });
 await writeFile(OUT, JSON.stringify(out, null, 2) + "\n");

@@ -8,8 +8,10 @@ import { LabelCurve } from "@/components/machines/LabelCurve";
 import { WORKING_LINES } from "@/lib/nimoReactions";
 import { useIsPhone } from "@/lib/useMedia";
 import {
+  answerOf,
   APPROACH,
   type Approach,
+  decisive,
   type Choice,
   current,
   type LabelScene,
@@ -19,25 +21,23 @@ import {
   pick,
   type Round,
   ROUND_SIZE,
+  SOURCE,
+  SOURCE_ORDER,
   start as deal,
+  TASKS,
   verdict,
-  type YesNo,
 } from "@/lib/game/labelBudget";
 
 /**
- * Label Budget. Each round hands you some labelled messages and asks which
- * approach makes fewer mistakes on 1,115 new ones; one round has no labels at
- * all. The reveal draws the real learning curves with your budget marked.
+ * Label Budget. Three rounds give a real task and ask where its labels would
+ * come from; two give a number of spam labels and ask which approach makes
+ * fewer mistakes on 1,115 new texts. Every reveal is a measurement.
  */
 
 const rolls = () => Array.from({ length: 8 }, () => Math.random());
 const fmt = (n: number) => n.toLocaleString("en-GB");
 
 const APPROACHES: Approach[] = ["scratch", "pretrained"];
-const YES_NO: { id: YesNo; label: string; detail: string }[] = [
-  { id: "yes", label: "Yes", detail: "spam reads differently, so it gets a group of its own" },
-  { id: "no", label: "No", detail: "the groups split on something else" },
-];
 
 export function LabelBudget({ initialData: data }: { initialData: LabelsData }) {
   const [scene, setScene] = useState<LabelScene>(() => newScene());
@@ -52,12 +52,15 @@ export function LabelBudget({ initialData: data }: { initialData: LabelsData }) 
   const carryOn = useCallback(() => setScene((s) => next(s)), []);
 
   const r = current(scene);
+  /* Only clear wins count: in between, the draws split. */
+  const crossLow = data.curve.filter((x) => decisive(x) && answerOf(x) === "pretrained").at(-1)!.labelled;
+  const crossHigh = fmt(data.curve.find((x) => decisive(x) && answerOf(x) === "scratch")!.labelled);
   const revealed = scene.picked !== null;
   const correct = revealed && r && scene.picked === r.answer;
   const choices = (round: Round) =>
     round.kind === "budget"
       ? APPROACHES.map((a) => ({ id: a as Choice, label: APPROACH[a].label, detail: APPROACH[a].detail }))
-      : YES_NO.map((o) => ({ id: o.id as Choice, label: o.label, detail: o.detail }));
+      : SOURCE_ORDER.map((o) => ({ id: o as Choice, label: SOURCE[o].label, detail: SOURCE[o].detail }));
 
   useEffect(() => {
     if (!playing || scene.done || !r) return;
@@ -74,7 +77,7 @@ export function LabelBudget({ initialData: data }: { initialData: LabelsData }) 
   }, [playing, scene.done, r, choose, carryOn]);
 
   const question = (round: Round) => (
-    <div className="grid grid-cols-2 gap-2">
+    <div className={`grid gap-2 ${round.kind === "budget" ? "grid-cols-2" : "grid-cols-1 sm:grid-cols-3"}`}>
       {choices(round).map((c, i) => (
         <button
           key={c.id}
@@ -92,34 +95,36 @@ export function LabelBudget({ initialData: data }: { initialData: LabelsData }) 
 
   const reveal = (round: Round, choice: Choice, live: boolean) => {
     const ok = choice === round.answer;
+    const name = (c: Choice) =>
+      (round.kind === "budget" ? APPROACH[c as Approach].label : SOURCE[c as keyof typeof SOURCE].label).toLowerCase();
+    /* The small budget draws the curve only as far as the budget; the large one shows the cross. */
+    const shown =
+      round.kind === "budget" && round.answer === "pretrained"
+        ? data.curve.filter((x) => x.labelled <= round.row.labelled)
+        : data.curve;
     return (
       <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} aria-live={live ? "polite" : undefined}>
         <p className="mb-2 text-[0.875rem] leading-snug sm:text-[0.9375rem]">
-          <span className={`font-semibold ${ok ? "text-teal-text" : "text-pink-text"}`}>{ok ? "Right. " : "Not this time. "}</span>
-          {verdict(data, round, choice).replace(/^(Right\.|Not this time\.) /, "")}
+          <span className={`font-semibold ${ok ? "text-teal-text" : "text-pink-text"}`}>
+            {ok ? `Right: ${name(round.answer)}. ` : `Not this time: it was ${name(round.answer)}. `}
+          </span>
+          {verdict(data, round, choice)}
         </p>
-        {round.kind === "budget" ? (
+        {round.kind === "budget" && (
           <>
-            <LabelCurve curve={data.curve} flagNothing={data.testSpam} at={round.row.labelled} height={phone ? 150 : 170} />
+            <LabelCurve
+              curve={shown}
+              domain={data.curve}
+              flagNothing={data.testSpam}
+              at={round.row.labelled}
+              height={phone ? 150 : 170}
+            />
             <p className="text-ink-faint mt-1 text-[0.75rem] leading-snug">
-              <span className="text-blue-text font-semibold">Blue: from your labels.</span>{" "}
-              <span className="text-pink-text font-semibold">Pink: pretrained.</span> Yellow: your budget. Each point is
-              the average of {round.row.draws === 1 ? "one run on every label" : `${round.row.draws} different draws of that many labels`}.
+              <span className="text-blue-text font-semibold">Blue: your labels alone.</span>{" "}
+              <span className="text-pink-text font-semibold">Pink: pretrained.</span> Yellow: your budget. Each point
+              averages {round.row.draws === 1 ? "one run on every label" : `${round.row.draws} draws of that many labels`}.
             </p>
           </>
-        ) : (
-          <div className="grid grid-cols-2 gap-2">
-            {data.groups["2"].sizes.map((size, i) => (
-              <div key={i} className="border-ink/20 rounded-[2px] border p-2">
-                <p className="label text-ink-faint">Group {i + 1}</p>
-                <p className="data text-[0.8125rem]">{fmt(size)} messages</p>
-                <div className="bg-paper-sunk mt-1 h-2 w-full">
-                  <div className="bg-pink h-2" style={{ width: `${data.groups["2"].spamShare[i]}%` }} />
-                </div>
-                <p className="data text-pink-text mt-0.5 text-[0.75rem]">{Math.round(data.groups["2"].spamShare[i])}% spam</p>
-              </div>
-            ))}
-          </div>
         )}
         <button type="button" onClick={carryOn} className="plate misreg btn-primary font-display mt-3 px-5 py-2 font-bold sm:py-2.5">
           {scene.at + 1 >= scene.rounds.length ? "See the rules" : "Next"}
@@ -133,17 +138,15 @@ export function LabelBudget({ initialData: data }: { initialData: LabelsData }) 
       <>
         <p className="display-md mb-1">{fmt(round.row.labelled)} labels</p>
         <p className="mb-3 text-[0.9375rem] leading-snug">
-          You have {fmt(round.row.labelled)} text messages a person has labelled spam or not. Which way makes fewer
-          mistakes on {fmt(data.split.test)} new messages?
+          People have marked {fmt(round.row.labelled)} texts spam or not. Which way makes fewer mistakes on{" "}
+          {fmt(data.split.test)} new texts?
         </p>
       </>
     ) : (
       <>
-        <p className="display-md mb-1">No labels</p>
-        <p className="mb-3 text-[0.9375rem] leading-snug">
-          Nobody has labelled anything. A program sorts {fmt(data.split.train)} messages into two groups by what their
-          words mean. Will one of the groups be the spam?
-        </p>
+        <p className="label text-ink-faint mb-0.5">Where do the labels come from?</p>
+        <p className="display-md mb-1">{TASKS[round.task].title}</p>
+        <p className="mb-3 text-[0.9375rem] leading-snug">{TASKS[round.task].prompt(data)}</p>
       </>
     );
 
@@ -154,16 +157,16 @@ export function LabelBudget({ initialData: data }: { initialData: LabelsData }) 
       voice={WORKING_LINES}
       gameId="label-budget"
       name="Label Budget"
-      instruction="How many labels do you have? Pick the way that makes fewer mistakes."
+      instruction="Five calls: where a task's labels come from, then how to spend the labels you have."
       howToPlay={{
-        goal: "Pick the approach that makes fewer mistakes on new messages.",
+        goal: "Make the call an engineer makes before training anything.",
         steps: [
-          "Each round gives you some messages a person has labelled spam or not.",
-          "Learn from those labels alone, or start from word meanings learned first from text nobody labelled?",
-          "One round has no labels at all.",
+          "Three rounds give a real task. Do people write the labels, does the data label itself, or are there none and you look for groups?",
+          "Two rounds give you some spam labels. Learn from them alone, or start from a pretrained text encoder?",
+          "Every reveal shows what your pick would have done, measured.",
         ],
-        controls: "Tap or click, or press 1 or 2.",
-        scoring: "100 points for each right call. Every answer is a real measurement.",
+        controls: "Tap or click, or press 1 to 3.",
+        scoring: "100 points for each right call.",
       }}
       phase={!playing ? "ready" : scene.done ? "over" : "playing"}
       onStart={begin}
@@ -181,14 +184,14 @@ export function LabelBudget({ initialData: data }: { initialData: LabelsData }) 
           </p>
           <p className="label text-ink-faint mb-2">Where labels come from</p>
           <ul className="space-y-1.5 text-[0.9375rem] leading-snug">
-            <li><strong>Supervised:</strong> people supply the answers. Good, and slow to get.</li>
-            <li><strong>Unsupervised:</strong> no answers. It finds groups, not your question; a person still names them.</li>
-            <li><strong>Self-supervised:</strong> the answer is hidden in the data itself, like the next word. Free, so it scales to billions of examples. It is how chatbots learn to write.</li>
-            <li><strong>Few labels? Start pretrained.</strong> Many labels? Measure your own model too. Here the lines crossed between 200 and 500 labels.</li>
+            <li><strong>People label it (supervised):</strong> when only a person knows the answer you want, like which texts you call junk.</li>
+            <li><strong>The data labels itself (self-supervised):</strong> hide part, ask for it back. Free at any scale; it is how chatbots learn to write.</li>
+            <li><strong>No labels (unsupervised):</strong> it finds groups, like summer. Whether a group is the one you wanted is still a person&rsquo;s call.</li>
+            <li><strong>Few labels? Start pretrained. Many? Measure your own model too.</strong> Here pretrained won clearly up to {crossLow} labels, your own model from {crossHigh}; in between, measure both.</li>
           </ul>
         </div>
       }
-      footer={<>Every number is measured in this site&rsquo;s build on the SMS Spam Collection, scored on the same 1,115 held-back messages.</>}
+      footer={<>Every number is measured in this site&rsquo;s build: spam on the SMS Spam Collection, scored on the same 1,115 held-back texts; weather from the Met Office Oxford station.</>}
     >
       <div className="p-3 sm:p-5 md:p-6">
         {r ? (

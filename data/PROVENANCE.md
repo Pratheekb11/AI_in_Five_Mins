@@ -485,31 +485,50 @@ https://huggingface.co/distilbert/distilgpt2 (Apache 2.0).
 
 ## labels.json (AI engineer, chapter 4: Supervised, unsupervised, self-supervised)
 
-`node data/scripts/build-labels.mjs`, about two minutes, byte-identical on rerun.
+`node data/scripts/build-labels.mjs`. Byte-identical on rerun. The first run
+downloads `Xenova/all-MiniLM-L6-v2` from Hugging Face and caches every
+message's encoding in `data/raw/sms-minilm.json` (gitignored, about 4 min);
+later runs read the cache.
 
 - **Data:** SMS Spam Collection v.1, the same 80/20 split (seed 20260802) as
   every spam number on the site: 4,459 training messages, 1,115 held back,
   156 of them spam.
-- **From your labels (supervised, from scratch):** logistic regression on
-  which words appear, vocabulary taken only from the labelled messages;
-  full batch, 300 epochs, rate 0.5, L2 0.001.
-- **Pretrained (self-supervised meanings, frozen):** each message is the
-  average of its words' GloVe 6B 50-d vectors (GloVe covers 94.4% of word
-  uses); logistic regression on those 50 numbers, rate 2. GloVe was learned
-  without labels from 6 billion tokens (Pennington et al. 2014,
-  https://aclanthology.org/D14-1162/).
-- **Budgets:** 10, 20, 50, 100, 200, 500, 1,000 and all 4,459 labels. Each
-  budget below the full set is drawn ten times (redrawn until it holds at
-  least one spam and one ham) and averaged. A mistake is a missed spam or a
-  false alarm. Pretrained makes fewer mistakes up to 200 labels (67 against
-  79), labels alone from 500 (45 against 64); at all 4,459, 31 against 60.
-- **Unsupervised:** k-means on the meaning vectors of the training messages,
-  k = 2 and k = 8, ten seeded starts, lowest inertia kept. Two groups were
-  26.3% and 5.6% spam (calling either spam does no better than flagging
-  nothing: 156 mistakes). Eight groups: one 66.8% spam; naming it spam,
-  which uses the labels, catches 86 of 156 with 103 mistakes.
+- **From your labels:** logistic regression on which words appear,
+  vocabulary taken only from the labelled messages; full batch, 300 epochs,
+  rate 0.5, L2 0.001.
+- **Pretrained:** all-MiniLM-L6-v2, frozen, mean-pooled and normalised: 384
+  numbers per message (model card:
+  https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2, pretrained on
+  unlabelled text then trained contrastively on about a billion sentence
+  pairs; nothing labelled spam). Logistic regression on top, rate 2.
+- **Both** use class-balanced weights (each class half the loss): spam is
+  13%, and without balancing the word model raised no false alarms at any
+  budget, which flattered the encoder.
+- **Budgets:** 10, 20, 50, 100, 200, 500, 1,000 and all 4,459 labels. Below
+  the full set, ten draws each (redrawn until a draw holds a spam and a ham);
+  mistakes averaged and each draw's winner counted. Pretrained wins 20, 50,
+  100 in 10 of 10 draws (102/142, 54/113, 45/84 mistakes); your own labels
+  win 1,000 in 9 of 10 (28/36) and the full set (22/38, one run). 10, 200
+  and 500 split (pretrained 8 of 10, 7 of 10; yours 6 of 10) and **are never dealt in the game**: a
+  round is dealt only if its winner took at least 9 draws in 10.
 - **Not claimed:** that the crossover sits at 200-500 labels in general. It
-  belongs to this task and these two simple models; fine-tuning a whole
-  pretrained model is a different, usually stronger, baseline.
+  belongs to this task and these two models; fine-tuning the encoder itself
+  was not measured.
+- **Unsupervised, spam:** k-means on each training message's average GloVe
+  6B 50-d vector, k = 2 and 8, ten seeded starts, lowest inertia kept. Two
+  groups: 1,652 and 2,807 messages, 26.3% and 5.6% spam (434 of the 591
+  training spam in the first). Calling the spammier group spam makes 306
+  mistakes on the held-back messages, against 156 for flagging nothing.
+  Eight groups: one 66.8% spam.
+- **Unsupervised, weather:** Met Office Oxford, 360 months 1996-2025,
+  average high and sunshine, standardised, k-means k = 2, ten seeded starts.
+  Warm group 172 months (20.2°C, 190 hours of sun), 167 of them April to
+  September; cool group 188 (10.7°C, 86 hours).
+- **Self-supervised, words:** GloVe 6B 50-d (400,000 words), the five nearest
+  by cosine to "ringtone" among lowercase alphabetic words: downloads,
+  ringtones, perpetuum, spotify, itunes. Printed as measured.
+- **Self-supervised, characters:** chapter 1's numbers, read from
+  `write.json`: 127,964 training characters, cross-entropy 3.5835 nats
+  blind (36 characters) to 1.712 held out, about 5.5 in perplexity.
 - **Reel examples:** the first training spam and ham with at least eight
   words and no run of seven or more digits (no phone numbers).

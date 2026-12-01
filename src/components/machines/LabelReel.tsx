@@ -6,8 +6,9 @@ import type { LabelsData } from "@/lib/game/labelBudget";
 /**
  * Where a label comes from, told on one real message that changes in place:
  * a person stamps it (supervised), the stamp goes and the messages fall into
- * groups (unsupervised), a word is hidden and becomes its own label
- * (self-supervised), then a few stamps on top of free labels.
+ * groups (unsupervised), the text is cut before a word and the word becomes
+ * its own label (self-supervised), then a person's stamp on top of free labels.
+ * It teaches the three kinds and gives none of the game's answers away.
  */
 
 const STAGES = ["stamp", "groups", "hidden", "together"] as const;
@@ -26,7 +27,6 @@ export function LabelReel({ data }: { data: LabelsData }) {
   const word = hiddenWord(msg);
   const cut = msg.indexOf(word);
   const two = data.groups["2"];
-  const first = data.curve[0];
   const caption: Record<Stage, { label: string; caption: string }> = {
     stamp: {
       label: "Supervised",
@@ -34,15 +34,15 @@ export function LabelReel({ data }: { data: LabelsData }) {
     },
     groups: {
       label: "Unsupervised",
-      caption: `Take the labels away and sort ${fmt(data.split.train)} messages into two groups by what their words mean: unsupervised learning. The groups are real, but neither one is the spam: ${Math.round(two.spamShare[0])}% and ${Math.round(two.spamShare[1])}%.`,
+      caption: `Take the labels away and sort ${fmt(data.split.train)} messages into two groups by what their words mean: unsupervised learning. You get groups. What a group means, nothing in the data says; a person does.`,
     },
     hidden: {
       label: "Self-supervised",
-      caption: `Hide a word and ask for it back. The answer was in the text all along, so the label is free: self-supervised learning. Chatbots learn to write this way, guessing the next word billions of times. The word meanings used next came from 6 billion words, each word's neighbours its label.`,
+      caption: `Cut the text before a word and ask for the next one. The answer was in the text all along, so the label is free: self-supervised learning. Chatbots learn to write this way, guessing the next word billions of times.`,
     },
     together: {
       label: "Together",
-      caption: `Now give a model just ${first.labelled} labelled messages. Learning from them alone, it makes ${first.wordsMistakes} mistakes on ${fmt(data.split.test)} new messages. Start it from those free word meanings and it makes ${first.meaningsMistakes}.`,
+      caption: `Free labels first, to learn how text is written; then a few people's labels on top, for your task. That is pretraining, then fine-tuning. How many labels you can afford decides which pays off.`,
     },
   };
   const steps: ReelStep[] = STAGES.map((s, i) => {
@@ -62,9 +62,8 @@ export function LabelReel({ data }: { data: LabelsData }) {
       tone={stage === "together" ? "good" : undefined}
       footnote={
         <>
-          The message and the counts are real: SMS Spam Collection, 1,115
-          messages held back for testing. Groups by k-means on GloVe word
-          meanings.
+          The message and the group sizes are real: SMS Spam Collection.
+          Groups by k-means on GloVe word meanings, with no labels.
         </>
       }
     >
@@ -75,9 +74,9 @@ export function LabelReel({ data }: { data: LabelsData }) {
               <>
                 {msg.slice(0, cut)}
                 <span className="bg-yellow-wash text-yellow-text border-yellow/50 inline-block rounded-[2px] border px-1 font-semibold">
-                  {stage === "together" ? word : "?".repeat(Math.min(word.length, 8))}
+                  {stage === "together" ? word : "?".repeat(word.length)}
                 </span>
-                {msg.slice(cut + word.length)}
+                <span className={stage === "together" ? "" : "opacity-20"}>{msg.slice(cut + word.length)}</span>
               </>
             ) : (
               msg
@@ -93,7 +92,7 @@ export function LabelReel({ data }: { data: LabelsData }) {
             spam
           </span>
           <p className={`label text-ink-faint mt-2 transition-opacity duration-500 ${hide ? "opacity-100" : "opacity-0"}`}>
-            {stage === "together" ? "the free label and a person's label, together" : "label: the hidden word, free"}
+            {stage === "together" ? "the free label and a person's label, together" : "label: the next word, free"}
           </p>
         </div>
 
@@ -105,29 +104,11 @@ export function LabelReel({ data }: { data: LabelsData }) {
             <div key={i} className="border-ink/20 rounded-[2px] border p-2">
               <p className="label text-ink-faint">Group {i + 1}</p>
               <p className="data text-[0.8125rem]">{fmt(size)} messages</p>
-              <div className="bg-paper-sunk mt-1 h-2 w-full">
-                <div className="bg-pink h-2 transition-[width] duration-700" style={{ width: `${stage === "groups" ? two.spamShare[i] : 0}%` }} />
-              </div>
-              <p className="data text-pink-text mt-0.5 text-[0.75rem]">{Math.round(two.spamShare[i])}% spam</p>
+              <p className="text-ink-faint mt-0.5 text-[0.75rem]">no name, no label</p>
             </div>
           ))}
         </div>
 
-        <div
-          className={`grid grid-cols-2 gap-2 transition-opacity duration-500 ${stage === "together" ? "opacity-100" : "opacity-30"}`}
-          aria-hidden={stage !== "together"}
-        >
-          <div className="border-ink/20 rounded-[2px] border p-2">
-            <p className="label text-ink-faint">{first.labelled} labels alone</p>
-            <p className="data text-blue-text text-[1.25rem] font-bold">{stage === "together" ? first.wordsMistakes : "?"}</p>
-            <p className="text-ink-faint text-[0.75rem]">mistakes</p>
-          </div>
-          <div className="border-ink/20 rounded-[2px] border p-2">
-            <p className="label text-ink-faint">{first.labelled} labels, pretrained</p>
-            <p className="data text-pink-text text-[1.25rem] font-bold">{stage === "together" ? first.meaningsMistakes : "?"}</p>
-            <p className="text-ink-faint text-[0.75rem]">mistakes</p>
-          </div>
-        </div>
       </div>
     </Reel>
   );

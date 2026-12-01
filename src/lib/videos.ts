@@ -61,7 +61,7 @@ export const VIDEOS: Record<string, Video> = {
     youtubeId: "zjkBMFhNj_g",
     title: "[1hr Talk] Intro to Large Language Models",
     channel: "Andrej Karpathy",
-    why: "Pretraining on the next word, then fine-tuning on labelled examples: this chapter's three kinds of label in a real LLM.",
+    why: "An hour-long talk: pretraining on the next word, then fine-tuning on examples people wrote. This chapter's free labels and paid ones, in a real LLM.",
   },
   backpropagation: {
     youtubeId: "VMj-3S1tku0",

@@ -1,4 +1,10 @@
 {
+  "write": {
+    "trainChars": 127964,
+    "blind": 3.5835,
+    "heldOut": 1.712,
+    "steps": 20000
+  },
   "examples": {
     "spam": {
       "body": "You will be receiving this week's Triple Echo ringtone shortly. Enjoy it!",
@@ -20,98 +26,114 @@
   "curve": [
     {
       "labelled": 10,
-      "words": 86.8,
-      "meanings": 90,
-      "wordsCaught": 9,
-      "meaningsCaught": 104,
+      "words": 87.4,
+      "meanings": 90.9,
+      "wordsCaught": 15,
+      "meaningsCaught": 59,
       "wordsFalseAlarms": 0,
-      "meaningsFalseAlarms": 59,
-      "wordsMistakes": 148,
-      "meaningsMistakes": 111,
+      "meaningsFalseAlarms": 5,
+      "wordsMistakes": 141,
+      "meaningsMistakes": 101,
+      "wordsWins": 0,
+      "meaningsWins": 8,
       "draws": 10
     },
     {
       "labelled": 20,
-      "words": 86.7,
-      "meanings": 90.4,
-      "wordsCaught": 8,
-      "meaningsCaught": 89,
+      "words": 87.2,
+      "meanings": 90.9,
+      "wordsCaught": 14,
+      "meaningsCaught": 61,
       "wordsFalseAlarms": 0,
-      "meaningsFalseAlarms": 40,
-      "wordsMistakes": 148,
-      "meaningsMistakes": 107,
+      "meaningsFalseAlarms": 7,
+      "wordsMistakes": 142,
+      "meaningsMistakes": 102,
+      "wordsWins": 0,
+      "meaningsWins": 10,
       "draws": 10
     },
     {
       "labelled": 50,
-      "words": 88.2,
-      "meanings": 92.1,
-      "wordsCaught": 25,
-      "meaningsCaught": 110,
+      "words": 89.9,
+      "meanings": 95.2,
+      "wordsCaught": 43,
+      "meaningsCaught": 111,
       "wordsFalseAlarms": 0,
-      "meaningsFalseAlarms": 42,
-      "wordsMistakes": 131,
-      "meaningsMistakes": 88,
+      "meaningsFalseAlarms": 8,
+      "wordsMistakes": 113,
+      "meaningsMistakes": 54,
+      "wordsWins": 0,
+      "meaningsWins": 10,
       "draws": 10
     },
     {
       "labelled": 100,
-      "words": 90.2,
-      "meanings": 93.6,
-      "wordsCaught": 47,
-      "meaningsCaught": 112,
+      "words": 92.4,
+      "meanings": 96,
+      "wordsCaught": 72,
+      "meaningsCaught": 125,
       "wordsFalseAlarms": 0,
-      "meaningsFalseAlarms": 27,
-      "wordsMistakes": 109,
-      "meaningsMistakes": 71,
+      "meaningsFalseAlarms": 14,
+      "wordsMistakes": 84,
+      "meaningsMistakes": 45,
+      "wordsWins": 0,
+      "meaningsWins": 10,
       "draws": 10
     },
     {
       "labelled": 200,
-      "words": 92.9,
-      "meanings": 94,
-      "wordsCaught": 77,
-      "meaningsCaught": 113,
-      "wordsFalseAlarms": 0,
-      "meaningsFalseAlarms": 24,
-      "wordsMistakes": 79,
-      "meaningsMistakes": 67,
+      "words": 95.3,
+      "meanings": 96.4,
+      "wordsCaught": 105,
+      "meaningsCaught": 138,
+      "wordsFalseAlarms": 2,
+      "meaningsFalseAlarms": 22,
+      "wordsMistakes": 53,
+      "meaningsMistakes": 41,
+      "wordsWins": 2,
+      "meaningsWins": 7,
       "draws": 10
     },
     {
       "labelled": 500,
-      "words": 96,
-      "meanings": 94.3,
-      "wordsCaught": 112,
-      "meaningsCaught": 114,
-      "wordsFalseAlarms": 0,
-      "meaningsFalseAlarms": 22,
-      "wordsMistakes": 45,
-      "meaningsMistakes": 64,
+      "words": 97.1,
+      "meanings": 96.6,
+      "wordsCaught": 127,
+      "meaningsCaught": 143,
+      "wordsFalseAlarms": 4,
+      "meaningsFalseAlarms": 24,
+      "wordsMistakes": 33,
+      "meaningsMistakes": 37,
+      "wordsWins": 6,
+      "meaningsWins": 4,
       "draws": 10
     },
     {
       "labelled": 1000,
-      "words": 96.5,
-      "meanings": 94.6,
-      "wordsCaught": 117,
-      "meaningsCaught": 114,
-      "wordsFalseAlarms": 0,
-      "meaningsFalseAlarms": 19,
-      "wordsMistakes": 40,
-      "meaningsMistakes": 60,
+      "words": 97.5,
+      "meanings": 96.8,
+      "wordsCaught": 133,
+      "meaningsCaught": 145,
+      "wordsFalseAlarms": 5,
+      "meaningsFalseAlarms": 26,
+      "wordsMistakes": 28,
+      "meaningsMistakes": 36,
+      "wordsWins": 9,
+      "meaningsWins": 1,
       "draws": 10
     },
     {
       "labelled": 4459,
-      "words": 97.2,
-      "meanings": 94.6,
-      "wordsCaught": 125,
-      "meaningsCaught": 114,
-      "wordsFalseAlarms": 0,
-      "meaningsFalseAlarms": 18,
-      "wordsMistakes": 31,
-      "meaningsMistakes": 60,
+      "words": 98,
+      "meanings": 96.6,
+      "wordsCaught": 141,
+      "meaningsCaught": 147,
+      "wordsFalseAlarms": 7,
+      "meaningsFalseAlarms": 29,
+      "wordsMistakes": 22,
+      "meaningsMistakes": 38,
+      "wordsWins": 1,
+      "meaningsWins": 0,
       "draws": 1
     }
   ],
@@ -121,6 +143,12 @@
         1652,
         2807
       ],
+      "spamCounts": [
+        434,
+        157
+      ],
+      "trainSpam": 591,
+      "topGroupMistakes": 306,
       "spamShare": [
         26.3,
         5.6
@@ -141,6 +169,18 @@
         680,
         479
       ],
+      "spamCounts": [
+        18,
+        0,
+        27,
+        215,
+        0,
+        6,
+        5,
+        320
+      ],
+      "trainSpam": 591,
+      "topGroupMistakes": 103,
       "spamShare": [
         1.7,
         0,
@@ -156,5 +196,48 @@
       "spamCaught": 86,
       "spamTotal": 156
     }
+  },
+  "probe": {
+    "word": "ringtone",
+    "neighbours": [
+      {
+        "word": "downloads",
+        "cosine": 0.764
+      },
+      {
+        "word": "ringtones",
+        "cosine": 0.741
+      },
+      {
+        "word": "perpetuum",
+        "cosine": 0.733
+      },
+      {
+        "word": "spotify",
+        "cosine": 0.708
+      },
+      {
+        "word": "itunes",
+        "cosine": 0.705
+      }
+    ],
+    "vocab": 400000
+  },
+  "weather": {
+    "months": 360,
+    "groups": [
+      {
+        "months": 172,
+        "meanHigh": 20.2,
+        "meanSun": 190,
+        "aprToSep": 167
+      },
+      {
+        "months": 188,
+        "meanHigh": 10.7,
+        "meanSun": 86,
+        "aprToSep": 13
+      }
+    ]
   }
 }

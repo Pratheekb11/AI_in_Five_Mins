@@ -10,15 +10,20 @@ import type { CurveRow } from "@/lib/game/labelBudget";
  */
 
 const W = 340;
-const PAD = { left: 34, right: 12, top: 12, bottom: 30 };
+const PAD = { left: 30, right: 14, top: 18, bottom: 30 };
+/* Room either side of the first and last budget, so a marker never sits on an axis. */
+const INSET = 10;
 
 export function LabelCurve({
   curve,
+  domain = curve,
   flagNothing,
   at,
   height = 170,
 }: {
   curve: CurveRow[];
+  /** Rows that set the x axis, so a partial curve keeps the full scale. */
+  domain?: CurveRow[];
   /** Mistakes made by calling every message ham. */
   flagNothing: number;
   /** The budget to mark, if any. */
@@ -26,10 +31,11 @@ export function LabelCurve({
   height?: number;
 }) {
   const H = height;
-  const xs = curve.map((r) => r.labelled);
+  const xs = domain.map((r) => r.labelled);
   const [lx0, lx1] = [Math.log10(Math.min(...xs)), Math.log10(Math.max(...xs))];
   const yMax = Math.ceil((flagNothing * 1.08) / 20) * 20;
-  const x = (n: number) => PAD.left + ((Math.log10(n) - lx0) / (lx1 - lx0)) * (W - PAD.left - PAD.right);
+  const x = (n: number) =>
+    PAD.left + INSET + ((Math.log10(n) - lx0) / (lx1 - lx0)) * (W - PAD.left - PAD.right - 2 * INSET);
   const y = (v: number) => PAD.top + (1 - v / yMax) * (H - PAD.top - PAD.bottom);
   const path = (key: "wordsMistakes" | "meaningsMistakes") =>
     curve.map((r, i) => `${i ? "L" : "M"}${x(r.labelled).toFixed(1)},${y(r[key]).toFixed(1)}`).join(" ");
@@ -45,20 +51,20 @@ export function LabelCurve({
     >
       <line x1={PAD.left} x2={W - PAD.right} y1={H - PAD.bottom} y2={H - PAD.bottom} stroke="currentColor" strokeOpacity={0.35} />
       <line x1={PAD.left} x2={PAD.left} y1={PAD.top} y2={H - PAD.bottom} stroke="currentColor" strokeOpacity={0.35} />
-      {[0, yMax].map((v) => (
+      {Array.from({ length: Math.floor(yMax / 50) + 1 }, (_, i) => i * 50).map((v) => (
         <text key={v} x={PAD.left - 4} y={y(v) + 4} textAnchor="end" fontSize="10" className="fill-ink-faint font-data">
           {v}
         </text>
       ))}
-      <text x={PAD.left + 4} y={PAD.top + 9} fontSize="10" className="fill-ink-faint">
-        mistakes on 1,115 new messages
+      <text x={PAD.left} y={PAD.top - 7} fontSize="10" className="fill-ink-faint">
+        mistakes on 1,115 new texts
       </text>
-      {ticks.map((t, i) => (
+      {ticks.map((t) => (
         <text
           key={t}
           x={x(t)}
           y={H - PAD.bottom + 12}
-          textAnchor={i === 0 ? "start" : i === ticks.length - 1 ? "end" : "middle"}
+          textAnchor="middle"
           fontSize="10"
           className="fill-ink-faint font-data"
         >
@@ -78,7 +84,7 @@ export function LabelCurve({
         strokeOpacity={0.5}
         strokeDasharray="4 4"
       />
-      <text x={W - PAD.right} y={y(flagNothing) - 4} textAnchor="end" fontSize="10" className="fill-ink-faint">
+      <text x={x(300)} y={y(flagNothing) - 4} textAnchor="middle" fontSize="10" className="fill-ink-faint">
         flag nothing
       </text>
 

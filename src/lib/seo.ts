@@ -324,7 +324,7 @@ const SEO: Record<string, LessonSeo> = {
   "where-labels-come-from": {
     title: "Supervised vs unsupervised vs self-supervised",
     description:
-      "Where a model's answers come from, measured on real spam: few labels, start pretrained; many, train your own. And why the next word is a free label.",
+      "Where a model's answers come from: people, the data itself, or nowhere. Measured on real spam and weather, with when pretrained beats your own labels.",
     keywords: [
       "supervised vs unsupervised learning",
       "what is self-supervised learning",

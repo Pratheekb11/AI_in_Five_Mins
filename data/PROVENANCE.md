@@ -786,3 +786,33 @@ later runs read the cache.
   overconfidence; a reviewer's paired bootstrap put the rise inside noise
   (95% interval [-0.0013, +0.0117]) and three mislabelled jokes carried most
   of it, so that claim was dropped and the jokes became the lesson.
+
+## validation.json (AI engineer, chapter 6: Validation, learning or memorising?)
+
+`node data/scripts/build-validation.mjs`. Byte-identical on rerun, about four
+and a half minutes.
+
+- **Early stopping:** chapter 1's character model (context 5, embedding 10,
+  128 hidden, batch 32, plain SGD at rate 0.1, 4,000 steps) on Alice's
+  Adventures in Wonderland, cut into three blocks that never overlap: the
+  first 80% to train from (113,746 characters), the next 10% to validate on,
+  the last 10% to test on. Runs on slices of 1,500, 3,000, 6,000 and 12,000
+  characters and on the whole training block, seeds 1 to 3. Every 100 steps,
+  mean loss in nats on 2,000 fixed sampled positions of the run's own slice,
+  of validation and of test.
+- **What the game prints:** e to the minus the loss, the geometric mean of
+  the probability on the real next letter. On 3,000 characters (seed 1) the
+  held-back chance peaks at 7.12% at step 700 and ends at 3.28% while the
+  practice chance climbs from 2.8% to 56%. On the whole training block the
+  best is at step 4,000. Mission 1 counts any step within 3% of the best
+  chance as best (steps 500 to 800).
+- **Letters right was measured and not used.** The share of positions where
+  the likeliest letter is the real one peaks at 34.0% at step 1,600 and ends
+  at 30.7% on the same run, inside the step-to-step noise. Loss shows the
+  memorising; top-1 accuracy barely does.
+- **Leaks:** the SMS Spam Collection with the site's split (seed 20260802,
+  80/20). 118 of the 1,115 test texts (36 of them spam) are also in training
+  word for word. A lookup table (the label of an exact copy seen in training,
+  else not spam) scores 89.24% on all, 100% on the copies, and catches 0 of
+  120 spam among the 997 fresh texts. Naive Bayes: 98.65% on all, 98.5% on
+  fresh.

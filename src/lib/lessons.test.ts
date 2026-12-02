@@ -23,10 +23,12 @@ describe("habits", () => {
 });
 
 describe("coming next", () => {
-  it("points the last built engineer chapter at the chapter being built", () => {
-    const soon = comingNext("loss-vs-accuracy");
-    expect(soon?.number).toBe(6);
-    expect(soon?.title).toMatch(/validation/i);
+  it("lets chapter 5 hand over to chapter 6 like any other lesson", () => {
+    expect(comingNext("loss-vs-accuracy")).toBeUndefined();
+  });
+
+  it("announces nothing after chapter 6 until a chapter 7 is on the way", () => {
+    expect(comingNext("validation")).toBeUndefined();
   });
 
   it("lets chapter 4 hand over to chapter 5 like any other lesson", () => {

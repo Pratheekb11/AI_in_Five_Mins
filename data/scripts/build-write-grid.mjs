@@ -66,6 +66,7 @@ if (process.argv[2] === "--one") {
     steps: STEPS,
     every: EVERY,
     checkpoints: FRAMES,
+    accuracy: true,
   });
   process.send({ ...run, seconds: Math.round((Date.now() - t0) / 1000) });
   process.exit(0);
@@ -73,7 +74,7 @@ if (process.argv[2] === "--one") {
 
 /* ------------------------------------------------------------- the pool -- */
 
-const cacheFile = (p) => resolve(CACHE, `${p.learningRate}-${p.trainChars}-${STEPS}-${EVERY}-${SEED_OF_GRID}-${FRAMES.join("_")}.json`);
+const cacheFile = (p) => resolve(CACHE, `${p.learningRate}-${p.trainChars}-${STEPS}-${EVERY}-${SEED_OF_GRID}-${FRAMES.join("_")}-acc.json`);
 
 async function runChild(i) {
   const file = cacheFile(PLAN[i]);

@@ -375,8 +375,9 @@ https://huggingface.co/distilbert/distilgpt2 (Apache 2.0).
   `write.json` and comparing bytes: identical.
 - Grid: 8 learning rates (0.00003, 0.0003, 0.003, 0.03, 0.1, 0.3, 3, 10) x 4
   practice sizes (2,000 / 16,000 / 64,000 characters, and the whole 127,959),
-  one seed, 20,000 steps of plain SGD, loss on 2,000 fixed positions every 250
-  steps, writing sampled at steps 500, 2,000, 8,000 and the end. Rate 1 was
+  one seed, 20,000 steps of plain SGD, loss and next-letter accuracy (the
+  share of positions where its likeliest next character was the real one) on
+  2,000 fixed positions every 250 steps, writing sampled at steps 500, 2,000, 8,000 and the end. Rate 1 was
   trained and dropped: its runs sat 0.01 from a label's line.
 - Labels, by measurement, in order: broke (practice loss above blind + 0.5, or
   not finite), recited / memorising (practice 1.2+ below new text, with / without

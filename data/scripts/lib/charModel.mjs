@@ -65,6 +65,7 @@ export function makeTrainer({ ALPHABET, V, INDEX, DATA, SPLIT }) {
     steps,
     every,
     decayAt = null,
+    accuracy = false,
   }) {
     const r = rng(SEED + seed);
     const gauss = () => {
@@ -123,16 +124,21 @@ export function makeTrainer({ ALPHABET, V, INDEX, DATA, SPLIT }) {
 
     const windowAt = (pos) => DATA.subarray(pos - CONTEXT, pos);
 
-    /** Mean surprise, in nats, over a fixed set of positions. */
+    /** Mean surprise, in nats, over a fixed set of positions, and the share
+     *  of those positions where its likeliest next character was the real one. */
     function loss(lo, hi, seedE) {
       const re = rng(seedE);
       let s = 0;
+      let right = 0;
       for (let i = 0; i < EVAL_POSITIONS; i++) {
         const pos = lo + CONTEXT + Math.floor(re() * (hi - lo - CONTEXT));
         forward(windowAt(pos));
         s -= Math.log(Math.max(p[DATA[pos]], 1e-300));
+        let top = 0;
+        for (let k = 1; k < V; k++) if (p[k] > p[top]) top = k;
+        if (top === DATA[pos]) right += 1;
       }
-      return s / EVAL_POSITIONS;
+      return [s / EVAL_POSITIONS, right / EVAL_POSITIONS];
     }
 
     /** What it writes, starting from a blank line. Same seed every time, so
@@ -159,12 +165,16 @@ export function makeTrainer({ ALPHABET, V, INDEX, DATA, SPLIT }) {
     const curve = [];
     const samples = [];
     const record = (step) => {
-      const tr = loss(0, trainEnd, SEED + 1);
-      const ho = loss(SPLIT, DATA.length, SEED + 2);
+      const [tr, trAcc] = loss(0, trainEnd, SEED + 1);
+      const [ho, hoAcc] = loss(SPLIT, DATA.length, SEED + 2);
       /* A run that has gone to infinity stops being recorded: JSON has no
          Infinity, and the chart already says where it left. */
       if (!Number.isFinite(tr) || !Number.isFinite(ho)) return false;
-      curve.push([step, round4(tr), round4(ho)]);
+      curve.push(
+        accuracy
+          ? [step, round4(tr), round4(ho), round4(trAcc), round4(hoAcc)]
+          : [step, round4(tr), round4(ho)],
+      );
       if (checkpoints.includes(step))
         samples.push({ step, train: round4(tr), heldOut: round4(ho), text: write(SAMPLE_CHARS) });
       return true;

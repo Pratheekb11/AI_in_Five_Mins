@@ -3,38 +3,35 @@
 import { motion } from "motion/react";
 import { useCallback, useEffect, useState } from "react";
 import { GameShell } from "@/components/game/GameShell";
-import { LossChart, type LossLine } from "@/components/machines/LossChart";
 import { WORKING_LINES } from "@/lib/nimoReactions";
 import { useGameLoop } from "@/lib/game/useGameLoop";
-import { useIsPhone } from "@/lib/useMedia";
-import type { CurvePoint } from "@/lib/game/fixTheRun";
 import {
   advance,
-  endOf,
   frameAt,
   type GridData,
   type GridFrame,
-  type GridRun,
+  guessesAt,
   hint,
+  type Knob,
   lastFrame,
   MISSIONS,
   missionOf,
   newScene,
   nextMission,
   playing,
-  setRate,
-  setSize,
-  settle,
+  rateLabel,
+  runAt,
   sizeLabel,
-  train,
+  turn,
   type TrainScene,
   verdict,
 } from "@/lib/game/trainYourOwn";
 
 /**
- * Train Your Own. Two sliders and a Train button; every setting is a real run
- * trained in the build. Four missions: make it learn, break it, make it copy,
- * make it write. The curve and the model's own writing play out together.
+ * Train Your Own. Each mission hands over one knob; turning it replays the
+ * real run at that setting at once. What it shows is what anyone can read:
+ * how often it guesses the next letter right, on its own pages and on pages
+ * it never saw, and what it writes.
  */
 
 let cached: Promise<GridData> | null = null;
@@ -49,16 +46,9 @@ function loadGrid(): Promise<GridData> {
   return cached;
 }
 
-/** The curve as far as playback has got. */
-function upTo(curve: CurvePoint[], t: number): CurvePoint[] {
-  if (t >= 1) return curve;
-  const reached = t * curve[curve.length - 1][0];
-  return curve.filter(([s]) => s <= reached);
-}
-
 /** Its writing, with words found in the book in teal and copied stretches in pink. */
 function Writing({ frame }: { frame: GridFrame }) {
-  const marks: { a: number; b: number; copy: boolean }[] = [
+  const marks = [
     ...frame.copied.spans.map(([a, b]) => ({ a, b, copy: true })),
     ...frame.words.spans
       .filter(([a, b]) => !frame.copied.spans.some(([c, d]) => a < d && b > c))
@@ -82,62 +72,128 @@ function Writing({ frame }: { frame: GridFrame }) {
   return <>{parts}</>;
 }
 
-function Slider({
+/**
+ * A picture of what step size means, not a measurement of the model: one knob
+ * on a bowl-shaped hill, stepping downhill by the slider's amount. Small steps
+ * creep, medium ones land, big ones bounce, huge ones fly out. Each position is
+ * real gradient descent on y = x², x ← x − step × 2x, so the picture follows
+ * its own arithmetic rather than being drawn by hand.
+ */
+const HILL_STEPS = [0.004, 0.03, 0.12, 0.3, 0.45, 0.7, 1.05, 1.25];
+function StepHill({ stop }: { stop: number }) {
+  const eta = HILL_STEPS[Math.min(stop, HILL_STEPS.length - 1)];
+  const W = 132;
+  const H = 54;
+  const px = (x: number) => W / 2 + x * 38;
+  /* A valley: lowest in the middle, so screen y is largest at x = 0. */
+  const py = (x: number) => H - 4 - x * x * 15;
+  const xs = [-1.3];
+  for (let i = 0; i < 6; i++) xs.push(xs[i] - eta * 2 * xs[i]);
+  const bowl = Array.from({ length: 41 }, (_, i) => -1.7 + (i * 3.4) / 40)
+    .map((x, i) => `${i ? "L" : "M"}${px(x).toFixed(1)},${py(x).toFixed(1)}`)
+    .join(" ");
+  const hops = xs.slice(1).map((x, i) => {
+    const a = xs[i];
+    const mid = (px(a) + px(x)) / 2;
+    const lift = Math.min(py(a), py(x)) - 4 - Math.abs(px(x) - px(a)) * 0.2;
+    return `M${px(a).toFixed(1)},${py(a).toFixed(1)} Q${mid.toFixed(1)},${lift.toFixed(1)} ${px(x).toFixed(1)},${py(x).toFixed(1)}`;
+  });
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="h-12 w-28 shrink-0 overflow-hidden" aria-hidden="true">
+      <path d={bowl} fill="none" stroke="currentColor" strokeOpacity={0.35} strokeWidth={1.5} />
+      {hops.map((d, i) => (
+        <path
+          key={`${stop}-${i}`}
+          d={d}
+          fill="none"
+          stroke="var(--blue)"
+          strokeWidth={1.3}
+          strokeDasharray="2 2"
+          className="[animation:ink-pop_0.3s_ease-out_both]"
+          style={{ animationDelay: `${i * 0.08}s` }}
+        />
+      ))}
+      {xs.map((x, i) => (
+        <circle
+          key={`${stop}-c${i}`}
+          cx={px(x)}
+          cy={py(x)}
+          r={i === xs.length - 1 ? 3.6 : 1.6}
+          fill={i === xs.length - 1 ? "var(--pink)" : "var(--blue)"}
+          className="[animation:ink-pop_0.3s_ease-out_both]"
+          style={{ animationDelay: `${i * 0.08}s` }}
+        />
+      ))}
+    </svg>
+  );
+}
+
+function KnobControl({
   id,
-  label,
+  title,
   value,
+  shown,
+  explain,
   max,
   low,
   high,
-  shown,
   disabled,
-  onChange,
+  picture,
+  onTurn,
 }: {
   id: string;
-  label: string;
+  title: string;
   value: number;
+  shown: string;
+  explain: string;
   max: number;
   low: string;
   high: string;
-  shown: string;
   disabled: boolean;
-  onChange: (v: number) => void;
+  picture?: React.ReactNode;
+  onTurn: (v: number) => void;
 }) {
   return (
-    <div>
-      <div className="flex items-baseline justify-between gap-2">
-        <label htmlFor={id} className="text-[0.875rem] font-semibold">
-          {label}
+    <div className="flex items-center gap-3">
+      <div className="min-w-0 grow">
+        <label htmlFor={id} className="block text-[0.9375rem] leading-tight font-semibold">
+          {title}: <span className="text-blue-text">{shown}</span>
         </label>
-        <output htmlFor={id} className="data text-ink-soft text-[0.8125rem]">
-          {shown}
-        </output>
+        <p className="text-ink-soft mb-1 text-[0.8125rem] leading-snug">{explain}</p>
+        <input
+          id={id}
+          type="range"
+          min={0}
+          max={max}
+          step={1}
+          value={value}
+          disabled={disabled}
+          onChange={(e) => onTurn(Number(e.target.value))}
+          className="accent-blue h-2 w-full disabled:opacity-50"
+        />
+        <div className="text-ink-faint flex justify-between text-[0.75rem]">
+          <span>{low}</span>
+          <span>{high}</span>
+        </div>
       </div>
-      <input
-        id={id}
-        type="range"
-        min={0}
-        max={max}
-        step={1}
-        value={value}
-        disabled={disabled}
-        onChange={(e) => onChange(Number(e.target.value))}
-        className="accent-blue h-2 w-full disabled:opacity-50"
-      />
-      <div className="text-ink-faint flex justify-between text-[0.75rem]">
-        <span>{low}</span>
-        <span>{high}</span>
-      </div>
+      {picture}
     </div>
   );
 }
 
-function linesFor(run: GridRun, t: number): LossLine[] {
-  const pts = upTo(run.curve, t);
-  return [
-    { id: `${run.id}-train`, points: pts.map(([s, tr]) => [s, tr]), ink: "blue" },
-    { id: `${run.id}-new`, points: pts.map(([s, , h]) => [s, h]), ink: "pink" },
-  ];
+function Bar({ label, value, ink }: { label: string; value: number; ink: "blue" | "pink" }) {
+  return (
+    <div className="grid grid-cols-[minmax(0,9.5rem)_1fr_2.75rem] items-center gap-2 text-[0.8125rem]">
+      <span className={ink === "blue" ? "text-blue-text" : "text-pink-text"}>{label}</span>
+      <span className="bg-paper-sunk border-ink/15 h-3 overflow-hidden rounded-[2px] border">
+        <span
+          className={`block h-full transition-[width] duration-150 ${ink === "blue" ? "bg-blue" : "bg-pink"}`}
+          style={{ width: `${Math.round(value * 100)}%` }}
+        />
+      </span>
+      <span className="data text-right font-bold tabular-nums">{Math.round(value * 100)}%</span>
+    </div>
+  );
 }
 
 export function TrainYourOwn({ initialData }: { initialData?: GridData } = {}) {
@@ -147,7 +203,6 @@ export function TrainYourOwn({ initialData }: { initialData?: GridData } = {}) {
     initialData ? newScene(initialData) : null,
   );
   const [started, setStarted] = useState(false);
-  const phone = useIsPhone();
 
   useEffect(() => {
     if (initialData) return;
@@ -173,131 +228,125 @@ export function TrainYourOwn({ initialData }: { initialData?: GridData } = {}) {
     setStarted(true);
   }, [data]);
 
-  const press = useCallback(() => {
-    if (!data) return;
-    setScene((s) => (s ? (playing(s) ? settle(s) : train(data, s)) : s));
-  }, [data]);
-  const onward = useCallback(() => setScene((s) => (s ? nextMission(s) : s)), []);
+  const turnKnob = useCallback(
+    (knob: Knob, v: number) => setScene((s) => (s && data ? turn(data, s, knob, v) : s)),
+    [data],
+  );
+  const onward = useCallback(() => setScene((s) => (s && data ? nextMission(data, s) : s)), [data]);
 
-  const run = data && scene?.shown ? data.runs.find((r) => r.id === scene.shown)! : null;
+  const mission = scene ? missionOf(scene) : MISSIONS[0];
+  const run = data && scene ? runAt(data, scene.rate, scene.size) : null;
   const t = scene?.t ?? 1;
   const settled = !!scene && !playing(scene);
-  const mission = scene ? missionOf(scene) : MISSIONS[0];
   const frame = run ? frameAt(run, t) : null;
-  const locked = !scene || !settled || scene.passed;
+  const [own, unseen] = run ? guessesAt(run, t) : [0, 0];
+  const touched = (scene?.tries ?? 0) > 0;
 
   const board =
-    data && scene ? (
-      <div className="p-3 sm:p-5 md:p-6">
-        <div className="mb-2 flex items-baseline gap-2">
+    data && scene && run ? (
+      <div className="space-y-3 p-3 sm:p-5 md:p-6">
+        <div className="flex items-baseline gap-2">
           <span className="label text-ink-faint shrink-0">
-            Mission {scene.mission + 1} of {MISSIONS.length}
+            {scene.mission + 1} of {MISSIONS.length}
           </span>
           <motion.p
             key={mission.id}
             initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
-            className="font-display text-[1.0625rem] leading-tight font-bold sm:text-[1.25rem]"
+            className="font-display text-[1.125rem] leading-tight font-bold sm:text-[1.375rem]"
           >
             {mission.goal}
           </motion.p>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] sm:gap-5">
-          <div className="min-w-0">
-            <div className="mb-0.5 flex flex-wrap gap-x-3 text-[0.75rem] font-semibold">
-              <span className="text-blue-text inline-flex items-center gap-1">
-                <span aria-hidden="true" className="bg-blue inline-block h-0.5 w-3.5" />
-                pages it practises on
-              </span>
-              <span className="text-pink-text inline-flex items-center gap-1">
-                <span aria-hidden="true" className="bg-pink inline-block h-0.5 w-3.5" />
-                pages it never sees
-              </span>
-            </div>
-            <LossChart
-              lines={run ? linesFor(run, t) : []}
-              blind={data.blind}
-              steps={data.model.steps}
-              height={phone ? 120 : 170}
-              label={
-                run
-                  ? `Training run ending at ${endOf(run)[1]} on its practice pages and ${endOf(run)[2]} on pages it never sees.`
-                  : "No run yet."
-              }
-            />
-            <div className="bg-paper-raised border-ink/15 mt-1.5 min-h-[4.25rem] rounded-[2px] border px-2 py-1.5">
-              <p className="label text-ink-faint mb-0.5">
-                {frame ? `It writes, after ${frame.step.toLocaleString("en-GB")} steps` : "It writes"}
+        <div className="grid gap-3 sm:grid-cols-2 sm:gap-5">
+          <div className="space-y-2.5">
+            {mission.knobs.includes("rate") ? (
+              <KnobControl
+                id="step"
+                title="Step size"
+                value={scene.rate}
+                shown={rateLabel(data, scene.rate)}
+                explain="Each time it guesses a letter wrong, it adjusts itself. This is how big each adjustment is."
+                max={data.rates.length - 1}
+                low="tiny"
+                high="giant"
+                disabled={scene.passed}
+                picture={<StepHill stop={scene.rate} />}
+                onTurn={(v) => turnKnob("rate", v)}
+              />
+            ) : (
+              <p className="text-ink-soft text-[0.8125rem]">
+                Step size: <strong>{rateLabel(data, scene.rate)}</strong> (fixed for this one)
               </p>
-              <p className="data line-clamp-2 text-[0.8125rem] break-words">
-                {frame ? <Writing frame={frame} /> : run ? "…" : "Nothing yet. Press Train."}
+            )}
+            {mission.knobs.includes("size") ? (
+              <KnobControl
+                id="pages"
+                title="Pages it learns from"
+                value={scene.size}
+                shown={sizeLabel(data, scene.size)}
+                explain="The last pages of the book are kept back. It never learns from them; we test it there."
+                max={data.sizes.length - 1}
+                low="1 page"
+                high="whole book"
+                disabled={scene.passed}
+                onTurn={(v) => turnKnob("size", v)}
+              />
+            ) : (
+              <p className="text-ink-soft text-[0.8125rem]">
+                Pages: <strong>{sizeLabel(data, scene.size)}</strong> (fixed for this one)
+              </p>
+            )}
+          </div>
+
+          <div className="min-w-0 space-y-2">
+            <div className="space-y-1">
+              <p className="label text-ink-faint">Guesses the next letter right</p>
+              <Bar label="on its own pages" value={own} ink="blue" />
+              <Bar label="on pages it never saw" value={unseen} ink="pink" />
+            </div>
+            <div className="bg-paper-raised border-ink/15 rounded-[2px] border px-2 py-1.5">
+              <p className="label text-ink-faint mb-0.5">It writes</p>
+              <p className="data line-clamp-2 min-h-[2.6em] text-[0.8125rem] leading-snug break-words">
+                {frame ? <Writing frame={frame} /> : "…"}
               </p>
             </div>
           </div>
+        </div>
 
-          <div className="flex min-w-0 flex-col gap-2.5">
-            <Slider
-              id="nudge"
-              label="Nudge size"
-              value={scene.rate}
-              max={data.rates.length - 1}
-              low="tiny"
-              high="huge"
-              shown={`learning rate ${data.rates[scene.rate]}`}
-              disabled={locked}
-              onChange={(v) => setScene((s) => (s ? setRate(data, s, v) : s))}
-            />
-            <Slider
-              id="text"
-              label="Text to practise on"
-              value={scene.size}
-              max={data.sizes.length - 1}
-              low="1 page"
-              high="whole book"
-              shown={sizeLabel(data, scene.size)}
-              disabled={locked}
-              onChange={(v) => setScene((s) => (s ? setSize(data, s, v) : s))}
-            />
-
-            <div className="min-h-[5.5rem]" aria-live="polite">
-              {scene.passed && settled ? (
-                <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}>
-                  <p className="text-teal-text text-[0.9375rem] leading-snug font-semibold">
-                    Done. {mission.rule}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={onward}
-                    className="plate misreg btn-primary font-display mt-2 px-5 py-2 font-bold"
-                  >
-                    {scene.mission + 1 >= MISSIONS.length ? "See what you made" : "Next mission"}
-                  </button>
-                </motion.div>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    onClick={press}
-                    className="plate misreg btn-primary font-display w-full px-5 py-2.5 font-bold"
-                  >
-                    {running ? "Training… tap to skip" : run ? "Train again" : "Train"}
-                  </button>
-                  {run && settled ? (
-                    <motion.p
-                      key={`${run.id}-${scene.tries}`}
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      className="mt-1.5 text-[0.875rem] leading-snug"
-                    >
-                      <strong>{verdict(run)}</strong>{" "}
-                      {hint(data, mission.id, run)}
-                    </motion.p>
-                  ) : null}
-                </>
-              )}
-            </div>
-          </div>
+        <div className="min-h-[4.5rem]" aria-live="polite">
+          {!touched ? (
+            <p className="text-ink-soft text-[0.9375rem]">
+              Drag the {mission.knobs.includes("rate") ? "step size" : "pages"} slider.
+            </p>
+          ) : !settled ? null : scene.passed ? (
+            <motion.div
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4"
+            >
+              <p className="text-teal-text text-[0.9375rem] leading-snug font-semibold">
+                Done. {mission.rule}
+              </p>
+              <button
+                type="button"
+                onClick={onward}
+                className="plate misreg btn-primary font-display shrink-0 self-start px-5 py-2 font-bold sm:self-auto"
+              >
+                {scene.mission + 1 >= MISSIONS.length ? "See what you made" : "Next mission"}
+              </button>
+            </motion.div>
+          ) : (
+            <motion.p
+              key={run.id}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              className="text-[0.9375rem] leading-snug"
+            >
+              <strong>{verdict(run)}</strong> {hint(mission.id, run)}
+            </motion.p>
+          )}
         </div>
       </div>
     ) : (
@@ -306,41 +355,47 @@ export function TrainYourOwn({ initialData }: { initialData?: GridData } = {}) {
       </p>
     );
 
+  const madeCount = scene ? Object.keys(scene.made).length : 0;
+
   return (
     <GameShell
       voice={WORKING_LINES}
+      tapHint={false}
       gameId="train-your-own"
       name="Train Your Own"
-      instruction="Two knobs, a real model, four missions. Every setting is a real training run."
+      instruction="A real model learning Alice in Wonderland. Turn one knob, watch what changes."
       howToPlay={{
-        goal: "Make a real model do four things: learn, break, copy, write.",
+        goal: "Make a real model learn, break, copy, and do its best.",
         steps: [
-          "Set the two sliders.",
-          "Press Train and watch it learn.",
-          "Not there yet? Move a slider and train again.",
+          "Each mission gives you one slider.",
+          "Drag it. The model trained at that setting replays at once.",
+          "Watch the two bars and what it writes.",
         ],
-        controls: "Drag the sliders, then tap Train.",
-        scoring: "100 points a mission first time, 25 less for each extra run.",
+        controls: "Drag or tap the slider.",
+        scoring: "100 points a mission.",
       }}
       startLabel={data ? "Play" : "Loading…"}
       phase={!started ? "ready" : scene?.done ? "over" : "playing"}
       onStart={begin}
-      finalScore={scene?.score ?? 0}
-      mood={!run || !settled ? "think" : scene?.passed ? "cheer" : "wince"}
+      finalScore={madeCount * 100}
+      mood={!touched || !settled ? "think" : scene?.passed ? "cheer" : "wince"}
       readouts={[
-        { label: "Score", value: scene?.score ?? 0, accent: true },
-        { label: "Runs", value: scene?.tries ?? 0 },
+        {
+          label: "Mission",
+          value: `${Math.min((scene?.mission ?? 0) + 1, MISSIONS.length)}/${MISSIONS.length}`,
+          accent: true,
+        },
       ]}
       again={
         data && scene ? (
           <div className="max-w-md text-left">
-            <p className="display-md mb-3">You trained four models</p>
-            <ul className="space-y-1.5 text-[0.9375rem] leading-snug">
+            <p className="display-md mb-3">What you found</p>
+            <ul className="space-y-2 text-[0.9375rem] leading-snug">
               {MISSIONS.map((m) => {
                 const r = scene.made[m.id] ? data.runs.find((x) => x.id === scene.made[m.id]) : null;
                 return (
                   <li key={m.id}>
-                    <strong>{m.goal}</strong> {m.rule}
+                    {m.rule}
                     {r ? (
                       <span className="text-ink-faint data block truncate text-[0.75rem]">
                         “{lastFrame(r).text.trim().slice(0, 60)}”
@@ -357,8 +412,8 @@ export function TrainYourOwn({ initialData }: { initialData?: GridData } = {}) {
         data ? (
           <>
             Every setting is a real run of the same small model, trained in this
-            site&rsquo;s own build on <em>{data.corpus.title}</em>, for{" "}
-            {data.model.steps.toLocaleString("en-GB")} steps.
+            site&rsquo;s own build on <em>{data.corpus.title}</em>. Guesses are
+            counted on the same {data.model.evalPositions.toLocaleString("en-GB")} letters every time.
           </>
         ) : failed ? (
           <>The game did not load.</>
@@ -371,4 +426,3 @@ export function TrainYourOwn({ initialData }: { initialData?: GridData } = {}) {
     </GameShell>
   );
 }
-

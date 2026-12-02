@@ -73,6 +73,7 @@ export function GameShell({
   footer,
   onNear,
   voice,
+  tapHint = true,
 }: {
   /** Stable id for the personal best. Omit for games that are not scored. */
   gameId?: string;
@@ -103,6 +104,9 @@ export function GameShell({
    * and a half above it.
    */
   onNear?: () => void;
+  /** The "tap or click a choice" demo. Off for a game played with sliders,
+   *  where it shows a gesture the game does not use. */
+  tapHint?: boolean;
 }) {
   const { best, submit } = useBestScore(gameId ?? "unscored");
   const phone = useIsPhone();
@@ -181,6 +185,7 @@ export function GameShell({
 
   useEffect(() => {
     if (
+      !tapHint ||
       !canArmTapHint({
         phase,
         onScreen,
@@ -207,7 +212,7 @@ export function GameShell({
       clearTimeout(hideTimer.current);
       setHintVisible(false);
     };
-  }, [phase, onScreen, tapHintCount, bumpTapHintCount]);
+  }, [tapHint, phase, onScreen, tapHintCount, bumpTapHintCount]);
 
   const dismissTapHint = useCallback(() => {
     // hintShown guards games that never armed a hint this mount at all (the
@@ -485,7 +490,7 @@ export function GameShell({
                       the one thing every game shares, tap a choice, see it
                       answered, does not, and showing it costs nothing the
                       text-collapse below doesn't already save. */}
-                  {howToPlay ? <TapDemo /> : null}
+                  {howToPlay && tapHint ? <TapDemo /> : null}
                   {howToPlay ? (
                     phone && !howOpen ? (
                       <button

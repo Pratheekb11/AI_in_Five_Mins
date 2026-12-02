@@ -402,7 +402,7 @@ export const LESSONS: Lesson[] = [
     standfirst:
       "A real neural network, trained from scratch on Alice in Wonderland. Loss, learning rate and memorising, read straight off the curve every training dashboard shows you.",
     nugget: "Watch the new-text line, not the practice one.",
-    machine: "Fix the Run",
+    machine: "Train Your Own",
     minutes: 6,
     ink: "blue",
     status: "ready",

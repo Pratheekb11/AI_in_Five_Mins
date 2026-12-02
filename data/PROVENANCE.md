@@ -364,6 +364,29 @@ its own final-position logits against the same model run through
 by more than 0.02; the last run agreed to about 6e-5. Model card and licence:
 https://huggingface.co/distilbert/distilgpt2 (Apache 2.0).
 
+## write-grid.json (AI engineer, chapter 1: the Train Your Own knob game)
+
+- Script: `data/scripts/build-write-grid.mjs`, about twenty minutes on 8
+  cores, seeded, byte-identical on rerun. Finished runs are cached in
+  `data/raw/write-grid-cache/` (gitignored), so a rerun with the same stops is
+  seconds.
+- Model and text: exactly as `write.json`; both scripts import
+  `data/scripts/lib/charModel.mjs`. The refactor was checked by rebuilding
+  `write.json` and comparing bytes: identical.
+- Grid: 8 learning rates (0.00003, 0.0003, 0.003, 0.03, 0.1, 0.3, 3, 10) x 4
+  practice sizes (2,000 / 16,000 / 64,000 characters, and the whole 127,959),
+  one seed, 20,000 steps of plain SGD, loss on 2,000 fixed positions every 250
+  steps, writing sampled at steps 500, 2,000, 8,000 and the end. Rate 1 was
+  trained and dropped: its runs sat 0.01 from a label's line.
+- Labels, by measurement, in order: broke (practice loss above blind + 0.5, or
+  not finite), recited / memorising (practice 1.2+ below new text, with / without
+  a 15+ character stretch copied from its practice pages), stuck (new text above
+  blind - 0.4), slow (new text more than 0.8 above the best run), learned. Every
+  run sits at least 0.12 from every line; the build prints the margins.
+- Best new-text loss 1.7714 (rate 0.1, whole book); the next is 1.8539.
+- One in-between writing frame (rate 0.3, 1 page, step 2,000) spelled a word on
+  the blocked list by chance and is dropped; final writing never is.
+
 ## write.json (AI engineer, chapter 1: Watch a model learn to write)
 
 - Script: `data/scripts/build-write.mjs`, about seven minutes, seeded

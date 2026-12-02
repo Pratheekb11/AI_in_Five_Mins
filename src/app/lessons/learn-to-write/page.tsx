@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { FixTheRun } from "@/components/games/FixTheRun";
+import { TrainYourOwn } from "@/components/games/TrainYourOwn";
 import { VideoPanel } from "@/components/lesson/VideoPanel";
 import { Fold, LessonStageShell, type Beat } from "@/components/lesson/stage";
 import { Check } from "@/components/lesson/checks/Check";
@@ -13,6 +13,7 @@ import {
   stopStep,
   type WriteData,
 } from "@/lib/game/fixTheRun";
+import type { GridData } from "@/lib/game/trainYourOwn";
 import { getLesson } from "@/lib/lessons";
 import { lessonMetadata } from "@/lib/metadata";
 import { readGameData } from "@/lib/server/gameData";
@@ -25,6 +26,7 @@ const video = videoFor("learn-to-write")!;
 export const metadata = lessonMetadata(lesson);
 
 const data = readGameData<WriteData>("write.json");
+const grid = readGameData<GridData>("write-grid.json");
 const code = readFileSync(
   path.join(process.cwd(), "public", "code", "learn-to-write.py"),
   "utf8",
@@ -127,7 +129,7 @@ export default function LearnToWriteLesson() {
   const beats: Beat[] = [
     {
       id: "reel",
-      cta: "Now you fix one",
+      cta: "Now you train one",
       node: (
         <div className="mx-auto max-w-2xl space-y-3">
           <h1 className="display-md">
@@ -147,7 +149,7 @@ export default function LearnToWriteLesson() {
     {
       id: "game",
       cta: "What you learned",
-      node: <FixTheRun initialData={data} />,
+      node: <TrainYourOwn initialData={grid} />,
     },
   ];
 

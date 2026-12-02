@@ -482,7 +482,7 @@ export const LESSONS: Lesson[] = [
     standfirst:
       "Accuracy is what you report; loss is what training sees. Find the texts that cost a real filter most, set its cut-off for a real job, and learn which number each moment needs.",
     nugget: "Never report accuracy alone. Read the costliest examples, and set the cut-off for the job.",
-    machine: "Cost of Sure",
+    machine: "Slide the Cut-off",
     minutes: 6,
     ink: "blue",
     status: "ready",

@@ -442,7 +442,7 @@ export const LESSONS: Lesson[] = [
     standfirst:
       "Stacked straight lines are still a straight line. Pick the smallest network that fits real data, from Alice in Wonderland to five years of Oxford sunshine, and see where the bends live in GPT-2.",
     nugget: "No bend, no curve: depth without an activation is one line.",
-    machine: "Enough Bends?",
+    machine: "Bend the Line",
     minutes: 6,
     ink: "teal",
     status: "ready",

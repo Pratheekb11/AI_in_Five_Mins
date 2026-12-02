@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { EnoughBends } from "@/components/games/EnoughBends";
+import { BendTheLine } from "@/components/games/BendTheLine";
 import { VideoPanel } from "@/components/lesson/VideoPanel";
 import { Fold, LessonStageShell, type Beat } from "@/components/lesson/stage";
 import { Check } from "@/components/lesson/checks/Check";
@@ -124,7 +124,7 @@ export default function NeuronsAndBendsLesson() {
   const beats: Beat[] = [
     {
       id: "reel",
-      cta: "Now you pick",
+      cta: "Now you bend it",
       node: (
         <div className="mx-auto max-w-2xl space-y-3">
           <h1 className="display-md">
@@ -143,7 +143,7 @@ export default function NeuronsAndBendsLesson() {
     {
       id: "game",
       cta: "What you learned",
-      node: <EnoughBends initialData={data} />,
+      node: <BendTheLine data={data} />,
     },
   ];
 
@@ -241,7 +241,7 @@ nn.Sequential(nn.Linear(10, 64), nn.ReLU(), nn.Linear(64, 1))  # ends linear`}</
               different fifth hidden, and the miss is the average on the hidden
               points (as a root mean square error, RMSE). The answer is the
               smallest network within {Math.round(data.tolerance * 100)}% of the
-              best, and the game only deals data where every fold, alone, agreed.
+              best, and the game counts any network that close to the best as a fit.
               On practice points the biggest network nearly always wins, so that
               number cannot tell you which to ship: here it had the smallest
               practice miss on {biggestWinsPractice} of the{" "}

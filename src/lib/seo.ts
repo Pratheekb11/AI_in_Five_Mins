@@ -285,6 +285,66 @@ const SEO: Record<string, LessonSeo> = {
       "AI explained for beginners",
     ],
   },
+  "learn-to-write": {
+    title: "Loss, learning rate and overfitting, by hand",
+    description:
+      "Train a real neural network from scratch on Alice in Wonderland, then fix broken training runs yourself. Loss, learning rate and overfitting, with code to run.",
+    keywords: [
+      "learning rate explained",
+      "what is loss in machine learning",
+      "how to read a loss curve",
+      "overfitting validation loss",
+      "train a neural network from scratch",
+    ],
+  },
+  backpropagation: {
+    title: "Backpropagation, by hand",
+    description:
+      "Find which knob gets the blame on small real graphs, then see one backward pass match the slow way on 11,532 knobs. Chain rule, vanishing gradients, code.",
+    keywords: [
+      "backpropagation explained",
+      "what is a gradient",
+      "chain rule neural network",
+      "vanishing gradient",
+      "micrograd",
+    ],
+  },
+  "neurons-and-bends": {
+    title: "Neurons, layers, and activation",
+    description:
+      "Why stacked linear layers stay a straight line and a ReLU lets a network bend. Fit real data, from Alice to Oxford sunshine, and find the MLP in GPT-2.",
+    keywords: [
+      "why neural networks need activation functions",
+      "what is a ReLU",
+      "linear layers collapse",
+      "universal approximation",
+      "transformer MLP",
+    ],
+  },
+  "where-labels-come-from": {
+    title: "Supervised vs unsupervised vs self-supervised",
+    description:
+      "Where a model's answers come from: people, the data itself, or nowhere. Measured on real spam and weather, with when pretrained beats your own labels.",
+    keywords: [
+      "supervised vs unsupervised learning",
+      "what is self-supervised learning",
+      "how are LLMs trained",
+      "pretrained embeddings few labels",
+      "k-means clustering",
+    ],
+  },
+  "loss-vs-accuracy": {
+    title: "Loss vs accuracy: which number to trust",
+    description:
+      "A more accurate filter can have the higher loss. Find the texts that cost most, set a real filter's cut-off for the job, and never report accuracy alone.",
+    keywords: [
+      "loss vs accuracy",
+      "cross entropy loss explained",
+      "precision and recall",
+      "model calibration",
+      "validation loss increasing accuracy increasing",
+    ],
+  },
   "how-models-learn": {
     title: "How do AI models learn?",
     description:

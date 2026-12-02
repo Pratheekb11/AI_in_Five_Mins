@@ -10,7 +10,7 @@ export type LessonStatus = "ready" | "building";
   Nothing is "building" right now, and while that stays true there is no
   `lessons/[slug]` route.
 */
-export type Track = "chapter" | "close" | "how" | "ml";
+export type Track = "chapter" | "close" | "engineer" | "how" | "ml";
 
 export type Lesson = {
   slug: string;
@@ -32,6 +32,23 @@ export type Lesson = {
    * this module. Present on every module in the practical track.
    */
   feynman?: string;
+  /**
+   * What to do differently the next time you open an assistant. Printed on the
+   * closing screen, above the way onward, so a reader who stops here still
+   * leaves with something they can use. Chapters only.
+   */
+  habit?: Habit;
+};
+
+export type Habit = {
+  /** The heading above the habit. Defaults to the assistant-user one. */
+  kicker?: string;
+  /** The habit, as an instruction. */
+  line: string;
+  /** A prompt somebody would actually type before this chapter. */
+  instead: string;
+  /** The same request, written the way this chapter argues for. */
+  try: string;
 };
 
 export const TRACKS: Record<Track, { title: string; blurb: string }> = {
@@ -44,6 +61,11 @@ export const TRACKS: Record<Track, { title: string; blurb: string }> = {
     title: "Before you go",
     blurb:
       "The part you take to work. A puzzle that changes every day, your own week sorted into what you would hand over, and a hard look at what you are willing to paste in.",
+  },
+  engineer: {
+    title: "Become an AI engineer",
+    blurb:
+      "From a model's very first lesson to shipping an agent you have actually tested. Real training runs, the real theory, and code you can run yourself, released one chapter at a time. Each chapter leaves you one thing you can use at work the next day.",
   },
   ml: {
     title: "Machine learning from scratch",
@@ -72,6 +94,11 @@ export const LESSONS: Lesson[] = [
     ink: "blue",
     status: "ready",
     feynman: "Why does ChatGPT sometimes confidently make things up?",
+    habit: {
+      line: "Check the one detail you are going to rely on.",
+      instead: "Give me the key statistics on remote work productivity.",
+      try: "Give me the key statistics on remote work productivity, with a source link for each one.",
+    },
   },
   {
     slug: "tokens",
@@ -85,6 +112,11 @@ export const LESSONS: Lesson[] = [
     minutes: 7,
     ink: "pink",
     status: "ready",
+    habit: {
+      line: "Do not ask it to count. Ask it to use a counter.",
+      instead: "How many words are in this paragraph?",
+      try: "Write and run code that counts the words in this paragraph.",
+    },
   },
   {
     slug: "context-is-everything",
@@ -99,6 +131,11 @@ export const LESSONS: Lesson[] = [
     ink: "teal",
     status: "ready",
     feynman: "Why does it forget what I said forty messages ago?",
+    habit: {
+      line: "Paste the real thing instead of describing it.",
+      instead: "Help me reply to my landlord about the deposit.",
+      try: "Here is my landlord's email, pasted below. I want the full deposit back. Write a polite reply under 120 words.",
+    },
   },
   {
     slug: "prompting-as-delegation",
@@ -114,6 +151,11 @@ export const LESSONS: Lesson[] = [
     status: "ready",
     feynman:
       "If I gave this instruction to a stranger, would they produce what I want?",
+    habit: {
+      line: "Show it one example of what good looks like.",
+      instead: "Write a catchy caption for my bakery's new cookie.",
+      try: "Here is a caption of ours that did well: \"Warm, gooey, gone by noon.\" Write five like it for our new oat cookie.",
+    },
   },
   {
     slug: "where-it-breaks",
@@ -128,6 +170,11 @@ export const LESSONS: Lesson[] = [
     ink: "pink",
     status: "ready",
     feynman: "How would I catch this if it were wrong?",
+    habit: {
+      line: "Ask neutral questions. Do not hand it the answer.",
+      instead: "Coffee is bad for your heart, right?",
+      try: "What does the evidence say about coffee and heart health? Give the strongest case on each side.",
+    },
   },
   {
     slug: "tools-change-the-game",
@@ -142,6 +189,11 @@ export const LESSONS: Lesson[] = [
     ink: "blue",
     status: "ready",
     feynman: "Did it look this up, calculate it, or guess it?",
+    habit: {
+      line: "Ask where the answer came from.",
+      instead: "What is 18% GST on ₹2,340?",
+      try: "Use code to work out 18% GST on ₹2,340, and show the calculation.",
+    },
   },
 
   // ------------------------------------------------------------ before you go --
@@ -341,6 +393,109 @@ export const LESSONS: Lesson[] = [
     feynman: "How much data do I have, and what is the next one worth?",
   },
 
+  // ------------------------------------------------------- the AI engineer --
+  {
+    slug: "learn-to-write",
+    track: "engineer",
+    number: 1,
+    title: "Watch a model learn to write",
+    standfirst:
+      "A real neural network, trained from scratch on Alice in Wonderland. Loss, learning rate and memorising, read straight off the curve every training dashboard shows you.",
+    nugget: "Watch the new-text line, not the practice one.",
+    machine: "Train Your Own",
+    minutes: 6,
+    ink: "blue",
+    status: "ready",
+    feynman: "What is a loss number, and what does the learning rate change?",
+    habit: {
+      kicker: "Next time you see a training chart",
+      line: "Judge it by the new-text line (validation loss), not the practice one.",
+      instead: "Training loss keeps going down, so it is working.",
+      try: "Validation loss is still falling alongside training loss. If it turns up, stop at its lowest point.",
+    },
+  },
+  {
+    slug: "backpropagation",
+    track: "engineer",
+    number: 2,
+    title: "Backpropagation: who gets the blame",
+    standfirst:
+      "How a network knows which of its knobs to turn. Find the blame by hand on small real graphs, then watch one backward pass check out against the slow way.",
+    nugget: "Blame flows backward, multiplied at every step.",
+    machine: "Follow the Blame",
+    minutes: 6,
+    ink: "pink",
+    status: "ready",
+    feynman: "What does a gradient tell a knob, and why does it get computed backwards?",
+    habit: {
+      kicker: "Next time a training run stops learning",
+      line: "Check whether the blame is reaching the knobs at all.",
+      instead: "The loss is stuck, so try a bigger model.",
+      try: "Print each layer's gradient size next to its weights' size. Missing means cut off, tiny everywhere with a stuck loss means vanishing, huge with a jumping loss means exploding. Zero them once per step.",
+    },
+  },
+  {
+    slug: "neurons-and-bends",
+    track: "engineer",
+    number: 3,
+    title: "Neurons, layers, and why you need a bend",
+    standfirst:
+      "Stacked straight lines are still a straight line. Pick the smallest network that fits real data, from Alice in Wonderland to five years of Oxford sunshine, and see where the bends live in GPT-2.",
+    nugget: "No bend, no curve: depth without an activation is one line.",
+    machine: "Bend the Line",
+    minutes: 6,
+    ink: "teal",
+    status: "ready",
+    feynman: "Why can't stacking linear layers fit a curve, and what does adding a ReLU change?",
+    habit: {
+      kicker: "Next time a model will not get better",
+      line: "Check it can bend at all before you make it bigger.",
+      instead: "Add more layers until it improves.",
+      try: "Look for an activation between every pair of layers, then compare sizes on held-out data, not training data.",
+    },
+  },
+  {
+    slug: "where-labels-come-from",
+    track: "engineer",
+    number: 4,
+    title: "Supervised, unsupervised, self-supervised",
+    standfirst:
+      "Every model learns from answers. Who wrote them? Spend a label budget on real spam, and see why the next word is the free label that built every chatbot.",
+    nugget: "Labels are the cost. Few labels? Start from a pretrained model, then measure.",
+    machine: "Spend the Labels",
+    minutes: 6,
+    ink: "pink",
+    status: "ready",
+    feynman: "Where does the answer come from in supervised, unsupervised and self-supervised learning, and why does it matter how many labels you have?",
+    habit: {
+      kicker: "Next time you start a model with few labels",
+      line: "Start from a pretrained model, then measure.",
+      instead: "Train from scratch on the hundred examples you have.",
+      try: "Put a pretrained encoder under a small classifier, and score it against a from-scratch baseline on the same held-out set.",
+    },
+  },
+  {
+    slug: "loss-vs-accuracy",
+    track: "engineer",
+    number: 5,
+    title: "Loss, accuracy, and the gap between them",
+    standfirst:
+      "Accuracy is what you report; loss is what training sees. Find the texts that cost a real filter most, set its cut-off for a real job, and learn which number each moment needs.",
+    nugget: "Never report accuracy alone. Read the costliest examples, and set the cut-off for the job.",
+    machine: "Cost of Sure",
+    minutes: 6,
+    ink: "blue",
+    status: "ready",
+    feynman: "Why can a more accurate model have a higher loss, and what do you do when loss jumps?",
+    habit: {
+      kicker: "Next time someone shows you one accuracy number",
+      line: "Ask for the loss, the two kinds of mistake, and the cut-off.",
+      instead: "Ship the model with the higher accuracy at the default 50%.",
+      try: "Sort your validation set by each example's loss and read the top ten, then pick the cut-off from the precision-recall table for the job.",
+    },
+  },
+
+
   // --------------------------------------------------------- down the rabbit hole --
   {
     slug: "what-is-ai",
@@ -418,6 +573,25 @@ export const LESSONS: Lesson[] = [
   },
 ];
 
+/**
+ * A track released one chapter at a time names the chapter being built, so
+ * its last built chapter can point there instead of falling through into the
+ * next track of the reading order.
+ */
+export type ComingNext = { number: number; title: string };
+
+const COMING_NEXT: Partial<Record<Track, ComingNext>> = {
+  engineer: { number: 6, title: "Validation: learning or memorising?" },
+};
+
+export function comingNext(slug: string): ComingNext | undefined {
+  const lesson = getLesson(slug);
+  if (!lesson) return undefined;
+  const soon = COMING_NEXT[lesson.track];
+  const built = lessonsIn(lesson.track).filter((l) => l.status === "ready");
+  return soon && built.at(-1)?.slug === slug ? soon : undefined;
+}
+
 export function getLesson(slug: string): Lesson | undefined {
   return LESSONS.find((l) => l.slug === slug);
 }
@@ -433,9 +607,9 @@ export function lessonsIn(track: Track): Lesson[] {
  * rabbit hole explains the machine you have been using all afternoon; this is
  * a different and longer undertaking, and nobody arrives at it by accident.
  */
-export const TRACK_ORDER: Track[] = ["chapter", "close", "how", "ml"];
+export const TRACK_ORDER: Track[] = ["chapter", "close", "engineer", "how", "ml"];
 
-/** Every lesson, end to end, across the four tracks. */
+/** Every lesson, end to end, across every track. */
 export const READING_ORDER: Lesson[] = TRACK_ORDER.flatMap(lessonsIn);
 
 /**

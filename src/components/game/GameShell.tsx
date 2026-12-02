@@ -21,6 +21,7 @@ import { canArmTapHint, TAP_HINT_MS } from "@/lib/game/tapHintRules";
 import { useTapHintCount } from "@/lib/tapHint";
 import { trackGameFinished, trackGameStarted } from "@/lib/telemetry";
 import { useIsPhone } from "@/lib/useMedia";
+import { useStage } from "@/components/lesson/stage/LessonStage";
 
 /**
  * The cabinet every game is mounted in.
@@ -71,6 +72,8 @@ export function GameShell({
   children,
   footer,
   onNear,
+  voice,
+  tapHint = true,
 }: {
   /** Stable id for the personal best. Omit for games that are not scored. */
   gameId?: string;
@@ -92,6 +95,8 @@ export function GameShell({
   streak?: number;
   children: ReactNode;
   footer?: ReactNode;
+  /** Replaces some of Nimo's lines, for a game where his defaults do not fit. */
+  voice?: Partial<Record<NimoEvent, string[]>>;
   /**
    * Called once, the first time the cabinet is properly on screen. For a game
    * with something expensive or timed behind it: the daily puzzle used to
@@ -99,9 +104,13 @@ export function GameShell({
    * and a half above it.
    */
   onNear?: () => void;
+  /** The "tap or click a choice" demo. Off for a game played with sliders,
+   *  where it shows a gesture the game does not use. */
+  tapHint?: boolean;
 }) {
   const { best, submit } = useBestScore(gameId ?? "unscored");
   const phone = useIsPhone();
+  const stage = useStage();
   /* The provenance line is worth reading and not worth a scroll while a round
      is waiting. On a phone it folds. */
   const [noteOpen, setNoteOpen] = useState(false);
@@ -176,6 +185,7 @@ export function GameShell({
 
   useEffect(() => {
     if (
+      !tapHint ||
       !canArmTapHint({
         phase,
         onScreen,
@@ -202,7 +212,7 @@ export function GameShell({
       clearTimeout(hideTimer.current);
       setHintVisible(false);
     };
-  }, [phase, onScreen, tapHintCount, bumpTapHintCount]);
+  }, [tapHint, phase, onScreen, tapHintCount, bumpTapHintCount]);
 
   const dismissTapHint = useCallback(() => {
     // hintShown guards games that never armed a hint this mount at all (the
@@ -222,11 +232,11 @@ export function GameShell({
   const showReaction = useCallback(
     (event: NimoEvent) => {
       if (progress.nimoDismissed) return;
-      setReaction(pickNimoLine(event));
+      setReaction(pickNimoLine(event, Math.random(), voice));
       clearTimeout(reactionTimer.current);
       reactionTimer.current = setTimeout(() => setReaction(null), 4500);
     },
-    [progress.nimoDismissed],
+    [progress.nimoDismissed, voice],
   );
 
   // Recorded when the round ends, not while it runs, a best is a result.
@@ -480,7 +490,7 @@ export function GameShell({
                       the one thing every game shares, tap a choice, see it
                       answered, does not, and showing it costs nothing the
                       text-collapse below doesn't already save. */}
-                  {howToPlay ? <TapDemo /> : null}
+                  {howToPlay && tapHint ? <TapDemo /> : null}
                   {howToPlay ? (
                     phone && !howOpen ? (
                       <button
@@ -542,13 +552,29 @@ export function GameShell({
                     <p className="label text-teal-text">★ New best ★</p>
                   ) : null}
                   {again}
-                  <button
-                    type="button"
-                    onClick={begin}
-                    className="plate misreg btn-primary font-display px-6 py-3 text-lg font-bold"
-                  >
-                    Go again
-                  </button>
+                  {stage?.onward ? (
+                    <div className="flex flex-wrap items-center justify-center gap-3">
+                      <button
+                        type="button"
+                        onClick={stage.next}
+                        data-stage-next=""
+                        className="plate misreg btn-primary font-display px-6 py-3 text-lg font-bold"
+                      >
+                        {stage.onward} →
+                      </button>
+                      <button type="button" onClick={begin} className="tap label underline underline-offset-2">
+                        Go again
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={begin}
+                      className="plate misreg btn-primary font-display px-6 py-3 text-lg font-bold"
+                    >
+                      Go again
+                    </button>
+                  )}
                   {gameId && best > 0 && !beatenBest ? (
                     <p className="label text-ink-faint">Best so far: {best}</p>
                   ) : null}

@@ -50,6 +50,37 @@ export const VIDEOS: Record<string, Video> = {
     channel: "3Blue1Brown",
     why: "Watch what a network learning from examples actually looks like inside.",
   },
+  // ---------------------------------------------------------- AI engineer --
+  "neurons-and-bends": {
+    youtubeId: "aircAruvnKk",
+    title: "But what is a neural network? | Deep learning chapter 1",
+    channel: "3Blue1Brown",
+    why: "Neurons, layers and activations drawn out, the picture this chapter measures.",
+  },
+  "where-labels-come-from": {
+    youtubeId: "zjkBMFhNj_g",
+    title: "[1hr Talk] Intro to Large Language Models",
+    channel: "Andrej Karpathy",
+    why: "An hour-long talk: pretraining on the next word, then fine-tuning on examples people wrote. This chapter's free labels and paid ones, in a real LLM.",
+  },
+  "loss-vs-accuracy": {
+    youtubeId: "6ArSys5qHAU",
+    title: "Neural Networks Part 6: Cross Entropy",
+    channel: "StatQuest with Josh Starmer",
+    why: "Cross-entropy worked by hand, one prediction at a time: the loss this chapter's filters were trained on.",
+  },
+  backpropagation: {
+    youtubeId: "VMj-3S1tku0",
+    title: "The spelled-out intro to neural networks and backpropagation: building micrograd",
+    channel: "Andrej Karpathy",
+    why: "The engine behind this chapter, built from nothing in one sitting, with the same neuron the reel uses.",
+  },
+  "learn-to-write": {
+    youtubeId: "TCH_1BHY58I",
+    title: "Building makemore Part 2: MLP",
+    channel: "Andrej Karpathy",
+    why: "The same kind of model as this chapter's, a character-level network, built line by line in Python.",
+  },
   "how-models-learn": {
     youtubeId: "IHZwWFHWa-w",
     title: "Gradient descent, how neural networks learn",

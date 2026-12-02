@@ -41,6 +41,42 @@ Output should be byte-identical to what is committed, every script that samples 
 
 ---
 
+## `public/data/predictor.json`
+
+**Script:** `data/scripts/build-predictor.mjs`
+**Generated:** 1 November 2026
+**Used by:** Chapter 1, What an LLM actually is (Beat the Predictor, the "How it answers you" animation), and the home page
+
+| | |
+|---|---|
+| Model | [DistilGPT-2](https://huggingface.co/distilbert/distilgpt2) via `@huggingface/transformers` (`Xenova/distilgpt2`, fp32) |
+| Licence | Apache 2.0 |
+| Facts checked against | Wikipedia, one named article per fact, revision id recorded in the file |
+
+**Hand-written:** the phrase and fact prompts and their four options each, right one first, listed in the script. Wrong options are chosen so none is also a defensible answer.
+
+**What is computed:** for every option, the probability of the model producing that whole answer after the prompt, teacher-forced and multiplied over every token it takes to write. The board prints each option's share of the four; the model's pick is the highest. An earlier version offered the model's own top next tokens instead, which put "the", "and", "home" and "now" on screen as answers and counted "the" as a factual error. Of eleven such "errors", one was real.
+
+**Findings the chapter uses:** 8 of 18 facts it picks a wrong answer, among them India's capital (Mumbai 75%, New Delhi 5% of the four), Brazil's (Sao Paulo 60%), Canada's (Toronto 38%) and who wrote Alice (Charles Dickens 39%). 10 of 18 it gets right, Paris 45%, Neil Armstrong 76%.
+
+The book (corpus) rounds are measured as before and are no longer dealt in the game.
+
+---
+
+## `public/data/provenance.json`
+
+**Script:** `data/scripts/build-provenance.mjs`
+**Generated:** 1 November 2026
+**Used by:** Chapter 6, Tools change the game (Provenance Detective, the "Give it something to read" animation)
+
+**Hand-written:** twelve questions, four sensible answers each (right one first), and the one-sentence source pasted in for the "with a source" measurement. Each fact is checked against a named Wikipedia article, revision recorded.
+
+**What is computed:** every whole answer's probability, teacher-forced, cold and with the source sentence in front of the question, shown as a share of the four. "Knows it" means the right answer is its top pick cold. Six of twelve it knows; cold it picks Mumbai, Melbourne, Sao Paulo, Marie Curie, fermentation and 100 degrees Fahrenheit; with the source it picks the right answer on all twelve (97.6% to 100%). Arithmetic: 0 of 200 seeded two-digit sums.
+
+An earlier version decided "knows it" from the model's single next token, so "The capital of the United States is the" counted as not knowing.
+
+---
+
 ## `public/data/token-examples.json`
 
 **Script:** `data/scripts/build-token-examples.mjs`
@@ -327,3 +363,426 @@ its own final-position logits against the same model run through
 `@huggingface/transformers`. It refuses to write anything if any logit differs
 by more than 0.02; the last run agreed to about 6e-5. Model card and licence:
 https://huggingface.co/distilbert/distilgpt2 (Apache 2.0).
+
+## write-grid.json (AI engineer, chapter 1: the Train Your Own knob game)
+
+- Script: `data/scripts/build-write-grid.mjs`, about twenty minutes on 8
+  cores, seeded, byte-identical on rerun. Finished runs are cached in
+  `data/raw/write-grid-cache/` (gitignored), so a rerun with the same stops is
+  seconds.
+- Model and text: exactly as `write.json`; both scripts import
+  `data/scripts/lib/charModel.mjs`. The refactor was checked by rebuilding
+  `write.json` and comparing bytes: identical.
+- Grid: 8 learning rates (0.00003, 0.0003, 0.003, 0.03, 0.1, 0.3, 3, 10) x 4
+  practice sizes (2,000 / 16,000 / 64,000 characters, and the whole 127,959),
+  one seed, 20,000 steps of plain SGD, loss and next-letter accuracy (the
+  share of positions where its likeliest next character was the real one) on
+  2,000 fixed positions every 250 steps, writing sampled at steps 500, 2,000, 8,000 and the end. Rate 1 was
+  trained and dropped: its runs sat 0.01 from a label's line.
+- Labels, by measurement, in order: broke (practice loss above blind + 0.5, or
+  not finite), recited / memorising (practice 1.2+ below new text, with / without
+  a 15+ character stretch copied from its practice pages), stuck (new text above
+  blind - 0.4), slow (new text more than 0.8 above the best run), learned. Every
+  run sits at least 0.12 from every line; the build prints the margins.
+- Best new-text loss 1.7714 (rate 0.1, whole book); the next is 1.8539.
+- One in-between writing frame (rate 0.3, 1 page, step 2,000) spelled a word on
+  the blocked list by chance and is dropped; final writing never is.
+
+## write.json (AI engineer, chapter 1: Watch a model learn to write)
+
+- Script: `data/scripts/build-write.mjs`, about seven minutes, seeded
+  (20260802), byte-identical on rerun.
+- Input: `data/raw/alice.txt`, Project Gutenberg ebook 11, public domain.
+  Lower-cased, reduced to a 36-character alphabet. First 90% practice text,
+  last 10% held out and never trained on.
+- Model: character-level MLP (Bengio et al. 2003; makemore Part 2 shape).
+  Context 5, embedding 10, hidden 128 tanh, 11,532 parameters. Plain SGD,
+  batch 32, 4,000 steps, one fixed learning rate per run. Loss measured on
+  2,000 fixed positions every 100 steps.
+- Twenty-four runs: for each of three seeds, a ladder of five learning rates
+  on the whole book, plus rungs 1 to 3 on a 2,000 / 3,000 / 2,500 character
+  slice. Four kinds are dealt (too small, healthy, too big, memorising); the
+  rest exist so that every choice in the game shows its real consequence.
+  Neighbouring rungs differ in exactly one setting; `fixTheRun.test.ts`
+  fails if that stops being true, and fails if `signature()` (the cheat
+  sheet's rules) misreads any dealt run. A run whose curve does not show its
+  kind is not dealt.
+- `words`: words of 3+ letters in each sample that occur in the book.
+  `copied`: spans of 15+ characters found word for word in that run's own
+  practice text.
+- The reel is a separate run: seed 1, learning rate 0.1, 20,000 steps, the
+  rate cut to a tenth after step 15,000. 12 of its 23 words are real at the end.
+- `public/code/learn-to-write.py` is the same model in NumPy for readers. Its
+  numbers differ slightly (different random dice); it was run to the same
+  shape (1.96 on new text after 4,000 steps) before shipping.
+
+## blame.json (AI engineer, chapter 2: Backpropagation)
+
+- Script: `data/scripts/build-blame.mjs`, about two minutes, seeded (20260802).
+- Model: chapter 1's shape (36-character alphabet, context 5, embedding 10,
+  hidden 128 tanh, 11,532 parameters), untrained, output layer started at
+  x0.1 instead of chapter 1's x0.01 so blame visibly reaches every layer.
+  One batch of 32 places in Alice in Wonderland.
+- Measured: blame on every knob by one backward pass, and the slow way
+  (central difference, step 1e-5, 23,064 forward passes). Agreement over
+  the 11,440 knobs with blame above 1e-6: median relative difference
+  3.6e-9, worst 6.6e-6.
+- 90 knobs got exactly zero blame: the embedding rows of the 9 characters
+  absent from the batch's windows.
+- The game's graphs are computed live in the browser by `src/lib/game/blame.ts`;
+  `blame.test.ts` checks backprop against the slow way on every dealt graph.
+
+## gradnorms.json (AI engineer, chapter 2: the last round of Who's to Blame?)
+
+`node data/scripts/build-gradnorms.mjs`, seconds, byte-identical on rerun.
+
+- **Network:** reads 5 characters of Alice in Wonderland (the same cleaning
+  and 36-character alphabet as chapter 1), embedding 10 each, then 8 hidden
+  ReLU layers of 64, then 36 scores. Plain JavaScript, float64, manual
+  backward pass.
+- **Starting weights:** Kaiming normal, standard deviation sqrt(2 / fan-in)
+  (He et al. 2015, arXiv 1502.01852), times a gain of 0.5, 1 or 2. Three
+  seeds per gain.
+- **Measured:** the loss on one batch of 32, the size (Frobenius norm) of the
+  gradient on each layer's weights after one backward pass, and the size of
+  the weights themselves. The game shows gradient size as a percentage of
+  weight size.
+- **Kept only if the numbers show the kind:** vanishing every layer's
+  gradient under 0.05, exploding every layer over 100, healthy every layer
+  between 0.5 and 20. All nine runs pass.
+- **Result:** vanishing 0.07–0.31% of the weights, loss 3.58 (exactly
+  guessing blind, ln 36 = 3.5835); healthy 14–67%, loss 4.2–5.8; exploding
+  2,100–8,600%, loss 554–641.
+- **Then trained:** every run, plain SGD, learning rate 0.05, 300 steps of
+  fresh batches of 32. Vanishing runs stay at 3.57 to 3.58 the whole way;
+  healthy runs fall to about 2.5; exploding runs are not a number by step 4.
+  These curves are what the reveal draws.
+- **Not claimed:** that these thresholds hold for other networks or other
+  optimisers. The percentages describe this network at its first step.
+
+## bends.json (AI engineer, chapter 3: Neurons, layers, and why you need a bend)
+
+`node data/scripts/build-bends.mjs`, about 25 minutes, byte-identical on rerun.
+
+- **Datasets, all real:** 140 Alice in Wonderland sentences, characters
+  against GPT-4o tokens (`regression.json`); England income tax for 2026/27
+  at every £1,000 from £0 to £200,000, computed from the gov.uk bands
+  (personal allowance £12,570 withdrawn £1 per £2 above £100,000; 20% to
+  £37,700 taxable, 40% to £125,140, 45% above), checked against
+  https://www.gov.uk/income-tax-rates on 2026-12-01; and from the Met Office
+  Oxford station file
+  (https://www.metoffice.gov.uk/pub/data/weather/uk/climate/stationdata/oxforddata.txt,
+  saved as `data/raw/oxforddata.txt`): monthly highs by month of year, each
+  month's low against its high, rain, sunshine and air-frost days by month of
+  year (all 1996 to 2025), monthly highs, sunshine, rain and frost days month
+  by month 2021 to 2025, and the yearly mean high for complete years 1853 to
+  2025.
+- **Networks:** a single linear neuron; three linear layers (1, 8, 8, 1) with
+  no activation; one hidden layer of 4 ReLU neurons; one of 32. On the
+  monthly-highs dataset only, 1 and 2 ReLU neurons too, for the reel.
+- **Five-fold cross-validation.** Points shuffled (seeded) and dealt into five
+  fifths; each network trained five times, each time with one fifth hidden.
+  Each training: full batch, Adam, learning rate 0.01, 4,000 steps, five
+  seeded starts, keeping the start with the lowest TRAINING error. The miss
+  is the RMSE on the hidden fifth, averaged over the five folds.
+- **The answer:** the smallest of line, 4 bends and 32 bends whose mean miss
+  is within 5% of the best. **A dataset is dealt in the game only if each fold
+  on its own gives the same answer.** Monthly low against high, the 173-year
+  warming series, and five years of rain and of frost month by month did not
+  (their answer changed between folds), so they are measured and not dealt.
+  Six are dealt: two for each answer.
+- The game also offers the stacked network as a trap. It learns 97 numbers,
+  as many as the 32-neuron network, and is never the answer. The first version of this chapter judged on
+  one 80/20 split, and a reviewer showed the warming answer flipped on five
+  other splits; that is why this rule exists.
+- Stacked matched the single line to four decimals on every dataset.
+- **Tax, honestly (closer, not the game):** four ReLU neurons draw the tax
+  rule exactly (checked every £10 to £300,000 in
+  `public/code/neurons-and-bends.py`), but trained from a random start the
+  kept four-neuron network had one neuron dead (off for every training
+  income) and placed three bends; every one of the five starts had at least
+  one dead neuron. Thirty-two neurons missed by about £24 while drawing 22
+  bends.
+- **GPT-2 count** in the page is computed from the published config
+  (https://huggingface.co/openai-community/gpt2/blob/main/config.json):
+  124,439,808 parameters, MLPs 56,669,184 (45.5%).
+
+## labels.json (AI engineer, chapter 4: Supervised, unsupervised, self-supervised)
+
+`node data/scripts/build-labels.mjs`. Byte-identical on rerun. The first run
+downloads `Xenova/all-MiniLM-L6-v2` from Hugging Face and caches every
+message's encoding in `data/raw/sms-minilm.json` (gitignored, about 4 min);
+later runs read the cache.
+
+- **Data:** SMS Spam Collection v.1, the same 80/20 split (seed 20260802) as
+  every spam number on the site: 4,459 training messages, 1,115 held back,
+  156 of them spam.
+- **From your labels:** logistic regression on which words appear,
+  vocabulary taken only from the labelled messages; full batch, rate 0.5,
+  L2 0.001.
+- **Pretrained:** all-MiniLM-L6-v2, frozen, mean-pooled and normalised: 384
+  numbers per message (model card:
+  https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2, pretrained on
+  unlabelled text then trained contrastively on about a billion sentence
+  pairs, mostly naturally occurring (726M Reddit comment-reply pairs, paper
+  titles and abstracts) plus smaller human-labelled sets such as SNLI; nothing
+  labelled spam). Logistic regression on top, rate 2.
+- **Both** use class-balanced weights (each class half the loss): spam is
+  13%, and without balancing the word model raised no false alarms at any
+  budget, which flattered the encoder.
+- **Both are trained to convergence:** until the regularised training loss
+  improves by less than one part in a million over 25 passes, at most 20,000.
+  An earlier build stopped at a fixed 300 passes, which held the encoder back
+  and made 1,000 labels look like a clear win for your own model (9 of 10
+  tries). Converged, it is a coin flip.
+- **Budgets:** 10, 20, 50, 100, 200, 500, 1,000 and all 4,459 labels. Below
+  the full set, ten random tries each (redrawn until a try holds a spam and a
+  ham); mistakes averaged and each try's winner counted. Mistakes, pretrained
+  against your own: 10: 103/153, 20: 104/149, 50: 55/126, 100: 43/92,
+  200: 38/57, 500: 32/34, 1,000: 30/28, all: 31/18. Pretrained wins 9 or 10 of 10 tries
+  up to 200; 500 and 1,000 split; your own wins with every label.
+- **Budget calls** in the game (`callOf` in `src/lib/game/labelBudget.ts`):
+  a budget is "pretrained" or "yours" only if that side won 9 or 10 of 10
+  tries (the full set is one try each), "too close to call" if neither won
+  more than 7, and not dealt otherwise. Result: 10 to 200 pretrained, 500 and
+  1,000 too close, all 4,459 yours. Mistakes count a missed spam and a binned
+  real text the same; the reveal also prints both false-alarm counts and the
+  call with a false alarm weighted as five missed spam (from the means), which
+  flips at 200 labels.
+- **Eight groups:** `groups.8.spamCaught` and `mistakes` count every group
+  more than half spam, which is two groups (57.2% and 90.3%), not one.
+- **Not claimed:** that the crossover sits at 200-500 labels in general. It
+  belongs to this task and these two models; fine-tuning the encoder itself
+  was not measured.
+- **Unsupervised, spam:** k-means on the same frozen encoder's 384 numbers
+  per training message, k = 2 and 8, ten seeded starts, lowest inertia kept.
+  Two groups: 3,239 and 1,220 messages, 0.8% and 46.2% spam. Calling
+  the spammier group spam makes 145 mistakes on the held-back messages,
+  against 156 for flagging nothing and 18 for a filter trained on every label.
+  Eight groups: one 90.3% spam. (An earlier build clustered averaged
+  GloVe vectors instead, a weaker representation, and got 306.)
+- **Unsupervised, weather:** Met Office Oxford, 360 months 1996-2025,
+  average high and sunshine, standardised, k-means k = 2, ten seeded starts.
+  Warm group 172 months (20.2°C, 190 hours of sun), 167 of them April to
+  September; cool group 188 (10.7°C, 86 hours).
+- **Self-supervised, characters:** chapter 1's numbers, read from
+  `write.json`: 127,964 training characters, cross-entropy 3.5835 nats
+  blind (36 characters) to 1.712 held out, about 5.5 in perplexity.
+- **Reel examples:** the first training spam and ham with at least eight
+  words and no run of seven or more digits (no phone numbers).
+
+## loss.json (AI engineer, chapter 5: Loss, accuracy, and the gap between them)
+
+`node data/scripts/build-loss.mjs`. Byte-identical on rerun, about 5 seconds
+(the encoder filter reads `data/raw/sms-minilm.json`, built by
+`build-labels.mjs`). Same split as every SMS number (seed 20260802, 80/20,
+4,459 / 1,115, 156 held-out spam).
+
+- **Filters:** logistic regression on which words appear (full batch, rate 2,
+  no L2, 1,000 passes), plain and class-balanced; a balanced logistic
+  regression on the frozen all-MiniLM-L6-v2 encoding (300 passes, L2 0.001);
+  multinomial naive Bayes with add-one smoothing.
+- **Per filter:** accuracy, mean cross-entropy in nats, caught / false alarms
+  at 50%, mistakes over 99% sure, the share of loss from texts on the wrong
+  side of 50%, and caught / false alarms at fourteen cut-offs from 0.1 to
+  0.999. Word filter 98.3% / 0.0627; naive Bayes 98.65% /
+  0.099, 93% of its loss from its mistakes (5 of them over 99% sure).
+  Cut-offs as cut: caught/false alarms. Bayes 0.5: 145/4, 0.8: 142/0, 0.9: 142/0, 0.99: 138/0; balanced
+  0.5: 141/3, 0.8: 135/0, 0.9: 132/0, 0.99: 115/0.
+- **Texts for the game:** clean held-out texts (at most 140 characters, no
+  phone numbers, no HTML entities, nothing sexual: real spam, kept off the
+  screen) from all four filters, in four kinds by the probability on the
+  truth: sure right over 0.99 (five spam, five real where available), unsure
+  right 0.55 to 0.85, unsure wrong 0.05 to 0.45, sure wrong under 0.03; up to
+  ten each, even across the range. The word filter flags no real text at 50%,
+  so it only errs one way; the others err both ways. Neither pool takes the
+  five costliest texts, which the reel shows with their loss; they are also
+  the other filters' surest mistakes, so sure-wrong texts outside them are
+  almost absent (one, at 2.5%, for naive Bayes). The game therefore splits the
+  unsure-wrong texts into far wrong (under 22% on the truth) and near wrong
+  (over 33%), at least 1.3 times apart in loss. Loss is clipped at 1e-12 as in
+  training, so no single text costs more than 27.63.
+- **Costliest:** the five held-out texts with the highest loss for the word
+  filter, any length. Together 39.3% of its total loss on 1,115 texts.
+  All five are labelled spam. Three were read by hand as jokes with nothing to
+  sell (driving, the old ladies with tattoos, Divorce Barbie) and are marked
+  `joke` by a hand-written list in the script, not by any detector. Whether
+  their labels are wrong is not knowable: the collection's spam came partly
+  from a UK forum of unsolicited texts, and paid joke services sent exactly
+  this kind of text. The page says so rather than calling them mislabelled.
+- **Cut-off rounds** in the game (`cutRounds` in `src/lib/game/costOfSure.ts`):
+  two jobs price the two mistakes. Delete unseen: cost = spam through + 10 ×
+  real flagged. Scam banner: cost = 5 × spam through + real flagged. The
+  answer is the cheapest of the filter's distinct cut-offs (equal counts keep
+  only the looser) and is always offered, with the most accurate cut-off and
+  two others. Cheapest, delete / banner: word filter 50% / 10%, balanced 80% /
+  10%, encoder 80% / 50%, naive Bayes 80% / 30%; every one wins by at least 2.
+  The most accurate cut-offs (20%, 40%, 60%, 60%) are cheapest for neither job
+  (Bayes's 80% ties 60% on accuracy, 98.74%). The prices are the game's stated
+  assumptions, not measurements; the counts under them are measured.
+- **Not claimed:** that these thresholds hold for other networks or other
+  optimisers. The percentages describe this network at its first step.
+
+## bends.json (AI engineer, chapter 3: Neurons, layers, and why you need a bend)
+
+`node data/scripts/build-bends.mjs`, about 25 minutes, byte-identical on rerun.
+
+- **Datasets, all real:** 140 Alice in Wonderland sentences, characters
+  against GPT-4o tokens (`regression.json`); England income tax for 2026/27
+  at every £1,000 from £0 to £200,000, computed from the gov.uk bands
+  (personal allowance £12,570 withdrawn £1 per £2 above £100,000; 20% to
+  £37,700 taxable, 40% to £125,140, 45% above), checked against
+  https://www.gov.uk/income-tax-rates on 2026-12-01; and from the Met Office
+  Oxford station file
+  (https://www.metoffice.gov.uk/pub/data/weather/uk/climate/stationdata/oxforddata.txt,
+  saved as `data/raw/oxforddata.txt`): monthly highs by month of year, each
+  month's low against its high, rain, sunshine and air-frost days by month of
+  year (all 1996 to 2025), monthly highs, sunshine, rain and frost days month
+  by month 2021 to 2025, and the yearly mean high for complete years 1853 to
+  2025.
+- **Networks:** a single linear neuron; three linear layers (1, 8, 8, 1) with
+  no activation; one hidden layer of 4 ReLU neurons; one of 32. On the
+  monthly-highs dataset only, 1 and 2 ReLU neurons too, for the reel.
+- **Five-fold cross-validation.** Points shuffled (seeded) and dealt into five
+  fifths; each network trained five times, each time with one fifth hidden.
+  Each training: full batch, Adam, learning rate 0.01, 4,000 steps, five
+  seeded starts, keeping the start with the lowest TRAINING error. The miss
+  is the RMSE on the hidden fifth, averaged over the five folds.
+- **The answer:** the smallest of line, 4 bends and 32 bends whose mean miss
+  is within 5% of the best. **A dataset is dealt in the game only if each fold
+  on its own gives the same answer.** Monthly low against high, the 173-year
+  warming series, and five years of rain and of frost month by month did not
+  (their answer changed between folds), so they are measured and not dealt.
+  Six are dealt: two for each answer.
+- The game also offers the stacked network as a trap. It learns 97 numbers,
+  as many as the 32-neuron network, and is never the answer. The first version of this chapter judged on
+  one 80/20 split, and a reviewer showed the warming answer flipped on five
+  other splits; that is why this rule exists.
+- Stacked matched the single line to four decimals on every dataset.
+- **Tax, honestly (closer, not the game):** four ReLU neurons draw the tax
+  rule exactly (checked every £10 to £300,000 in
+  `public/code/neurons-and-bends.py`), but trained from a random start the
+  kept four-neuron network had one neuron dead (off for every training
+  income) and placed three bends; every one of the five starts had at least
+  one dead neuron. Thirty-two neurons missed by about £24 while drawing 22
+  bends.
+- **GPT-2 count** in the page is computed from the published config
+  (https://huggingface.co/openai-community/gpt2/blob/main/config.json):
+  124,439,808 parameters, MLPs 56,669,184 (45.5%).
+
+## labels.json (AI engineer, chapter 4: Supervised, unsupervised, self-supervised)
+
+`node data/scripts/build-labels.mjs`. Byte-identical on rerun. The first run
+downloads `Xenova/all-MiniLM-L6-v2` from Hugging Face and caches every
+message's encoding in `data/raw/sms-minilm.json` (gitignored, about 4 min);
+later runs read the cache.
+
+- **Data:** SMS Spam Collection v.1, the same 80/20 split (seed 20260802) as
+  every spam number on the site: 4,459 training messages, 1,115 held back,
+  156 of them spam.
+- **From your labels:** logistic regression on which words appear,
+  vocabulary taken only from the labelled messages; full batch, rate 0.5,
+  L2 0.001.
+- **Pretrained:** all-MiniLM-L6-v2, frozen, mean-pooled and normalised: 384
+  numbers per message (model card:
+  https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2, pretrained on
+  unlabelled text then trained contrastively on about a billion sentence
+  pairs, mostly naturally occurring (726M Reddit comment-reply pairs, paper
+  titles and abstracts) plus smaller human-labelled sets such as SNLI; nothing
+  labelled spam). Logistic regression on top, rate 2.
+- **Both** use class-balanced weights (each class half the loss): spam is
+  13%, and without balancing the word model raised no false alarms at any
+  budget, which flattered the encoder.
+- **Both are trained to convergence:** until the regularised training loss
+  improves by less than one part in a million over 25 passes, at most 20,000.
+  An earlier build stopped at a fixed 300 passes, which held the encoder back
+  and made 1,000 labels look like a clear win for your own model (9 of 10
+  tries). Converged, it is a coin flip.
+- **Budgets:** 10, 20, 50, 100, 200, 500, 1,000 and all 4,459 labels. Below
+  the full set, ten random tries each (redrawn until a try holds a spam and a
+  ham); mistakes averaged and each try's winner counted. Mistakes, pretrained
+  against your own: 10: 103/153, 20: 104/149, 50: 55/126, 100: 43/92,
+  200: 38/57, 500: 32/34, 1,000: 30/28, all: 31/18. Pretrained wins 9 or 10 of 10 tries
+  up to 200; 500 and 1,000 split; your own wins with every label.
+- **Budget calls** in the game (`callOf` in `src/lib/game/labelBudget.ts`):
+  a budget is "pretrained" or "yours" only if that side won 9 or 10 of 10
+  tries (the full set is one try each), "too close to call" if neither won
+  more than 7, and not dealt otherwise. Result: 10 to 200 pretrained, 500 and
+  1,000 too close, all 4,459 yours. Mistakes count a missed spam and a binned
+  real text the same; the reveal also prints both false-alarm counts and the
+  call with a false alarm weighted as five missed spam (from the means), which
+  flips at 200 labels.
+- **Eight groups:** `groups.8.spamCaught` and `mistakes` count every group
+  more than half spam, which is two groups (57.2% and 90.3%), not one.
+- **Not claimed:** that the crossover sits at 200-500 labels in general. It
+  belongs to this task and these two models; fine-tuning the encoder itself
+  was not measured.
+- **Unsupervised, spam:** k-means on the same frozen encoder's 384 numbers
+  per training message, k = 2 and 8, ten seeded starts, lowest inertia kept.
+  Two groups: 3,239 and 1,220 messages, 0.8% and 46.2% spam. Calling
+  the spammier group spam makes 145 mistakes on the held-back messages,
+  against 156 for flagging nothing and 18 for a filter trained on every label.
+  Eight groups: one 90.3% spam. (An earlier build clustered averaged
+  GloVe vectors instead, a weaker representation, and got 306.)
+- **Unsupervised, weather:** Met Office Oxford, 360 months 1996-2025,
+  average high and sunshine, standardised, k-means k = 2, ten seeded starts.
+  Warm group 172 months (20.2°C, 190 hours of sun), 167 of them April to
+  September; cool group 188 (10.7°C, 86 hours).
+- **Self-supervised, characters:** chapter 1's numbers, read from
+  `write.json`: 127,964 training characters, cross-entropy 3.5835 nats
+  blind (36 characters) to 1.712 held out, about 5.5 in perplexity.
+- **Reel examples:** the first training spam and ham with at least eight
+  words and no run of seven or more digits (no phone numbers).
+
+## loss.json (AI engineer, chapter 5: Loss, accuracy, and the gap between them)
+
+`node data/scripts/build-loss.mjs`. Byte-identical on rerun, about 5 seconds
+(the encoder filter reads `data/raw/sms-minilm.json`, built by
+`build-labels.mjs`). Same split as every SMS number (seed 20260802, 80/20,
+4,459 / 1,115, 156 held-out spam).
+
+- **Filters:** logistic regression on which words appear (full batch, rate 2,
+  no L2, 1,000 passes), plain and class-balanced; a balanced logistic
+  regression on the frozen all-MiniLM-L6-v2 encoding (300 passes, L2 0.001);
+  multinomial naive Bayes with add-one smoothing.
+- **Per filter:** accuracy, mean cross-entropy in nats, caught / false alarms
+  at 50%, mistakes over 99% sure, the share of loss from texts on the wrong
+  side of 50%, and caught / false alarms at fourteen cut-offs from 0.1 to
+  0.999. Word filter 98.3% / 0.0627; naive Bayes 98.65% /
+  0.099, 93% of its loss from its mistakes (5 of them over 99% sure).
+  Cut-offs as cut: caught/false alarms. Bayes 0.5: 145/4, 0.8: 142/0, 0.9: 142/0, 0.99: 138/0; balanced
+  0.5: 141/3, 0.8: 135/0, 0.9: 132/0, 0.99: 115/0.
+- **Texts for the game:** clean held-out texts (at most 140 characters, no
+  phone numbers, no HTML entities, nothing sexual: real spam, kept off the
+  screen) from all four filters, in four kinds by the probability on the
+  truth: sure right over 0.99 (five spam, five real where available), unsure
+  right 0.55 to 0.85, unsure wrong 0.05 to 0.45, sure wrong under 0.03; up to
+  ten each, even across the range. The word filter flags no real text at 50%,
+  so it only errs one way; the others err both ways. Neither pool takes the
+  five costliest texts, which the reel shows with their loss; they are also
+  the other filters' surest mistakes, so sure-wrong texts outside them are
+  almost absent (one, at 2.5%, for naive Bayes). The game therefore splits the
+  unsure-wrong texts into far wrong (under 22% on the truth) and near wrong
+  (over 33%), at least 1.3 times apart in loss. Loss is clipped at 1e-12 as in
+  training, so no single text costs more than 27.63.
+- **Costliest:** the five held-out texts with the highest loss for the word
+  filter, any length. Together 39.3% of its total loss on 1,115 texts.
+  All five are labelled spam. Three were read by hand as jokes with nothing to
+  sell (driving, the old ladies with tattoos, Divorce Barbie) and are marked
+  `joke` by a hand-written list in the script, not by any detector. Whether
+  their labels are wrong is not knowable: the collection's spam came partly
+  from a UK forum of unsolicited texts, and paid joke services sent exactly
+  this kind of text. The page says so rather than calling them mislabelled.
+- **Cut-off rounds** in the game (`cutRounds` in `src/lib/game/costOfSure.ts`):
+  each job prices its two mistakes (deleting unseen: one real text lost costs
+  10 spam through; a junk folder: 3). Cost = spam through + price × real
+  flagged. Every set of four cut-offs of one filter is a round when its
+  cheapest row wins by at least 2, no two rows match, and neither the most
+  accurate row nor the first row with no real text flagged is the cheapest.
+  The prices are the game's stated assumptions, not measurements; the counts
+  under them are measured.
+- **Not claimed:** nothing here measures calibration. An earlier build of
+  this chapter read a rise in held-out loss between 1,000 and 3,000 passes as
+  overconfidence; a reviewer's paired bootstrap put the rise inside noise
+  (95% interval [-0.0013, +0.0117]) and three mislabelled jokes carried most
+  of it, so that claim was dropped and the jokes became the lesson.

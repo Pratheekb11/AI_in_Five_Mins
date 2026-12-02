@@ -1,0 +1,59 @@
+import { describe, expect, it } from "vitest";
+import { comingNext, LESSONS, lessonsIn } from "./lessons";
+
+describe("habits", () => {
+  const chapters = LESSONS.filter((l) => l.track === "chapter");
+
+  it("every chapter ends with something to do differently", () => {
+    expect(chapters).toHaveLength(6);
+    for (const lesson of chapters) {
+      expect(lesson.habit, lesson.slug).toBeDefined();
+    }
+  });
+
+  it("the suggested prompt is a different request from the one it replaces", () => {
+    for (const lesson of chapters) {
+      const habit = lesson.habit!;
+      expect(habit.try.length, lesson.slug).toBeGreaterThan(
+        habit.instead.length,
+      );
+      expect(habit.try).not.toBe(habit.instead);
+    }
+  });
+});
+
+describe("coming next", () => {
+  it("points the last built engineer chapter at the chapter being built", () => {
+    const soon = comingNext("loss-vs-accuracy");
+    expect(soon?.number).toBe(6);
+    expect(soon?.title).toMatch(/validation/i);
+  });
+
+  it("lets chapter 4 hand over to chapter 5 like any other lesson", () => {
+    expect(comingNext("where-labels-come-from")).toBeUndefined();
+  });
+
+  it("lets chapter 3 hand over to chapter 4 like any other lesson", () => {
+    expect(comingNext("neurons-and-bends")).toBeUndefined();
+  });
+
+  it("lets chapter 2 hand over to chapter 3 like any other lesson", () => {
+    expect(comingNext("backpropagation")).toBeUndefined();
+  });
+
+  it("lets chapter 1 hand over to chapter 2 like any other lesson", () => {
+    expect(comingNext("learn-to-write")).toBeUndefined();
+  });
+
+  it("says nothing for tracks without a chapter on the way", () => {
+    expect(comingNext("what-an-llm-is")).toBeUndefined();
+    expect(comingNext("more-data-or-better-model")).toBeUndefined();
+  });
+
+  it("says nothing for a lesson that is not the last built one in its track", () => {
+    const built = lessonsIn("engineer").filter((l) => l.status === "ready");
+    for (const lesson of built.slice(0, -1)) {
+      expect(comingNext(lesson.slug)).toBeUndefined();
+    }
+  });
+});

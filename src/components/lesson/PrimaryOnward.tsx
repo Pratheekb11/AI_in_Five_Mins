@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { CERTIFICATES, isEarned } from "@/lib/certificate";
-import { type Lesson, TRACKS } from "@/lib/lessons";
+import { comingNext, type Lesson, TRACKS } from "@/lib/lessons";
 import { useProgress } from "@/lib/progress";
 import { trackAdvanced } from "@/lib/telemetry";
 
@@ -15,8 +15,10 @@ import { trackAdvanced } from "@/lib/telemetry";
  * 1. Finishing this lesson just earned its track's certificate, claim it.
  * 2. Nothing is left, and both certificates are already earned, the daily
  *    puzzle is the one thing on the site that still changes.
- * 3. Otherwise, onward to the next lesson.
- * 4. The very end of the whole reading order, with no certificate to offer,
+ * 3. The last built chapter of a track still being released: the chapter
+ *    on its way, so the series does not fall through into another track.
+ * 4. Otherwise, onward to the next lesson.
+ * 5. The very end of the whole reading order, with no certificate to offer,
  *    back to the start.
  */
 export function PrimaryOnward({
@@ -63,6 +65,21 @@ export function PrimaryOnward({
         <span>
           <span className="label block opacity-80">Nothing left to finish</span>
           Play today&rsquo;s puzzle
+        </span>
+        {arrow}
+      </Link>
+    );
+  }
+
+  const soon = comingNext(lesson.slug);
+  if (soon) {
+    return (
+      <Link href={`/curriculum#${lesson.track}`} className={className}>
+        <span>
+          <span className="label block opacity-80">
+            Coming next · Chapter {soon.number}
+          </span>
+          {soon.title}
         </span>
         {arrow}
       </Link>

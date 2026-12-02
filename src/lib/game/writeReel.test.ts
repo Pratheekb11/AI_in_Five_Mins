@@ -29,11 +29,11 @@ describe("write reel frames", () => {
     );
   });
 
-  it("states uncertainty as a count of characters, e to the loss", () => {
-    for (const frame of frames) {
-      expect(frame.among).toBe(Math.round(Math.exp(frame.heldOut)));
-    }
-    expect(frames[0].among).toBe(data.corpus.alphabet.length);
+  it("headlines real words: none untrained, more at every checkpoint, most at the end", () => {
+    const share = frames.map((f) => f.words.real / f.words.total);
+    expect(frames[0].words.real).toBe(0);
+    for (let i = 1; i < share.length; i++) expect(share[i]).toBeGreaterThan(share[i - 1]);
+    expect(share.at(-1)!).toBeGreaterThan(0.5);
   });
 
   it("gets less unsure at every checkpoint", () => {

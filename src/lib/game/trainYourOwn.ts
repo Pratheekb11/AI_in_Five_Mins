@@ -155,7 +155,7 @@ export function hint(data: GridData, mission: MissionId, run: GridRun): string {
     case "write":
       return run.kind === "recited" || run.kind === "memorising"
         ? "Give it more text."
-        : `It ended at ${endOf(run)[2].toFixed(2)} on new text. The best setting gets ${bestNewText(data).toFixed(2)}. Try a nudge either side.`;
+        : "Close, but the pink line can go lower. Try a nudge either side.";
   }
 }
 

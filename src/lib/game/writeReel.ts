@@ -8,8 +8,6 @@ import type { WriteData, Words } from "./fixTheRun";
 export type ReelFrame = {
   step: number;
   heldOut: number;
-  /** As unsure as choosing between this many characters: e to the loss. */
-  among: number;
   /** The new-text curve up to and including this step. */
   points: [number, number][];
   text: string;
@@ -21,7 +19,6 @@ export function reelFrames(data: WriteData): ReelFrame[] {
   return data.reel.checkpoints.map((c) => ({
     step: c.step,
     heldOut: c.heldOut,
-    among: Math.round(Math.exp(c.heldOut)),
     points: curve.filter(([s]) => s <= c.step),
     text: c.text,
     words: c.words,

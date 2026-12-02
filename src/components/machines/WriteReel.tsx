@@ -17,7 +17,6 @@ const fmt = (n: number) => n.toLocaleString("en-GB");
 /* Captions describe what is visibly in that checkpoint's text, so they are
    tied to these five steps of this one run. Counts come from the data. */
 function caption(f: ReelFrame, params: number): { label: string; caption: string } {
-  const words = `${f.words.real} of ${f.words.total} words are real`;
   switch (f.step) {
     case 0:
       return {
@@ -31,13 +30,13 @@ function caption(f: ReelFrame, params: number): { label: string; caption: string
         caption: `After 100 training steps (each one nudges all ${fmt(params)} knobs a little): spaces, and the commonest letters.`,
       };
     case 500:
-      return { label: "500", caption: `After 500: its first short words. ${words}.` };
+      return { label: "500", caption: "After 500: its first short words." };
     case 2000:
-      return { label: "2,000", caption: `After 2,000: ${words}.` };
+      return { label: "2,000", caption: "After 2,000: more of them." };
     default:
       return {
         label: fmt(f.step),
-        caption: `After ${fmt(f.step)}: ${words}. Nobody taught it a single rule of English.`,
+        caption: `After ${fmt(f.step)}: more than half its words are real. Nobody taught it a single rule of English.`,
       };
   }
 }
@@ -85,11 +84,11 @@ export function WriteReel({ data }: { data: WriteData }) {
     >
       <div className="flex items-baseline justify-between gap-3">
         <p className="text-[0.9375rem] leading-snug">
-          As unsure as picking 1 of{" "}
-          <span className="font-display text-pink-text text-2xl font-bold tabular-nums">
-            {frame.among}
+          Real words:{" "}
+          <span className="font-display text-teal-text text-2xl font-bold tabular-nums">
+            {frame.words.real}
           </span>{" "}
-          characters
+          of {frame.words.total}
         </p>
         <p className="data text-ink-faint shrink-0 text-[0.75rem]">
           loss {frame.heldOut.toFixed(2)}

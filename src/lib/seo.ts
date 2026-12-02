@@ -345,6 +345,18 @@ const SEO: Record<string, LessonSeo> = {
       "validation loss increasing accuracy increasing",
     ],
   },
+  validation: {
+    title: "Validation: learning or memorising?",
+    description:
+      "Watch a real model improve on its practice pages and get worse on pages it never saw. Stop at the right step, and catch a test set copied from training.",
+    keywords: [
+      "validation set explained",
+      "overfitting early stopping",
+      "train validation test split",
+      "data leakage test set",
+      "memorising vs generalising",
+    ],
+  },
   "how-models-learn": {
     title: "How do AI models learn?",
     description:

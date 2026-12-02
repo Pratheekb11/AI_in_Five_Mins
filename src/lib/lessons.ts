@@ -494,6 +494,26 @@ export const LESSONS: Lesson[] = [
       try: "Sort your validation set by each example's loss and read the top ten, then pick the cut-off from the precision-recall table for the job.",
     },
   },
+  {
+    slug: "validation",
+    track: "engineer",
+    number: 6,
+    title: "Validation: learning or memorising?",
+    standfirst:
+      "A model can get better at its practice pages and worse at everything else. Hold pages back, watch both, stop at the right moment, and catch a test that was quietly copied from training.",
+    nugget: "Judge a model only on data it never trained on, and stop when that number stops improving.",
+    machine: "Call the Stop",
+    minutes: 5,
+    ink: "teal",
+    status: "ready",
+    feynman: "How can a model improve on its training data and get worse at its job at the same time, and how do you catch it?",
+    habit: {
+      kicker: "Next time a model scores brilliantly",
+      line: "Ask what it was tested on, and whether any of it was in training.",
+      instead: "Trust the score and train it for longer to push it higher.",
+      try: "Hold back a validation set before training, stop when its loss stops falling, and check the test set for exact copies of training examples.",
+    },
+  },
 
 
   // --------------------------------------------------------- down the rabbit hole --
@@ -580,9 +600,7 @@ export const LESSONS: Lesson[] = [
  */
 export type ComingNext = { number: number; title: string };
 
-const COMING_NEXT: Partial<Record<Track, ComingNext>> = {
-  engineer: { number: 6, title: "Validation: learning or memorising?" },
-};
+const COMING_NEXT: Partial<Record<Track, ComingNext>> = {};
 
 export function comingNext(slug: string): ComingNext | undefined {
   const lesson = getLesson(slug);

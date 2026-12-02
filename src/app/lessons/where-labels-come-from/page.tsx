@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { LabelBudget } from "@/components/games/LabelBudget";
+import { SpendTheLabels } from "@/components/games/SpendTheLabels";
 import { VideoPanel } from "@/components/lesson/VideoPanel";
 import { Fold, LessonStageShell, type Beat } from "@/components/lesson/stage";
 import { Check } from "@/components/lesson/checks/Check";
@@ -122,7 +122,7 @@ export default function WhereLabelsComeFromLesson() {
     {
       id: "game",
       cta: "What you learned",
-      node: <LabelBudget initialData={data} />,
+      node: <SpendTheLabels data={data} />,
     },
   ];
 

@@ -462,7 +462,7 @@ export const LESSONS: Lesson[] = [
     standfirst:
       "Every model learns from answers. Who wrote them? Spend a label budget on real spam, and see why the next word is the free label that built every chatbot.",
     nugget: "Labels are the cost. Few labels? Start from a pretrained model, then measure.",
-    machine: "Label Budget",
+    machine: "Spend the Labels",
     minutes: 6,
     ink: "pink",
     status: "ready",

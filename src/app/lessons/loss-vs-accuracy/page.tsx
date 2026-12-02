@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { CostOfSure } from "@/components/games/CostOfSure";
+import { SlideTheCutoff } from "@/components/games/SlideTheCutoff";
 import { VideoPanel } from "@/components/lesson/VideoPanel";
 import { Fold, LessonStageShell, type Beat } from "@/components/lesson/stage";
 import { Check } from "@/components/lesson/checks/Check";
@@ -99,7 +99,7 @@ export default function LossVsAccuracyLesson() {
   const beats: Beat[] = [
     {
       id: "reel",
-      cta: "Find the costly",
+      cta: "Now you slide it",
       node: (
         <div className="mx-auto max-w-2xl space-y-3">
           <h1 className="display-md">
@@ -120,7 +120,7 @@ export default function LossVsAccuracyLesson() {
       id: "game",
       cta: "What you learned",
       selfAdvance: true,
-      node: <CostOfSure initialData={data} />,
+      node: <SlideTheCutoff data={data} />,
     },
   ];
 

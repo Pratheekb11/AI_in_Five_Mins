@@ -58,7 +58,7 @@ export const MISSIONS: Mission[] = [
   },
   {
     id: "pretrained",
-    goal: `Same target. This filter starts from a model that already knows what words mean.`,
+    goal: `Same target. This filter starts from a model that already knows what sentences mean.`,
     rule: "Starting from a pretrained model needed a quarter of the labels: 50 instead of 200.",
     knob: "Texts you pay to have labelled",
     stops: (d) => d.curve.map((_, i) => filterAt(d, i, "pretrained")),

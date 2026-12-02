@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { WhoToBlame } from "@/components/games/WhoToBlame";
+import { FollowTheBlame } from "@/components/games/FollowTheBlame";
 import { VideoPanel } from "@/components/lesson/VideoPanel";
 import { Fold, LessonStageShell, type Beat } from "@/components/lesson/stage";
 import { Check } from "@/components/lesson/checks/Check";
@@ -121,7 +121,7 @@ export default function BackpropagationLesson() {
   const beats: Beat[] = [
     {
       id: "reel",
-      cta: "Now you find it",
+      cta: "Now you try it",
       node: (
         <div className="mx-auto max-w-2xl space-y-3">
           <h1 className="display-md">
@@ -141,7 +141,7 @@ export default function BackpropagationLesson() {
     {
       id: "game",
       cta: "What you learned",
-      node: <WhoToBlame grads={grads} />,
+      node: <FollowTheBlame grads={grads} />,
     },
   ];
 
@@ -187,8 +187,8 @@ export default function BackpropagationLesson() {
               output per unit change in <span className="font-data">w</span>,
               for a small enough nudge. A nudge of{" "}
               <span className="font-data">h</span> moves the output by about{" "}
-              <span className="font-data">h × ∂out/∂w</span>, which is the
-              check the game shows.
+              <span className="font-data">h × ∂out/∂w</span>. The arrows in
+              the game are exactly this, worked out backwards.
             </p>
             <p>
               <strong>2. Every box knows its own slope.</strong> Each operation

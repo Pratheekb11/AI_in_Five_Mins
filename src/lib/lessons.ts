@@ -422,7 +422,7 @@ export const LESSONS: Lesson[] = [
     standfirst:
       "How a network knows which of its knobs to turn. Find the blame by hand on small real graphs, then watch one backward pass check out against the slow way.",
     nugget: "Blame flows backward, multiplied at every step.",
-    machine: "Who's to Blame?",
+    machine: "Follow the Blame",
     minutes: 6,
     ink: "pink",
     status: "ready",

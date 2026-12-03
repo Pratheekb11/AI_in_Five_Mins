@@ -135,10 +135,15 @@ export default function WhereLabelsComeFromLesson() {
         <ul className="space-y-2 text-[0.9375rem] leading-snug">
           <li><strong>Supervised:</strong> people wrote the answers. Use it when only a person knows the answer you want, like which texts you call junk.</li>
           <li><strong>Unsupervised:</strong> no answers; it finds groups. On Oxford weather it found summer ({warm.aprToSep} of its {warm.months} warm months fall April to September). On spam, junking the spammier of two groups made {two.topGroupMistakes} mistakes: a little better than junking nothing ({data.testSpam}), far worse than a filter trained on the labels ({all.wordsMistakes}). It finds structure, not your question.</li>
-          <li><strong>Self-supervised:</strong> the answer is in the data, like the next word. Free, so it scales to billions. It is how every chatbot is pretrained, and how the encoder here began.</li>
-          <li><strong>Few labels, start pretrained; many, measure your own too.</strong> With {fewest.labelled} labels: {fewest.meaningsMistakes} mistakes against {fewest.wordsMistakes}. With all {fmt(all.labelled)}: {all.meaningsMistakes} against {all.wordsMistakes}. Pretrained won clearly up to {lastSure} labels; your own model only with all {fmt(all.labelled)}. In between, the random tries split both ways: measure both. That counts every mistake the same; pretrained raised far more false alarms ({row(1000).meaningsFalseAlarms} to {row(1000).wordsFalseAlarms} at 1,000 labels), so if a binned real text costs more than a missed spam, count that too. It holds for this task and these models.</li>
+          <li><strong>Self-supervised:</strong> the answer is in the data, like the next word. Free, so it scales to billions. It is how every chatbot is pretrained, and how the pretrained model here began.</li>
+          <li><strong>Few labels? Start from a pretrained model.</strong> With {fewest.labelled} labels it made {fewest.meaningsMistakes} mistakes, against {fewest.wordsMistakes} for a filter trained from scratch. With all {fmt(all.labelled)}, from scratch won ({all.wordsMistakes} against {all.meaningsMistakes}). In between, measure both.</li>
         </ul>
-        <p className="label text-ink-faint pt-1">At work: a few hundred labels, both ways</p>
+      </section>
+
+      <div data-section="deeper" className="space-y-4">
+        <Fold title="At work: a few hundred labels, both ways" note="The fuller numbers, and code to measure your own task.">
+          <div className="prose-measure space-y-3">
+            <p className="text-[0.9375rem] leading-snug">With {fewest.labelled} labels: {fewest.meaningsMistakes} mistakes against {fewest.wordsMistakes}. With all {fmt(all.labelled)}: {all.meaningsMistakes} against {all.wordsMistakes}. Pretrained won clearly up to {lastSure} labels; your own model only with all {fmt(all.labelled)}. In between, the random tries split both ways: measure both. That counts every mistake the same; pretrained raised far more false alarms ({row(1000).meaningsFalseAlarms} to {row(1000).wordsFalseAlarms} at 1,000 labels), so if a binned real text costs more than a missed spam, count that too. It holds for this task and these models.</p>
         <pre className="bg-paper-sunk border-ink/15 overflow-x-auto rounded-[2px] border p-2.5 text-[0.75rem] leading-snug"><code className="font-data">{`from sentence_transformers import SentenceTransformer
 from sklearn.feature_extraction.text import CountVectorizer
 from sklearn.linear_model import LogisticRegression
@@ -164,9 +169,8 @@ for name, (X, model) in {"pretrained": pretrained, "own": own}.items():
           pretrained model, matched training from scratch on 100 times the
           labels.
         </p>
-      </section>
-
-      <div data-section="deeper" className="space-y-4">
+          </div>
+        </Fold>
         <Fold title="The maths, step by step" note="What each kind of learning minimises, and why the curves cross.">
           <div className="prose-measure space-y-3 text-[0.9375rem] leading-relaxed">
             <p>

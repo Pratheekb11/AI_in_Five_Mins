@@ -99,14 +99,16 @@ export default function LearningRateLesson() {
             Same model, same text, <span className="text-pink-text">different nudges</span>
           </h1>
           <p className="text-ink-soft text-[0.9375rem] leading-snug">
-            Training nudges every knob a little, over and over. How big each nudge
-            is, the <strong>learning rate</strong>, decides whether the model
-            crawls, settles, or flies off.
+            Training nudges every knob a little against its blame, over and
+            over. How big each nudge is, the <strong>learning rate</strong>,
+            decides whether the model crawls, settles, or flies off. In chapter
+            1 it was a slider from tiny to giant; here it is the real number.
           </p>
           <p className="text-ink-soft text-[0.9375rem] leading-snug">
-            The right size is not one number. It depends on how many examples
-            each nudge averages over (the <strong>batch</strong>), on which
-            optimiser takes it, and on how far into training you are (the{" "}
+            The right size depends on three things: how many examples each
+            nudge averages over (the <strong>batch</strong>), the rule that turns
+            blame into nudges (the <strong>optimiser</strong>: plain SGD, as in
+            chapter 1, or Adam), and how far into training you are (the{" "}
             <strong>schedule</strong>).
           </p>
         </div>
@@ -132,7 +134,13 @@ export default function LearningRateLesson() {
           <li><strong>With plain SGD, change the batch, change the rate.</strong> {big} letters a step for {fmt(bigSteps)} steps reads the same {fmt(letters)} letters as {batch} a step for {fmt(steps)}. At the old 0.1 it scored {pct("sgd-b128-0.1")}; at 0.4 and 0.8, {pct("sgd-b128-0.4")} and {pct("sgd-b128-0.8")}, level with the small batch&rsquo;s {pct("sgd-b32-0.1")}; at 1.6 it overshot ({pct("sgd-b128-1.6")}). On a GPU the {big} letters of one step are read at once, so a quarter of the steps is the point. The rule has a limit: past a certain batch size, a bigger one stops buying fewer steps.</li>
           <li><strong>Let it fall.</strong> Adam started at 0.01 and falling to a tenth by the end scored {pct("adam-0.01-cos0.1")}; falling to zero, {pct("adam-0.01-cos0")}. Adam&rsquo;s best fixed rate, 0.003, scored {pct("adam-0.003")}. Part of that is a smaller average nudge (the curve to a tenth averages {avgRate}), but no fixed rate on the Adam slider matched it.</li>
         </ul>
-        <p className="label text-ink-faint pt-1">At work: the usual setup</p>
+        <p className="text-[0.9375rem] leading-snug">
+          Pick the rate for this optimiser and this batch, then let it fall.
+        </p>
+      </section>
+      <div data-section="deeper" className="space-y-4">
+        <Fold title="At work: the usual setup, in code" note="Adam, a few rates, then a cosine fall.">
+          <div className="prose-measure space-y-3">
         <pre className="bg-paper-sunk border-ink/15 overflow-x-auto rounded-[2px] border p-2.5 text-[0.75rem] leading-snug"><code className="font-data">{`import torch
 
 # 1. find the best fixed rate: try 3e-4, 1e-3, 3e-3 (1e-3 is the default)
@@ -151,11 +159,8 @@ for step in range(total):
 
 # Made the batch 4x bigger? With plain SGD, try 4x the rate.
 # The rule was shown for SGD: with Adam, measure a few.`}</code></pre>
-        <p className="text-[0.9375rem] leading-snug">
-          Pick the rate for this optimiser and this batch, then let it fall.
-        </p>
-      </section>
-      <div data-section="deeper" className="space-y-4">
+          </div>
+        </Fold>
         <Fold title="What did not help here: warmup" note="Measured, and left in.">
           <div className="prose-measure space-y-3 text-[0.9375rem] leading-relaxed">
             <p>

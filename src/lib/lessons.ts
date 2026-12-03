@@ -514,6 +514,26 @@ export const LESSONS: Lesson[] = [
       try: "Hold back a validation set before training, stop when its loss stops falling, and check the test set for exact copies of training examples.",
     },
   },
+  {
+    slug: "learning-rate",
+    track: "engineer",
+    number: 7,
+    title: "Learning rate, batch size, and the schedule",
+    standfirst:
+      "The same model, the same text, and only the size of its nudges changed. Make a bigger batch keep up, find what Adam wants, and let the nudges shrink as it learns.",
+    nugget: "Tune the learning rate with the batch and the optimiser it goes with, and let it fall as training ends.",
+    machine: "Set the Pace",
+    minutes: 5,
+    ink: "pink",
+    status: "ready",
+    feynman: "Why does a learning rate that works in one run break another, and why shrink it as training goes on?",
+    habit: {
+      kicker: "Next time you set up a training run",
+      line: "Pick the learning rate for this optimiser and this batch size, then let it fall towards the end.",
+      instead: "Copy a learning rate from another project, or change the batch size and keep the old rate.",
+      try: "Start from your optimiser's usual default, try a few rates three times apart, then start a few times higher and let a cosine schedule bring it down to a tenth or less.",
+    },
+  },
 
 
   // --------------------------------------------------------- down the rabbit hole --

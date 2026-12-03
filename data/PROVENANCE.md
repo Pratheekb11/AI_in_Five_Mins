@@ -816,3 +816,29 @@ and a half minutes.
   else not spam) scores 89.24% on all, 100% on the copies, and catches 0 of
   120 spam among the 997 fresh texts. Naive Bayes: 98.65% on all, 98.5% on
   fresh.
+
+## schedule.json (AI engineer, chapter 7: Learning rate, batch size, and the schedule)
+
+`node data/scripts/build-schedule.mjs`, about seven minutes on 8 cores, seeded,
+byte-identical on rerun.
+
+- **Model and text:** chapter 1's character model from `lib/charModel.mjs`
+  (context 5, embedding 10, 128 hidden), trained on the first nine tenths of
+  Alice and scored on the last tenth, which it never trains on. The trainer
+  gained three options for this chapter (batch size, Adam, a rate per step);
+  left at their defaults the arithmetic is the same as before, so chapter 1's
+  files are unaffected.
+- **Every setting from three seeds.** The page shows the mean held-back loss
+  at the last step (2,000 fixed sampled positions), printed as e to the minus
+  the loss. Every run reads the same 192,000 letters: batch 32 for 6,000
+  steps, or batch 128 for 1,500.
+- **Batch:** plain SGD, batch 128, rates 0.1 to 1.6, against batch 32 at 0.1.
+  At 0.1 the big batch falls behind (11.5% against 14.6%); 0.4 and 0.8 catch
+  up (14.5%).
+- **Adam:** rates 0.0001 to 0.1 at batch 32, with the paper's running-average
+  settings (0.9, 0.999) and bias correction. Best 0.003 (16.5%); at 0.1 it
+  ends at 0.1%, below blind guessing (2.8%).
+- **Schedule:** Adam from 0.01, the rate falling on a cosine to half, a tenth
+  or zero of its start. Held fixed: 13.4%; to a tenth: 18.0%; to zero: 18.1%.
+- **Warmup** (100 and 500 steps before the same cosine to a tenth) was
+  measured and did not help: 17.7% and 17.6%. The page says so.

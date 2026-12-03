@@ -66,6 +66,11 @@ export function makeTrainer({ ALPHABET, V, INDEX, DATA, SPLIT }) {
     every,
     decayAt = null,
     accuracy = false,
+    /* Chapter 7 only. Left at their defaults, every earlier run is unchanged
+       to the byte: plain SGD, a batch of BATCH, the rate as given. */
+    batch = BATCH,
+    optimizer = "sgd",
+    rateAt = null,
   }) {
     const r = rng(SEED + seed);
     const gauss = () => {
@@ -97,6 +102,16 @@ export function makeTrainer({ ALPHABET, V, INDEX, DATA, SPLIT }) {
     const gb2 = new Float64Array(V);
     const dh = new Float64Array(HIDDEN);
     const dx = new Float64Array(IN_W);
+    /* Adam's running averages of each knob's nudge and of its square. */
+    const PAIRS = [
+      [Emb, gEmb],
+      [W1, gW1],
+      [b1, gb1],
+      [W2, gW2],
+      [b2, gb2],
+    ];
+    const adamM = optimizer === "adam" ? PAIRS.map(([w]) => new Float64Array(w.length)) : null;
+    const adamV = optimizer === "adam" ? PAIRS.map(([w]) => new Float64Array(w.length)) : null;
 
     /** Forward pass on a window of character ids; leaves probabilities in p. */
     function forward(ids) {
@@ -182,19 +197,23 @@ export function makeTrainer({ ALPHABET, V, INDEX, DATA, SPLIT }) {
 
     record(0);
     for (let step = 1; step <= steps; step++) {
-      const rate = decayAt !== null && step > decayAt ? learningRate / 10 : learningRate;
+      const rate = rateAt
+        ? rateAt(step)
+        : decayAt !== null && step > decayAt
+          ? learningRate / 10
+          : learningRate;
       gEmb.fill(0);
       gW1.fill(0);
       gb1.fill(0);
       gW2.fill(0);
       gb2.fill(0);
-      for (let b = 0; b < BATCH; b++) {
+      for (let b = 0; b < batch; b++) {
         const pos = CONTEXT + Math.floor(r() * (trainEnd - CONTEXT));
         const ids = windowAt(pos);
         forward(ids);
         /* d(loss)/d(logits) for softmax + cross-entropy: p minus the one-hot. */
         p[DATA[pos]] -= 1;
-        for (let k = 0; k < V; k++) p[k] /= BATCH;
+        for (let k = 0; k < V; k++) p[k] /= batch;
         for (let k = 0; k < V; k++) gb2[k] += p[k];
         for (let j = 0; j < HIDDEN; j++) {
           let s = 0;
@@ -216,14 +235,25 @@ export function makeTrainer({ ALPHABET, V, INDEX, DATA, SPLIT }) {
         for (let c = 0; c < CONTEXT; c++)
           for (let e = 0; e < EMBED; e++) gEmb[ids[c] * EMBED + e] += dx[c * EMBED + e];
       }
-      for (const [w, g] of [
-        [Emb, gEmb],
-        [W1, gW1],
-        [b1, gb1],
-        [W2, gW2],
-        [b2, gb2],
-      ])
-        for (let i = 0; i < w.length; i++) w[i] -= rate * g[i];
+      if (adamM) {
+        /* Adam (Kingma & Ba 2014), with the paper's defaults and its bias
+           correction. Each knob's nudge is divided by its own recent size. */
+        const B1 = 0.9;
+        const B2 = 0.999;
+        const c1 = 1 - B1 ** step;
+        const c2 = 1 - B2 ** step;
+        PAIRS.forEach(([w, g], n) => {
+          const m = adamM[n];
+          const v = adamV[n];
+          for (let i = 0; i < w.length; i++) {
+            m[i] = B1 * m[i] + (1 - B1) * g[i];
+            v[i] = B2 * v[i] + (1 - B2) * g[i] * g[i];
+            w[i] -= (rate * (m[i] / c1)) / (Math.sqrt(v[i] / c2) + 1e-8);
+          }
+        });
+      } else
+        for (const [w, g] of PAIRS)
+          for (let i = 0; i < w.length; i++) w[i] -= rate * g[i];
 
       if (step % every === 0 && !record(step)) break;
     }

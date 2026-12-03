@@ -357,6 +357,18 @@ const SEO: Record<string, LessonSeo> = {
       "memorising vs generalising",
     ],
   },
+  "learning-rate": {
+    title: "Learning rate, batch size and schedules",
+    description:
+      "Real runs of a small model: a bigger batch wants a bigger learning rate, Adam a far smaller one than SGD, and a falling rate beats every fixed one tried.",
+    keywords: [
+      "learning rate explained",
+      "batch size and learning rate",
+      "adam vs sgd learning rate",
+      "learning rate schedule cosine",
+      "learning rate warmup",
+    ],
+  },
   "how-models-learn": {
     title: "How do AI models learn?",
     description:

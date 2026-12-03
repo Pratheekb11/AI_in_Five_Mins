@@ -6,7 +6,7 @@ have evaluated, in 32 chapters across six parts.
 Working rule: one chapter at a time, shipped whole. When a chapter is live,
 tick its box and strike its title, like this: `- [x] ~~Chapter title~~`.
 
-Last updated: 2026-11-30.
+Last updated: 2026-12-03.
 
 ---
 
@@ -186,19 +186,19 @@ Everything later in the track is this loop with one part changed.
   - Game: sort real tasks by where their label comes from.
   - Monday takeaway: spot which kind of problem you have before choosing a tool.
   - Builds on: `features-and-labels`, `clustering`.
-- [ ] **5. Loss, accuracy, and the gap between them**
+- [x] ~~**5. Loss, accuracy, and the gap between them**~~ `loss-vs-accuracy` *(shipped 2026-12-03)*
   - Idea: loss is what training sees, accuracy is what you report, and they can
     disagree. Cross-entropy, calibration, precision and recall.
   - Game: two models, same accuracy, different loss; predict which you would ship.
   - Monday takeaway: never report accuracy alone.
   - Builds on: `accuracy-is-a-liar`.
-- [ ] **6. Validation: learning or memorising?**
+- [x] ~~**6. Validation: learning or memorising?**~~ `validation` *(shipped 2026-12-03)*
   - Idea: train, validation and test splits. Early stopping. Data leakage.
   - Game: the chapter 1 model trained on a small slice; watch train loss fall
     while held-out loss turns round. Predict the step where you should stop.
   - Monday takeaway: the one split that must never be touched until the end.
   - Builds on: `train-and-test`, `overfitting`, `cross-validation`.
-- [ ] **7. Learning rate, batch size, and the schedule**
+- [x] ~~**7. Learning rate, batch size, and the schedule**~~ `learning-rate` *(shipped 2026-12-03)*
   - Idea: warmup, decay, Adam vs plain SGD, why batch size and learning rate
     move together.
   - Game: predict which schedule finishes lowest; real runs answer.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { comingNext, LESSONS, lessonsIn } from "./lessons";
+import { comingNext, getLesson, LESSONS, lessonsIn } from "./lessons";
 
 describe("habits", () => {
   const chapters = LESSONS.filter((l) => l.track === "chapter");
@@ -27,8 +27,13 @@ describe("coming next", () => {
     expect(comingNext("loss-vs-accuracy")).toBeUndefined();
   });
 
-  it("announces nothing after chapter 6 until a chapter 7 is on the way", () => {
+  it("lets chapter 6 hand over to chapter 7 like any other lesson", () => {
     expect(comingNext("validation")).toBeUndefined();
+  });
+
+  it("announces nothing after chapter 7 until a chapter 8 is on the way", () => {
+    expect(comingNext("learning-rate")).toBeUndefined();
+    expect(getLesson("learning-rate")?.number).toBe(7);
   });
 
   it("lets chapter 4 hand over to chapter 5 like any other lesson", () => {

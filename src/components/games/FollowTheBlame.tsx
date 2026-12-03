@@ -218,7 +218,7 @@ export function FollowTheBlame({ grads }: { grads: GradData }) {
       tapHint={false}
       gameId="follow-the-blame"
       name="Follow the Blame"
-      instruction="Turn the knobs. Each arrow is that knob's blame: the way to turn it."
+      instruction="Turn the knobs. Each pink arrow is that knob's blame: which way to turn it to get closer to the target."
       howToPlay={{
         goal: "Four missions about how a network decides which knob to turn.",
         steps: [
@@ -281,8 +281,9 @@ export function FollowTheBlame({ grads }: { grads: GradData }) {
                 </output>
               </div>
               <p className="text-ink-soft mb-1 text-[0.8125rem] leading-snug">
-                Before training, every knob gets a random value. This sets how big
-                those values are (× {GAINS[scene.gain]} the usual).
+                Nine layers (rows of neurons), each feeding the next, so blame
+                travels back through all nine. Before training every knob gets a
+                random value; this sets how big (× {GAINS[scene.gain]} the usual).
               </p>
               <input
                 id="gain"

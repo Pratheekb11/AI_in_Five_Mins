@@ -107,10 +107,9 @@ export default function LossVsAccuracyLesson() {
           </h1>
           <p className="text-ink-soft text-[0.9375rem] leading-snug">
             <strong>Accuracy</strong> is the share a model gets right.{" "}
-            <strong>Loss</strong> is the number training lowers: it charges
-            each answer by how little probability went on the truth. 90% on the
-            truth costs 0.11, 50% costs 0.69, 10% costs 2.3, 1% costs 4.6:
-            every ten-fold drop adds 2.3, so sure and wrong costs most.
+            <strong>Loss</strong> is chapter 1&rsquo;s surprise again, the
+            number training lowers: the smaller the chance a model put on the
+            right answer, the bigger the cost. Sure and wrong costs most.
           </p>
           <LossReel data={data} />
         </div>
@@ -133,12 +132,17 @@ export default function LossVsAccuracyLesson() {
         <ul className="space-y-2 text-[0.9375rem] leading-snug">
           <li><strong>Loss charges the bet on the truth.</strong> 90% on the truth costs 0.11, 1% costs 4.6; the surest wrong text here cost {worst.loss.toFixed(2)}. Accuracy counts every answer as one, sure or not.</li>
           <li><strong>When people read the percentage itself, loss is the number.</strong> A risk score or a chance of rain is only as good as its probabilities, and loss grades every one of them.</li>
-          <li><strong>About as accurate, very different loss.</strong> Naive Bayes: {bayes.accuracy.toFixed(2)}%, loss {bayes.loss.toFixed(3)}. The word filter: {words.accuracy.toFixed(2)}%, {words.loss.toFixed(3)}: {Math.round(((bayes.accuracy - words.accuracy) / 100) * data.split.test)} texts apart out of {fmt(data.split.test)}. {Math.round(bayes.lossFromWrong * 100)}% of Bayes&rsquo;s loss is its {mistakes(bayes)} mistakes. Ship the lower loss when people read the score; compare the two at your cut-off when they only see yes or no.</li>
+          <li><strong>About as accurate, very different loss.</strong> The word-odds filter (naive Bayes): {bayes.accuracy.toFixed(2)}%, loss {bayes.loss.toFixed(3)}. The word-count filter: {words.accuracy.toFixed(2)}%, {words.loss.toFixed(3)}: {Math.round(((bayes.accuracy - words.accuracy) / 100) * data.split.test)} texts apart out of {fmt(data.split.test)}. {Math.round(bayes.lossFromWrong * 100)}% of the word-odds filter&rsquo;s loss is its {mistakes(bayes)} mistakes. Ship the lower loss when people read the score; compare the two at your cut-off when they only see yes or no.</li>
           <li><strong>When loss jumps, read the costliest examples.</strong> Five of {fmt(data.split.test)} texts carried {share}% of the loss; {jokes} are jokes with nothing to sell, labelled spam. A wrong label, or a joke service? Only reading tells you.</li>
-          <li><strong>Price the two mistakes, then set the cut-off.</strong> To delete unseen, where one lost real text costs 10 spam, Bayes is cheapest flagging over {Math.round(cheapest(data, bayes, "delete").cut * 100)}%: {cheapest(data, bayes, "delete").caught} of {data.split.testSpam} caught, no real text lost. For a scam banner, where a missed scam costs 5 needless banners, the same filter is cheapest over {Math.round(cheapest(data, bayes, "banner").cut * 100)}%. At the default 50% it would delete {bayes.falseAlarms} real texts. Choose the cut-off on validation data (chapter 6) and leave a margin: 0 real texts flagged out of {fmt(data.split.test - data.split.testSpam)} still fits a true rate of up to about 1 in {Math.round((data.split.test - data.split.testSpam) / 3)}.</li>
+          <li><strong>Price the two mistakes, then set the cut-off.</strong> If binning a real text costs more than letting a spam through, raise the cut-off; if missing spam costs more, lower it. At the default 50% the word-odds filter would delete {bayes.falseAlarms} real texts.</li>
           <li><strong>Never report accuracy alone.</strong> Flagging nothing at all scores {data.flagNothing.accuracy.toFixed(2)}% here.</li>
         </ul>
-        <p className="label text-ink-faint pt-1">At work: three habits</p>
+      </section>
+
+      <div data-section="deeper" className="space-y-4">
+        <Fold title="At work: pricing the mistakes, and three habits" note="Cut-offs for two real jobs, and the code.">
+          <div className="prose-measure space-y-3">
+            <p className="text-[0.9375rem] leading-snug">To delete unseen, where one lost real text costs 10 spam, the word-odds filter is cheapest flagging over {Math.round(cheapest(data, bayes, "delete").cut * 100)}%: {cheapest(data, bayes, "delete").caught} of {data.split.testSpam} caught, no real text lost. For a scam banner, where a missed scam costs 5 needless banners, the same filter is cheapest over {Math.round(cheapest(data, bayes, "banner").cut * 100)}%. At the default 50% it would delete {bayes.falseAlarms} real texts. Choose the cut-off on data held back for choosing, not on the test and leave a margin: 0 real texts flagged out of {fmt(data.split.test - data.split.testSpam)} still fits a true rate of up to about 1 in {Math.round((data.split.test - data.split.testSpam) / 3)}.</p>
         <pre className="bg-paper-sunk border-ink/15 overflow-x-auto rounded-[2px] border p-2.5 text-[0.75rem] leading-snug"><code className="font-data">{`import numpy as np
 from sklearn.metrics import log_loss, precision_recall_curve, classification_report
 
@@ -165,9 +169,8 @@ print(classification_report(y_test, p_test >= thr, digits=3))`}</code></pre>
           Decide which mistake costs you before you look at any number, or the
           biggest one will choose for you.
         </p>
-      </section>
-
-      <div data-section="deeper" className="space-y-4">
+          </div>
+        </Fold>
         <Fold title="The maths, step by step" note="Cross-entropy, why accuracy is blind to it, precision and recall.">
           <div className="prose-measure space-y-3 text-[0.9375rem] leading-relaxed">
             <p>

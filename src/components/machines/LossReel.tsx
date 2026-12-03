@@ -32,7 +32,7 @@ export function LossReel({ data }: { data: LossData }) {
     },
     disagree: {
       label: "Disagree",
-      caption: `On all ${n} texts, naive Bayes is more accurate than the word filter, yet its loss is higher: ${Math.round(bayes.lossFromWrong * 100)}% of it comes from its ${data.split.testSpam - bayes.caught + bayes.falseAlarms} mistakes, ${bayes.sureWrong} of them over 99% sure.`,
+      caption: `On all ${n} texts, the word-odds filter (it learns how spammy each word is; its textbook name is naive Bayes) is more accurate than the word-count filter, yet its loss is higher: ${Math.round(bayes.lossFromWrong * 100)}% of it comes from its ${data.split.testSpam - bayes.caught + bayes.falseAlarms} mistakes, ${bayes.sureWrong} of them over 99% sure.`,
     },
     costliest: {
       label: "Read the top",

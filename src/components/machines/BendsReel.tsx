@@ -31,7 +31,7 @@ export function BendsReel({ data }: { data: BendsData }) {
     },
     stacked: {
       label: "Stacked",
-      caption: `Three layers, each feeding the next, with no bend between them. Still a straight line: a line of a line is a line. Misses by ${miss("stacked")}.`,
+      caption: `Three layers (rows of neurons, each feeding the next), with no bend between them. Still a straight line: a line of a line is a line. Misses by ${miss("stacked")}.`,
     },
     bends1: {
       label: "1 bend",
@@ -51,7 +51,7 @@ export function BendsReel({ data }: { data: BendsData }) {
     },
     noise: {
       label: "No hump",
-      caption: `Now data with no hump: Alice sentences, longer means more tokens, plus scatter. Thirty-two neurons wiggle after the scatter: ${aliceMiss("bends32")} on hidden sentences, against ${aliceMiss("line")} for a straight line, worse on ${foldsWorse(alice, "bends32", "line")} of ${folds} folds. Extra kinks only help where the shape has them.`,
+      caption: `Now data with no hump: Alice sentences, where longer ones take more tokens (the chunks a language model reads), plus scatter. Thirty-two neurons wiggle after the scatter: ${aliceMiss("bends32")} on hidden sentences, against ${aliceMiss("line")} for a straight line, worse in ${foldsWorse(alice, "bends32", "line")} of ${folds} tries with different hidden sentences. Extra kinks only help where the shape has them.`,
     },
   };
   const steps: ReelStep[] = ORDER.map((id, i) => {

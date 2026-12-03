@@ -26,32 +26,32 @@ export function BackpropReel() {
 
   const CAPTIONS: Record<string, { label: string; caption: string }> = {
     forward: {
-      label: "Forward",
-      caption: `One neuron. Inputs times weights, plus a bias, squashed by tanh (which squeezes any number into −1 to 1). Every box is a number, worked out left to right. The yellow ones are knobs training can turn.`,
+      label: "Neuron",
+      caption: `One neuron, the building block of every network. It multiplies each input by a knob (a weight), adds them up with one more knob (a bias), then squashes the total into −1 to 1 (the tanh box). Yellow boxes are the knobs training can turn.`,
     },
     start: {
-      label: "Start",
-      caption: `Blame, in pink, means: if this box moved up a little, how much would the output move? For the output itself, exactly 1.`,
+      label: "Blame",
+      caption: `Blame, in pink, asks of every box: if this went up a little, how much would the output go up? The output's own blame is 1.`,
     },
     tanh: {
-      label: "tanh",
-      caption: `tanh passes back 1 − out². Out is ${fmtNum(out)}, so 1 − ${fmtNum(out)}² = ${fmtNum(g.n)}: about half the blame gets through. Near ±1 a tanh is flat and passes almost none: a vanishing gradient.`,
+      label: "Squash",
+      caption: `Blame flows backwards, box by box. The squash lets ${fmtNum(g.n)} of it through here, about half. Pushed to its flat ends it lets almost none through: a vanishing gradient.`,
     },
     add: {
       label: "Add",
-      caption: `Adding passes blame through unchanged, to every input. All four get ${fmtNum(g.sum)}.`,
+      caption: `Adding passes blame straight through: every box that was added gets ${fmtNum(g.sum)}.`,
     },
     multiply: {
       label: "Multiply",
-      caption: `Multiplying hands each input the other one's value, times the blame. w1 gets x1 × ${fmtNum(g.x1w1)} = ${fmtNum(g.w1)}. w2 sits next to x2 = 0, so it gets none. The inputs get blame too; nobody turns them.`,
+      caption: `Multiplying gives each knob the blame times the input it was multiplied by: w1 gets ${fmtNum(g.w1)}. w2's input is 0, so w2 gets none: turning it would change nothing.`,
     },
     check: {
       label: "Check",
-      caption: `Check: nudge w1 up by ${NUDGE} and run it again. The output moves ${moved.toFixed(4)}, as a blame of ${fmtNum(g.w1)} predicts.`,
+      caption: `Check: nudge w1 up by ${NUDGE} and run it again. The output moves ${moved.toFixed(4)}, just as a blame of ${fmtNum(g.w1)} predicts.`,
     },
     step: {
       label: "Step",
-      caption: `Positive blame: turning it up raises the output. To lower the output, turn each knob against its blame, knob − ${RATE} × blame. Output falls from ${out.toFixed(4)} to ${outAfter.toFixed(4)}. In training the output is the loss; that is one step.`,
+      caption: `To make the output smaller, turn each knob a little against its blame. It falls from ${out.toFixed(4)} to ${outAfter.toFixed(4)}. In training the output is the loss, and that is one training step.`,
     },
   };
 

@@ -1,4 +1,4 @@
-import type { WriteData, Words } from "./fixTheRun";
+import type { Bet, WriteData, Words } from "./fixTheRun";
 
 /**
  * The frames of the "watch it learn" reel: one long healthy run, stopped at
@@ -12,6 +12,8 @@ export type ReelFrame = {
   points: [number, number][];
   text: string;
   words: Words;
+  /** Its bets on the reel's probe position at this step. */
+  bet?: Bet;
 };
 
 export function reelFrames(data: WriteData): ReelFrame[] {
@@ -22,5 +24,6 @@ export function reelFrames(data: WriteData): ReelFrame[] {
     points: curve.filter(([s]) => s <= c.step),
     text: c.text,
     words: c.words,
+    bet: c.probes?.[0],
   }));
 }

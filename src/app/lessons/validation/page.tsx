@@ -93,8 +93,9 @@ export default function ValidationLesson() {
             Better at practice, <span className="text-pink-text">worse at the job</span>
           </h1>
           <p className="text-ink-soft text-[0.9375rem] leading-snug">
-            Train a model for long enough on too little and it starts memorising
-            its practice pages instead of learning the language. Its score on
+            In chapter 1, a model given too little text started copying Alice.
+            Train for long enough on too little and it memorises its practice
+            pages instead of learning the language. Its score on
             those pages keeps rising. The only way to see it go wrong is to keep
             some pages back that it never trains on, and watch those.
           </p>
@@ -126,7 +127,13 @@ export default function ValidationLesson() {
           <li><strong>More data pushes memorising later.</strong> With {fmt(smallest.trainChars)} letters the best step was {fmt(bestOf(smallest).step)}; with the whole training block it was {fmt(bestOf(whole).step)} of {fmt(data.model.steps)}, still improving.</li>
           <li><strong>Check the test set for copies.</strong> {data.leak.copies} of {fmt(data.leak.test)} SMS test texts were in training word for word. A memoriser scored {lookup.all.accuracy}% on the whole test and caught {lookup.fresh.caught} spam among the {fmt(fresh)} fresh texts. Naive Bayes, which learns word patterns, moved from {bayes.all.accuracy}% to {bayes.fresh.accuracy}%: real skill survives the check.</li>
         </ul>
-        <p className="label text-ink-faint pt-1">At work: both habits</p>
+        <p className="text-[0.9375rem] leading-snug">
+          Choose with validation, report with test, and open the test only once.
+        </p>
+      </section>
+      <div data-section="deeper" className="space-y-4">
+        <Fold title="At work: both habits, in code" note="Drop copies across the split; keep the best checkpoint.">
+          <div className="prose-measure space-y-3">
         <pre className="bg-paper-sunk border-ink/15 overflow-x-auto rounded-[2px] border p-2.5 text-[0.75rem] leading-snug"><code className="font-data">{`# 1. copies across the split inflate the test score
 leaked = set(train_texts) & set(test_texts)
 print(len(leaked), "test examples also in training")
@@ -144,11 +151,8 @@ for epoch in range(max_epochs):
         if waited >= patience:   # validation is noisy: wait a few checks
             break
 model.load_state_dict(best_state)`}</code></pre>
-        <p className="text-[0.9375rem] leading-snug">
-          Choose with validation, report with test, and open the test only once.
-        </p>
-      </section>
-      <div data-section="deeper" className="space-y-4">
+          </div>
+        </Fold>
         <Fold title="Where the percentages come from" note="Loss, and the chance it stands for.">
           <div className="prose-measure space-y-3 text-[0.9375rem] leading-relaxed">
             <p>

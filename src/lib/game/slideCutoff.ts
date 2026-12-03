@@ -40,7 +40,7 @@ const SHORT: Record<string, string> = {
   words: "Word counts",
   balanced: "Balanced word counts",
   encoder: "Pretrained",
-  bayes: "Naive Bayes",
+  bayes: "Word odds (naive Bayes)",
 };
 
 const modelOf = (d: LossData, id: string): Model => {

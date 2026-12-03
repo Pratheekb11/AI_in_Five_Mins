@@ -47,7 +47,7 @@ function RunReadout({ r, showBest }: { r: Extract<Reading, { kind: "run" }>; sho
   return (
     <div className="space-y-2">
       <p className="text-ink-soft text-[0.8125rem] leading-snug">
-        Typical chance it gives the real next letter, on:
+        Its typical bet on the real next letter, on:
       </p>
       <Bar label="Pages it practised on" value={r.practice} ink="blue" />
       <Bar label="Pages held back" value={r.heldOut} ink={showBest ? "teal" : "pink"} />
@@ -205,7 +205,7 @@ export function CallTheStop({ data }: { data: StopData }) {
                 ? `It trains on ${fmt(stops[0].kind === "run" ? stops[0].run.trainChars : 0)} letters of the book. Some pages are held back: it never trains on them.`
                 : m.id === "more"
                   ? `Each stop is a real run trained to the end, ${fmt(data.model.steps)} steps.`
-                  : "This filter only looks up texts it has stored. A text it never stored, it calls not spam."}
+                  : "A new model: a spam filter for text messages. It only looks up texts it has stored, and calls any text it never stored not spam."}
             </p>
           </div>
           {r.kind === "run" ? <RunReadout r={r} showBest={m.id === "more" || scene.passed} /> : <TestReadout r={r} />}

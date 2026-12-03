@@ -22,12 +22,12 @@ function caption(f: ReelFrame, params: number): { label: string; caption: string
       return {
         label: "Untrained",
         caption:
-          "Before training: every character gets the same bet. The line measures it on the last tenth of the book, which it never trains on.",
+          "It reads a few letters and bets on the next one. Untrained, every character gets the same bet. Loss is its surprise at the real letter: the smaller the bet, the bigger the loss.",
       };
     case 100:
       return {
         label: "100",
-        caption: `After 100 training steps (each one nudges all ${fmt(params)} knobs a little): spaces, and the commonest letters.`,
+        caption: `Its knobs are ${fmt(params)} numbers that set its bets. Each training step nudges every one so the real letters get bigger bets. After 100 steps: spaces, and the commonest letters.`,
       };
     case 500:
       return { label: "500", caption: "After 500: its first short words." };
@@ -39,6 +39,37 @@ function caption(f: ReelFrame, params: number): { label: string; caption: string
         caption: `After ${fmt(f.step)}: more than half its words are real. Nobody taught it a single rule of English.`,
       };
   }
+}
+
+/** Its five biggest bets on the next character, the real one in teal. */
+function Bets({ f, seen, next }: { f: ReelFrame; seen: string; next: string }) {
+  const bet = f.bet!;
+  const shown = bet.top.some(([c]) => c === next) ? bet.top : [...bet.top.slice(0, 4), [next, bet.truth] as [string, number]];
+  const glyph = (c: string) => (c === " " ? "space" : c);
+  return (
+    <div className="mb-2">
+      <div className="flex items-baseline justify-between gap-2 text-[0.8125rem] leading-snug">
+        <span>
+          After <span className="data bg-paper-sunk rounded-[2px] px-1">{seen.trim()}</span>, its bets on the next character
+        </span>
+        <span className="shrink-0">
+          real <span className="data text-teal-text font-bold">{next}</span>:{" "}
+          <span className="font-display text-teal-text text-lg font-bold tabular-nums">{(100 * bet.truth).toFixed(1)}%</span>
+        </span>
+      </div>
+      <div className="mt-1 flex h-14 items-end gap-1.5" aria-hidden>
+        {shown.map(([c, p]) => (
+          <div key={c} className="flex h-full flex-1 flex-col items-center justify-end gap-0.5">
+            <span
+              className={`block w-full rounded-t-[2px] transition-[height] duration-700 ${c === next ? "bg-teal" : "bg-ink/30"}`}
+              style={{ height: `${Math.max(3, 100 * p)}%` }}
+            />
+            <span className={`data text-[0.6875rem] leading-none ${c === next ? "text-teal-text font-bold" : "text-ink-soft"}`}>{glyph(c)}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 function Words({ f }: { f: ReelFrame }) {
@@ -94,6 +125,10 @@ export function WriteReel({ data }: { data: WriteData }) {
           loss {frame.heldOut.toFixed(2)}
         </p>
       </div>
+
+      {frame.bet && data.reel.probe ? (
+        <Bets f={frame} seen={data.reel.probe.seen} next={data.reel.probe.next} />
+      ) : null}
 
       <LossChart
         lines={[{ id: "reel", points: frame.points, ink: "pink" }]}

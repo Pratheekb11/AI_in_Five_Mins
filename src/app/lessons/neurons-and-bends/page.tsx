@@ -154,12 +154,16 @@ export default function NeuronsAndBendsLesson() {
           Bends, in four lines
         </h2>
         <ul className="space-y-2 text-[0.9375rem] leading-snug">
-          <li><strong>A layer without an activation adds nothing.</strong> Stacked linear layers multiply out into one.</li>
+          <li><strong>A layer without a bend adds nothing.</strong> Stacked straight-line layers multiply out into one straight line.</li>
           <li><strong>Each ReLU neuron adds at most one kink.</strong> Width is how many turns the fit can make; a hump takes two.</li>
-          <li><strong>Judge on hidden data.</strong> On the Alice sentences, 32 neurons missed hidden ones by {fmtMiss(alice, fitOf(alice, "bends32").heldOutError)} against a line&rsquo;s {fmtMiss(alice, fitOf(alice, "line").heldOutError)}, worse on {foldsWorse(alice, "bends32", "line")} of {t.folds} folds.</li>
+          <li><strong>Judge on hidden data.</strong> On the Alice sentences, 32 neurons missed hidden ones by {fmtMiss(alice, fitOf(alice, "bends32").heldOutError)} against a line&rsquo;s {fmtMiss(alice, fitOf(alice, "line").heldOutError)}, worse in {foldsWorse(alice, "bends32", "line")} of {t.folds} tries with different hidden sentences.</li>
           <li><strong>Try several sizes, bigger ones included, then keep the smallest that measures as well.</strong> Four neurons can draw England&rsquo;s tax rule exactly. Trained, four missed by {fmtMiss(tax, taxFour.heldOutError)}, with {NUMBER_WORDS[taxFour.dead] ?? taxFour.dead} of the four dead; thirty-two missed by {fmtMiss(tax, taxBig.heldOutError)}. Spare neurons give training more chances; hidden data says which size to keep.</li>
         </ul>
-        <p className="label text-ink-faint pt-1">At work: three checks</p>
+      </section>
+
+      <div data-section="deeper" className="space-y-4">
+        <Fold title="At work: three checks, and where the bends live in a transformer" note="PyTorch code for a model you own.">
+          <div className="prose-measure space-y-3">
         <pre className="bg-paper-sunk border-ink/15 overflow-x-auto rounded-[2px] border p-2.5 text-[0.75rem] leading-snug"><code className="font-data">{`# 1. can it bend at all? print(model) lists an activation even if
 #    forward() never calls it, so test the behaviour instead
 a, b, z = torch.randn(1, 10), torch.randn(1, 10), torch.zeros(1, 10)
@@ -178,9 +182,8 @@ nn.Sequential(nn.Linear(10, 64), nn.ReLU(), nn.Linear(64, 1))  # ends linear`}</
           smooth ReLU), and a layer back down. In GPT-2 that part holds{" "}
           {mlpShare.toFixed(0)}% of all the parameters.
         </p>
-      </section>
-
-      <div data-section="deeper" className="space-y-4">
+          </div>
+        </Fold>
         <Fold title="The maths, step by step" note="Why stacking lines fails, why a bend fixes it, and where the bends sit in GPT-2.">
           <div className="prose-measure space-y-3 text-[0.9375rem] leading-relaxed">
             <p>

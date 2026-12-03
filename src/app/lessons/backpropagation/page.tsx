@@ -160,10 +160,14 @@ export default function BackpropagationLesson() {
           <li><strong>Add:</strong> passes blame through unchanged, to every input.</li>
           <li><strong>Multiply:</strong> each input gets the other one&rsquo;s value times the blame. A 0 beside a knob means it gets none.</li>
           <li><strong>Used twice:</strong> the blames add up. Blame is not a share of a pot: it can be bigger than 1.</li>
-          <li><strong>tanh:</strong> multiplies by 1 − out². Near its flat ends, almost nothing gets through.</li>
-          <li><strong>Which way:</strong> positive blame means turning the knob up raises the loss, so training does knob − rate × blame.</li>
+          <li><strong>The squash:</strong> lets less through the flatter it is. At its flat ends, almost nothing gets through.</li>
+          <li><strong>Which way:</strong> positive blame means turning the knob up raises the loss, so training turns each knob a little against its blame.</li>
         </ul>
-        <p className="label text-ink-faint pt-1">At work: when a run stops learning, print the blame</p>
+      </section>
+
+      <div data-section="deeper" className="space-y-4">
+        <Fold title="At work: when a run stops learning" note="Print every layer's blame, then read it with this list.">
+          <div className="prose-measure space-y-3">
         <pre className="bg-paper-sunk border-ink/15 overflow-x-auto rounded-[2px] border p-2.5 text-[0.75rem] leading-snug"><code className="font-data">{`for name, p in model.named_parameters():
     if p.grad is None:
         print(name, "NO GRAD")  # the loss never reaches it
@@ -175,9 +179,8 @@ export default function BackpropagationLesson() {
           <li><strong>Huge, loss jumping or NaN</strong> (<em>exploding</em>): weights started too large, or a learning rate too high. Fix the scale, and clip: <span className="font-data">torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)</span> returns the total size before clipping. Log it every step and watch for spikes.</li>
           <li><strong>Blame carried over</strong>: blame adds, so zero it once per optimizer step (<span className="font-data">optimizer.zero_grad()</span>). Skipping it on purpose, to sum several small batches before one step, is <em>gradient accumulation</em>.</li>
         </ol>
-      </section>
-
-      <div data-section="deeper" className="space-y-4">
+          </div>
+        </Fold>
         <Fold title="The maths, step by step" note="The chain rule, run backwards, and a measurement on a real model.">
           <div className="prose-measure space-y-3 text-[0.9375rem] leading-relaxed">
             <p>

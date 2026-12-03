@@ -186,7 +186,7 @@ export function SetThePace({ data }: { data: ScheduleData }) {
             {m.id === "decay" ? <ScheduleLine s={s} /> : null}
             <p className="text-ink-soft mt-2 text-[0.8125rem] leading-snug">
               {m.id === "batch"
-                ? `Plain nudges, as in chapter 1. ${big} letters a step for ${fmt(s.steps)} steps reads as many letters as ${batch} a step for ${fmt(steps)} steps.`
+                ? `The batch is how many letters it reads before each nudge; their blames are averaged into one. ${big} a step for ${fmt(s.steps)} steps reads as many letters as ${batch} a step for ${fmt(steps)}. 0.1 was chapter 1's "medium+".`
                 : m.id === "adam"
                   ? "Adam, the optimiser most teams start with, divides each knob's push by how big its pushes have recently been, so every knob moves about one learning rate a step. Each stop is about three times the one before."
                   : "Adam again. The nudge size starts at 0.01 and falls along a smooth curve to the share you pick."}
@@ -194,7 +194,7 @@ export function SetThePace({ data }: { data: ScheduleData }) {
           </div>
           <div className="space-y-2">
             <p className="text-ink-soft text-[0.8125rem] leading-snug">
-              Typical chance it gives the real next letter, on pages it never trained on:
+              Its typical bet on the real next letter, on pages it never trained on:
             </p>
             <Bar label="Your run" value={chanceOfSetting(s)} ink={scene.passed ? "teal" : "pink"} blind={blind} />
             <Bar label={m.referenceLabel} value={chanceOfSetting(ref)} ink="blue" blind={blind} />

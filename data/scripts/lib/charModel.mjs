@@ -71,6 +71,9 @@ export function makeTrainer({ ALPHABET, V, INDEX, DATA, SPLIT }) {
     batch = BATCH,
     optimizer = "sgd",
     rateAt = null,
+    /* Positions whose next-letter bets are recorded at each checkpoint, for
+       the chapter 1 reel. Empty: samples are exactly as before. */
+    probes = [],
   }) {
     const r = rng(SEED + seed);
     const gauss = () => {
@@ -177,6 +180,16 @@ export function makeTrainer({ ALPHABET, V, INDEX, DATA, SPLIT }) {
       return out;
     }
 
+    /** Its bets on the character after `pos`: the five biggest, and the real one's. */
+    function probe(pos) {
+      forward(windowAt(pos));
+      const order = [...p.keys()].sort((a, b) => p[b] - p[a]);
+      return {
+        top: order.slice(0, 5).map((k) => [ALPHABET[k], round4(p[k])]),
+        truth: round4(p[DATA[pos]]),
+      };
+    }
+
     const curve = [];
     const samples = [];
     const record = (step) => {
@@ -190,8 +203,11 @@ export function makeTrainer({ ALPHABET, V, INDEX, DATA, SPLIT }) {
           ? [step, round4(tr), round4(ho), round4(trAcc), round4(hoAcc)]
           : [step, round4(tr), round4(ho)],
       );
-      if (checkpoints.includes(step))
-        samples.push({ step, train: round4(tr), heldOut: round4(ho), text: write(SAMPLE_CHARS) });
+      if (checkpoints.includes(step)) {
+        const sample = { step, train: round4(tr), heldOut: round4(ho), text: write(SAMPLE_CHARS) };
+        if (probes.length) sample.probes = probes.map(probe);
+        samples.push(sample);
+      }
       return true;
     };
 

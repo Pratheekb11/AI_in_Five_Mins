@@ -48,4 +48,17 @@ describe("write reel frames", () => {
       expect(frame.words).toEqual(data.reel.checkpoints[i].words);
     });
   });
+
+  it("shows its real bets on one next letter: even before training, big on the truth after", () => {
+    const probe = data.reel.probe!;
+    expect(probe.seen).toHaveLength(data.model.context);
+    expect(probe.next).toBe("e");
+    const first = frames[0].bet!;
+    const last = frames.at(-1)!.bet!;
+    /* Untrained, every character gets about the same bet: one in the alphabet. */
+    expect(first.truth).toBeCloseTo(1 / data.corpus.alphabet.length, 2);
+    expect(last.truth).toBeGreaterThan(0.5);
+    expect(last.top[0][0]).toBe(probe.next);
+    for (const f of frames) expect(f.bet!.top.length).toBe(5);
+  });
 });

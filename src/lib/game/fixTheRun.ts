@@ -39,12 +39,16 @@ export type Run = {
   copied: { spans: [number, number][]; chars: number };
 };
 
+/** Its bets on one next character: the five biggest, and the real one's. */
+export type Bet = { top: [string, number][]; truth: number };
+
 export type Checkpoint = {
   step: number;
   train: number;
   heldOut: number;
   text: string;
   words: Words;
+  probes?: Bet[];
 };
 
 export type WriteData = {
@@ -78,6 +82,8 @@ export type WriteData = {
     decayAt: number;
     curve: CurvePoint[];
     checkpoints: Checkpoint[];
+    /** The position the reel shows its bets at: what it reads, and the real next character. */
+    probe?: { seen: string; next: string };
   };
   runs: Run[];
 };
@@ -271,12 +277,12 @@ export const CHEAT_SHEET: { kind: RunKind; shape: string; fix: string }[] = [
   },
   {
     kind: "memorise",
-    shape: "Blue keeps falling, pink turns back up",
-    fix: "Memorising. Give it more data, or stop where pink was lowest.",
+    shape: "Its own pages keep improving, pages it never saw turn back up",
+    fix: "Memorising. Give it more data, or stop where the pink line was lowest.",
   },
   {
     kind: "healthy",
-    shape: "Sharp drop early, then a gentle slope, lines together",
+    shape: "Sharp drop early, then a gentle slope, both lines together",
     fix: "Healthy. Keep it.",
   },
 ];

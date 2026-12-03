@@ -149,8 +149,12 @@ for (const run of runs) {
 for (const kind of ["small", "healthy", "big", "memorise"])
   if (!runs.some((r) => r.kind === kind)) throw new Error(`no honest ${kind} run`);
 
+/* One position the reel shows the model's bets at: the "e" of the first
+   "alice" in the held-back block, read with the four letters before it. */
+const PROBE = book.indexOf(" alice", SPLIT) + CONTEXT;
+
 const t0 = Date.now();
-const reelRun = train({ ...REEL, checkpoints: REEL_STEPS });
+const reelRun = train({ ...REEL, checkpoints: REEL_STEPS, probes: [PROBE] });
 console.log(`reel end ${last(reelRun.curve).slice(1).join(" / ")}  ${((Date.now() - t0) / 1000).toFixed(0)}s`);
 
 const out = {
@@ -183,6 +187,7 @@ const out = {
     ...REEL,
     curve: reelRun.curve,
     checkpoints: reelRun.samples.map((c) => ({ ...c, words: realWords(c.text) })),
+    probe: { seen: book.slice(PROBE - CONTEXT, PROBE), next: book[PROBE] },
   },
   runs: runs.map((r) => ({
     ...r,

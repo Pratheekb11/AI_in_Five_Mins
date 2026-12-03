@@ -4,6 +4,7 @@ import { TrainYourOwn } from "@/components/games/TrainYourOwn";
 import { VideoPanel } from "@/components/lesson/VideoPanel";
 import { Fold, LessonStageShell, type Beat } from "@/components/lesson/stage";
 import { Check } from "@/components/lesson/checks/Check";
+import { LossChart } from "@/components/machines/LossChart";
 import { WriteReel } from "@/components/machines/WriteReel";
 import type { CheckBeat } from "@/lib/check";
 import {
@@ -34,6 +35,9 @@ const code = readFileSync(
 
 /* Every number the copy quotes, read off the shipped runs. */
 const runs = dealt(data);
+/** The run the cheat sheet draws for a shape: the reel's seed when it has one. */
+const shapeRun = (kind: string) =>
+  runs.find((r) => r.kind === kind && r.seed === data.reel.seed) ?? runs.find((r) => r.kind === kind)!;
 const healthy = runs.find((r) => r.kind === "healthy" && r.seed === data.reel.seed)!;
 const [, healthyTrain, healthyNew] = finalOf(healthy);
 const blind = data.blind.toFixed(2);
@@ -163,16 +167,32 @@ export default function LearnToWriteLesson() {
           Your cheat sheet
         </h2>
         <p className="text-ink-soft text-[0.9375rem] leading-snug">
-          Read any loss chart in this order: where it starts, the first few
-          hundred steps, then whether the two lines part.
+          The bars you watched, drawn over a whole run: loss on{" "}
+          <span className="text-blue-text font-semibold">its own pages</span>{" "}
+          and on <span className="text-pink-text font-semibold">pages it never saw</span>,
+          lower is better. Four real runs, one of each shape.
         </p>
-        <ul className="space-y-2 text-[0.9375rem] leading-snug">
-          {CHEAT_SHEET.map((c) => (
-            <li key={c.kind}>
-              <strong>{c.shape}.</strong> {c.fix}
-            </li>
-          ))}
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {CHEAT_SHEET.map((c) => {
+            const run = shapeRun(c.kind);
+            return (
+              <li key={c.kind} className="text-[0.875rem] leading-snug">
+                <LossChart
+                  lines={[
+                    { id: "own", points: run.curve.map(([st, tr]) => [st, tr]), ink: "blue" },
+                    { id: "new", points: run.curve.map(([st, , ho]) => [st, ho]), ink: "pink" },
+                  ]}
+                  blind={data.blind}
+                  steps={data.model.steps}
+                  height={110}
+                  label={`${c.shape}: a real run ending at ${finalOf(run)[1]} on its own pages and ${finalOf(run)[2]} on pages it never saw.`}
+                />
+                <strong>{c.shape}.</strong> {c.fix}
+              </li>
+            );
+          })}
         </ul>
+        <p className="text-ink-faint text-[0.75rem]">Dashed line: guessing every letter blind.</p>
         <p className="label text-ink-faint pt-1">The same words a dashboard uses</p>
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[0.875rem] leading-snug">
           <dt className="font-semibold">practice text</dt>

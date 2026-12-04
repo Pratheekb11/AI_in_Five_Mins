@@ -27,15 +27,16 @@ export function useReel(steps: ReelStep[]) {
   const still = useReducedMotion();
   const [ref, near] = useNearViewport("0px");
   const [at, setAt] = useState(0);
+  const [paused, setPaused] = useState(false);
 
   useEffect(() => {
-    if (!near) return;
+    if (!near || paused) return;
     const ms = Math.max(steps[at].ms, still ? 6000 : 0);
     const id = setTimeout(() => setAt((n) => (n + 1) % steps.length), ms);
     return () => clearTimeout(id);
-  }, [near, at, still, steps]);
+  }, [near, at, still, steps, paused]);
 
-  return { ref, at, go: setAt, still: Boolean(still) };
+  return { ref, at, go: setAt, still: Boolean(still), paused, togglePause: () => setPaused((p) => !p) };
 }
 
 export function Reel({
@@ -46,6 +47,8 @@ export function Reel({
   footnote,
   tone,
   onPick,
+  paused,
+  onTogglePause,
 }: {
   steps: ReelStep[];
   at: number;
@@ -57,6 +60,9 @@ export function Reel({
   tone?: "good" | "bad";
   /** Makes each step name a button that jumps to it, for a reader who wants a step again. */
   onPick?: (i: number) => void;
+  /** Opt-in: a pause button, for a reel whose captions take a while to read. */
+  paused?: boolean;
+  onTogglePause?: () => void;
 }) {
   return (
     <figure
@@ -113,7 +119,18 @@ export function Reel({
               />
             ))}
           </span>
-          <span className="text-ink-faint text-[0.75rem]">{onPick ? "Plays by itself. Tap a step to see it again" : "Plays by itself"}</span>
+          {onTogglePause ? (
+            <button
+              type="button"
+              onClick={onTogglePause}
+              aria-pressed={paused}
+              className="tap label text-blue-text underline underline-offset-2"
+            >
+              {paused ? "Play" : "Pause"}
+            </button>
+          ) : (
+            <span className="text-ink-faint text-[0.75rem]">{onPick ? "Plays by itself. Tap a step to see it again" : "Plays by itself"}</span>
+          )}
         </div>
       </div>
 

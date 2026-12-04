@@ -6,7 +6,7 @@ have evaluated, in 32 chapters across six parts.
 Working rule: one chapter at a time, shipped whole. When a chapter is live,
 tick its box and strike its title, like this: `- [x] ~~Chapter title~~`.
 
-Last updated: 2026-12-03.
+Last updated: 2026-12-05.
 
 ---
 
@@ -209,7 +209,17 @@ Everything later in the track is this loop with one part changed.
 
 Karpathy's *Zero to Hero* path, made playable.
 
-- [ ] **8. From counting to a neural net** (bigram model, makemore 1)
+- [x] ~~**8. From counting to a neural net**~~ `counting-to-neural-net` *(shipped 2026-12-05, after a brutal review)*
+  - Idea: a count table is a language model. Fake counts fix its fatal zero,
+    more letters back runs it out of data, and a one-layer net trained on the
+    same pairs lands on the same bets.
+  - Game: *Count or Learn.* Three sliders: fake counts, letters back, and how
+    often the lead-in was seen, where the net beats the table.
+  - Monday takeaway: score the counting baseline first; on this book the best
+    table beat every net on the site, and the net wins only on lead-ins the
+    table never counted.
+  - Study: Karpathy, *building makemore* (`PaCmpygFfXo`); Jurafsky & Martin
+    ch. 3; Bengio et al. 2003.
 - [ ] **9. Embeddings and context** (Bengio MLP, makemore 2)
 - [ ] **10. Tokenization for engineers** (build BPE; cost, multilingual, failure)
   - Builds on chapter `tokens`. Study: *Let's build the GPT Tokenizer* (`zduSFxRajkE`).

@@ -74,6 +74,9 @@ export function makeTrainer({ ALPHABET, V, INDEX, DATA, SPLIT }) {
     /* Positions whose next-letter bets are recorded at each checkpoint, for
        the chapter 1 reel. Empty: samples are exactly as before. */
     probes = [],
+    /* Chapter 8 only: held-out positions to score once training ends. Empty:
+       the result is exactly as before. */
+    scoreAt = [],
   }) {
     const r = rng(SEED + seed);
     const gauss = () => {
@@ -274,7 +277,13 @@ export function makeTrainer({ ALPHABET, V, INDEX, DATA, SPLIT }) {
       if (step % every === 0 && !record(step)) break;
     }
 
-    return { curve, samples, text: write(SAMPLE_CHARS) };
+    const result = { curve, samples, text: write(SAMPLE_CHARS) };
+    if (scoreAt.length)
+      result.scored = scoreAt.map((pos) => {
+        forward(windowAt(pos));
+        return -Math.log(Math.max(p[DATA[pos]], 1e-300));
+      });
+    return result;
   };
 }
 

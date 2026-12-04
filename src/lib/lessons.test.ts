@@ -31,9 +31,14 @@ describe("coming next", () => {
     expect(comingNext("validation")).toBeUndefined();
   });
 
-  it("announces nothing after chapter 7 until a chapter 8 is on the way", () => {
+  it("lets chapter 7 hand over to chapter 8 like any other lesson", () => {
     expect(comingNext("learning-rate")).toBeUndefined();
-    expect(getLesson("learning-rate")?.number).toBe(7);
+  });
+
+  it("announces nothing after chapter 8 until a chapter 9 is on the way", () => {
+    expect(comingNext("counting-to-neural-net")).toBeUndefined();
+    expect(getLesson("counting-to-neural-net")?.number).toBe(8);
+    expect(getLesson("counting-to-neural-net")?.track).toBe("engineer");
   });
 
   it("lets chapter 4 hand over to chapter 5 like any other lesson", () => {

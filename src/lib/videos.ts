@@ -75,6 +75,12 @@ export const VIDEOS: Record<string, Video> = {
     channel: "Andrej Karpathy",
     why: "The engine behind this chapter, built from nothing in one sitting, with the same neuron the reel uses.",
   },
+  "counting-to-neural-net": {
+    youtubeId: "PaCmpygFfXo",
+    title: "The spelled-out intro to language modeling: building makemore",
+    channel: "Andrej Karpathy",
+    why: "This chapter's two models built in Python, on names instead of Alice: a count table, then a one-layer net trained to the same loss. Watch for the moment he adds fake counts, and the one where the net's loss lands on the table's.",
+  },
   "learn-to-write": {
     youtubeId: "TCH_1BHY58I",
     title: "Building makemore Part 2: MLP",

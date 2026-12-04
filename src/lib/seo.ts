@@ -369,6 +369,18 @@ const SEO: Record<string, LessonSeo> = {
       "learning rate warmup",
     ],
   },
+  "counting-to-neural-net": {
+    title: "Bigram model: from counting to a neural net",
+    description:
+      "Build a bigram model by counting letters in Alice, fix its zero counts with smoothing, and see where an n-gram table beats a neural net, and where it loses.",
+    keywords: [
+      "bigram language model",
+      "n-gram language model",
+      "add-k smoothing",
+      "n-gram vs neural network",
+      "makemore bigram",
+    ],
+  },
   "how-models-learn": {
     title: "How do AI models learn?",
     description:

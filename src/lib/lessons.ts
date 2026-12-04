@@ -534,6 +534,26 @@ export const LESSONS: Lesson[] = [
       try: "Start from your optimiser's usual default, try a few rates three times apart, then start a few times higher and let a cosine schedule bring it down to a tenth or less.",
     },
   },
+  {
+    slug: "counting-to-neural-net",
+    track: "engineer",
+    number: 8,
+    title: "From counting to a neural net",
+    standfirst:
+      "The simplest language model just counts which letter follows which. Build one from Alice, fix its fatal zero, and pit it against a real neural net.",
+    nugget: "Count first. On one small book, the count table beat the net.",
+    machine: "Count or Learn",
+    minutes: 6,
+    ink: "blue",
+    status: "ready",
+    feynman: "Why does a count table bet 0% on things it never saw, and what does a net do differently?",
+    habit: {
+      kicker: "Next time you train a model on text",
+      line: "Score a simple counting model first, and never let any model bet exactly 0%.",
+      instead: "Train the neural net and report its loss on its own.",
+      try: "Count which letter or word follows which in the training text, add a pinch of fake counts to every cell, score it on the same text the net is tested on, and only trust the net if it beats that number.",
+    },
+  },
 
 
   // --------------------------------------------------------- down the rabbit hole --

@@ -842,3 +842,45 @@ byte-identical on rerun.
   or zero of its start. Held fixed: 13.4%; to a tenth: 18.0%; to zero: 18.1%.
 - **Warmup** (100 and 500 steps before the same cosine to a tenth) was
   measured and did not help: 17.7% and 17.6%. The page says so.
+
+## bigram.json (AI engineer, chapter 8: From counting to a neural net)
+
+`node data/scripts/build-bigram.mjs`, about two minutes on 8 cores, seeded,
+byte-identical on rerun.
+
+- **Text and scoring:** the same nine tenths of Alice as chapters 1, 6 and 7
+  are counted; every score is on the same 2,000 sampled positions of the last
+  tenth that their "new pages" numbers use, printed as e to the minus the
+  mean loss.
+- **Pair table:** what followed each of the 36 characters, counted. 601 of
+  1,296 cells are never counted. Two held-back letters complete a pair never
+  counted ("dh" in "childhood", "ym" in "jurymen"), so with no fake counts the
+  loss is infinite.
+- **Fake counts (add-k):** 0, 0.01, 0.1, 1, 10, 100, 1,000 on the pair table.
+  Best 0.1 (9.6%); 1,000 falls to 4.3%; blind is 2.8%. Chosen on the
+  held-back letters, as the chapter 6 and 7 sliders are; the page's maths fold
+  does not claim otherwise.
+- **Letters back:** tables reading 0 to 5 letters back, each with 0.1 fake
+  counts. New pages peak at 3 (20.8%); 5 back is 15.4%, with 269 of the 2,000
+  lead-ins never counted.
+- **One-layer net:** 1,296 knobs, all starting at zero, full-batch gradient
+  descent at rate 50 on the mean loss over every training pair, 2,000 steps.
+  Ends within 2.3 points of the table's shares in every cell and on the same
+  held-back loss to four decimals.
+- **Chapter 7's best net** (Adam from 0.01, cosine to a tenth, 6,000 steps,
+  seeds 1 to 3) recomputed through `lib/charModel.mjs`: 1.7139, identical to
+  `schedule.json`. The same four times longer (24,000 steps): 1.6421. Neither
+  beats the 3-letter table (1.5727). The trainer gained a `scoreAt` option
+  for the per-letter losses; left empty, every earlier file is unchanged.
+- **The never-counted letters:** the 2,000 letters bucketed by how often
+  their 5-letter lead-in was counted. Never (269 letters): 5-letter table
+  2.8% (it can only bet evenly), chapter 7's net 14.1%, the 3-letter table
+  14.7%. The 3-letter table bets best in every bucket. The page says so and
+  claims no win for the net on this book; the case for nets is cited (Bengio
+  et al. 2003, two large corpora).
+- **The board's letter:** the "h" of "childhood" (the "dh" pair never
+  counted), with its bet at every fake-count stop and its lead-ins from 0 to
+  5 letters back ("child" counted 19 times, never followed by "h"). Three
+  never-counted 5-letter lead-ins are kept as examples with every model's bet.
+- **The one-layer net never bets 0:** its bet on "h" after "d" ends at
+  0.019% after 2,000 nudges.

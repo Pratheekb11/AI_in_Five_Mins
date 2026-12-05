@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import {
   type BigramData,
   chanceOf,
+  commonBet,
   CONTENDERS,
+  copes,
   MISSIONS,
   newScene,
   nextMission,
@@ -61,8 +63,20 @@ describe("count or learn: the rules", () => {
     expect(once.passed).toBe(true);
     expect(pick(data, once, right)).toBe(once);
     expect(set(data, at, 1)).toBe(at);
-    expect(pointsOf(data, { ...once, done: true })).toBe(200);
+    expect(pointsOf(data, { ...once, done: true })).toBe(copes(data, CONTENDERS[wrong].id) ? 300 : 200);
     expect(pointsOf(data, { ...pick(data, at, right), done: true })).toBe(300);
+    const five = CONTENDERS.findIndex((c) => c.id === "five");
+    expect(pointsOf(data, { ...pick(data, at, five), done: true })).toBe(200);
+  });
+
+  it("a near tie counts: the net copes, the 5-letter table does not", () => {
+    expect(copes(data, "three")).toBe(true);
+    expect(copes(data, "net")).toBe(true);
+    expect(copes(data, "five")).toBe(false);
+  });
+
+  it("no contender's note gives the answer away", () => {
+    for (const c of CONTENDERS) expect(c.note).not.toMatch(/best|mission/i);
   });
 
   it("a slider move does nothing on the prediction, and a pick does nothing on a slider", () => {
@@ -81,6 +95,14 @@ describe("count or learn: the data says what the copy says", () => {
     /* Drowning is visible only far out: a handful is barely worse, a thousand is far worse. */
     expect(passes(data, m, stops.length - 1)).toBe(false);
     expect(chanceOf(stops.at(-1)!.judged!)).toBeLessThan(chanceOf(stops[2].judged!) / 2);
+  });
+
+  it("fake counts: the rare pair gains while the common one pays", () => {
+    const ks = stopsOf(data, missionOf("zero")).map((s) => s.k!);
+    const row = data.pairs.rows.find((r) => r.after === "t")!;
+    expect(commonBet(data, 0)).toBeCloseTo(row.top[0][1] / row.total, 6);
+    for (let i = 1; i < ks.length; i++) expect(commonBet(data, ks[i])).toBeLessThan(commonBet(data, ks[i - 1]));
+    expect(commonBet(data, 1000)).toBeLessThan(commonBet(data, 0) / 3);
   });
 
   it("the childhood letter: never counted after d, and no lead-in helps it", () => {

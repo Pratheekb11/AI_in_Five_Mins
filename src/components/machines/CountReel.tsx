@@ -163,12 +163,12 @@ export function CountReel({ data }: { data: BigramData }) {
             <span className="text-ink-soft block text-[0.75rem]">1 in {V} on every letter</span>
           </p>
         </div>
-      ) : (
+      ) : stage === "knobs" ? (
         <p className="text-ink-soft mt-1 text-[0.75rem] leading-snug">
           Its bet on &ldquo;h&rdquo; after &ldquo;d&rdquo;: <strong className="data">{Number((100 * data.net.dh).toPrecision(2))}%</strong>, not 0.
           Reading one letter, a net can only copy the table. Mission 3 pits one that reads 5 letters against the tables.
         </p>
-      )}
+      ) : null}
     </Reel>
   );
 }

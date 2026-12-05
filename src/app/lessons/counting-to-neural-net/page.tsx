@@ -100,13 +100,13 @@ export default function CountingToNeuralNetLesson() {
   const beats: Beat[] = [
     {
       id: "reel",
-      cta: "Now you build one",
+      cta: "Tune the tables",
       node: (
         <div className="mx-auto max-w-2xl space-y-3">
           <h1 className="display-md">
             Before the net, <span className="text-pink-text">just count</span>
           </h1>
-          <p className="text-ink-soft text-[0.9375rem] leading-snug">
+          <p className="text-ink-soft text-[0.9375rem] leading-snug [text-wrap:pretty]">
             A language model bets on what comes next, as in chapter 1. The
             simplest one needs no knobs at all: count which letter follows
             which, and bet in proportion.

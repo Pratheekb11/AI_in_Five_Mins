@@ -220,7 +220,18 @@ Karpathy's *Zero to Hero* path, made playable.
     table never counted.
   - Study: Karpathy, *building makemore* (`PaCmpygFfXo`); Jurafsky & Martin
     ch. 3; Bengio et al. 2003.
-- [ ] **9. Embeddings and context** (Bengio MLP, makemore 2)
+- [x] ~~**9. Embeddings and context**~~ `embeddings-and-context` *(shipped 2026-12-05, after a brutal review)*
+  - Idea: a net gives each character a learned row of numbers. Characters used
+    alike get alike rows, which is why a net copes with a lead-in it never saw.
+  - Game: *Size the Lookup.* Two sliders (numbers per character, letters
+    back), each committed and only then tested on new pages; then predict
+    which character the net made most alike to the space (the hyphen).
+  - Monday takeaway: close means used alike, not means the same (hot sits
+    nearer cold than warm in GloVe); bigger embeddings buy less and less, so
+    measure before paying; count first, the net's edge is failing gently; a
+    wider window is not free.
+  - Study: Karpathy, *makemore Part 2: MLP* (`TCH_1BHY58I`); Bengio et al.
+    2003; Mikolov et al. 2013; Pennington et al. 2014.
 - [ ] **10. Tokenization for engineers** (build BPE; cost, multilingual, failure)
   - Builds on chapter `tokens`. Study: *Let's build the GPT Tokenizer* (`zduSFxRajkE`).
 - [ ] **11. Attention and the transformer block** (nanoGPT)

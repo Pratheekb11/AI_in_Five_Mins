@@ -884,3 +884,44 @@ byte-identical on rerun.
   never-counted 5-letter lead-ins are kept as examples with every model's bet.
 - **The one-layer net never bets 0:** its bet on "h" after "d" ends at
   0.019% after 2,000 nudges.
+
+## embed.json (AI engineer, chapter 9: Embeddings and context)
+
+`node data/scripts/build-embed.mjs`, about five minutes on 8 cores, seeded,
+byte-identical on rerun.
+
+- **Model and scoring:** chapter 1's net (`lib/charModel.mjs`) with chapter
+  7's best setting (Adam from 0.01, cosine to a tenth, 6,000 steps of 32),
+  seeds 1 to 3, scored on the same 2,000 held-back letters as chapter 8. The
+  10-number, 5-back net is chapter 8's net, run for run (a test checks it).
+  The trainer gained `context`, `embed`, `hidden` and `embedAt` options; at
+  their defaults `bigram.json` rebuilt byte for byte.
+- **Numbers per character** (1, 2, 3, 5, 10, 20), 5 back: new pages 11.0%,
+  13.7%, 15.2%, 16.8%, 18.0%, 18.9%. Each step buys less; the gap to the
+  pages it trained on grows from 0.7 to 3.8 points. 10 is the fewest within a
+  point of the best.
+- **Letters back** (1, 2, 3, 5, 8, 12, 16), 10 numbers: the net peaks at 3
+  (18.4%) and 5 (18.0%) and slips to 14.0% at 16, its training-page score
+  falling too (20.9% to 17.1%). The count table, same letters back and 0.1
+  fake counts as in chapter 8, falls from 20.8% at 3 to 3.0% at 16. Practice
+  scores use chapter 1's practice positions less any too near the start of
+  the book for 16 letters back.
+- **The map:** a 2-number net (5 back), seed 1, its lookup table kept at
+  steps 0, 100, 300, 1,000, 2,000 and 6,000. No projection: the two numbers
+  are the coordinates.
+- **The game's last question:** the space's nearest neighbour in the
+  10-number nets is "-" in all three runs (0.67, 0.66, 0.77); "e" and "."
+  rank 15th to 34th. In the training text 96% of spaces and all 126 hyphens
+  are followed by a letter, against 3 of 884 full stops.
+- **How alike:** cosine between rows of the 10-number nets. "?" and "!" are
+  each other's nearest neighbour in all three runs (0.89, 0.94, 0.84); "t"
+  and "h" average 0.02, "a" and "b" -0.27. Vowels and . ! ? are closer to
+  their own kind than to other letters in every run. A closing quote mark
+  follows 78% of "?" and 62% of "!", against 19% of "." and 16% of ",".
+  On the 2-number map the punctuation pulls together from the random start;
+  the vowels do not, and the page does not claim they do.
+- **Word pairs:** GloVe 6B 50d cosines, hot/cold 0.80, hot/warm 0.75,
+  good/bad 0.80, good/fine 0.71.
+- **Run it yourself:** `public/code/embeddings-and-context.py` (NumPy, one
+  seed, every held-back letter) gives the same shape: sizes 11.3% to 19.7%,
+  best at 3 to 5 back, "?" and "!" at +0.90.

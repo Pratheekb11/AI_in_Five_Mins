@@ -77,6 +77,13 @@ export function makeTrainer({ ALPHABET, V, INDEX, DATA, SPLIT }) {
     /* Chapter 8 only: held-out positions to score once training ends. Empty:
        the result is exactly as before. */
     scoreAt = [],
+    /* Chapter 9 only: the model's size, and the steps at which to keep a copy
+       of every character's numbers. At their defaults every earlier run is
+       unchanged to the byte. */
+    context: C = CONTEXT,
+    embed: E = EMBED,
+    hidden: H = HIDDEN,
+    embedAt = [],
   }) {
     const r = rng(SEED + seed);
     const gauss = () => {
@@ -84,29 +91,29 @@ export function makeTrainer({ ALPHABET, V, INDEX, DATA, SPLIT }) {
       while (u === 0) u = r();
       return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r());
     };
-    const trainEnd = trainChars ? CONTEXT + trainChars : SPLIT;
-    const IN_W = CONTEXT * EMBED;
+    const trainEnd = trainChars ? C + trainChars : SPLIT;
+    const IN_W = C * E;
 
     /* Initialisation as in makemore Part 2/3: unit-variance embeddings, tanh
        gain over sqrt(fan-in) on the hidden layer, a nearly silent output layer
        so the untrained model starts at exactly "guessing blind". */
-    const Emb = new Float64Array(V * EMBED).map(() => gauss());
-    const W1 = new Float64Array(IN_W * HIDDEN).map(
+    const Emb = new Float64Array(V * E).map(() => gauss());
+    const W1 = new Float64Array(IN_W * H).map(
       () => (gauss() * (5 / 3)) / Math.sqrt(IN_W),
     );
-    const b1 = new Float64Array(HIDDEN).map(() => gauss() * 0.01);
-    const W2 = new Float64Array(HIDDEN * V).map(() => gauss() * 0.01);
+    const b1 = new Float64Array(H).map(() => gauss() * 0.01);
+    const W2 = new Float64Array(H * V).map(() => gauss() * 0.01);
     const b2 = new Float64Array(V);
 
     const x = new Float64Array(IN_W);
-    const h = new Float64Array(HIDDEN);
+    const h = new Float64Array(H);
     const p = new Float64Array(V);
     const gEmb = new Float64Array(Emb.length);
     const gW1 = new Float64Array(W1.length);
-    const gb1 = new Float64Array(HIDDEN);
+    const gb1 = new Float64Array(H);
     const gW2 = new Float64Array(W2.length);
     const gb2 = new Float64Array(V);
-    const dh = new Float64Array(HIDDEN);
+    const dh = new Float64Array(H);
     const dx = new Float64Array(IN_W);
     /* Adam's running averages of each knob's nudge and of its square. */
     const PAIRS = [
@@ -121,17 +128,17 @@ export function makeTrainer({ ALPHABET, V, INDEX, DATA, SPLIT }) {
 
     /** Forward pass on a window of character ids; leaves probabilities in p. */
     function forward(ids) {
-      for (let c = 0; c < CONTEXT; c++)
-        for (let e = 0; e < EMBED; e++) x[c * EMBED + e] = Emb[ids[c] * EMBED + e];
-      for (let j = 0; j < HIDDEN; j++) {
+      for (let c = 0; c < C; c++)
+        for (let e = 0; e < E; e++) x[c * E + e] = Emb[ids[c] * E + e];
+      for (let j = 0; j < H; j++) {
         let s = b1[j];
-        for (let i = 0; i < IN_W; i++) s += x[i] * W1[i * HIDDEN + j];
+        for (let i = 0; i < IN_W; i++) s += x[i] * W1[i * H + j];
         h[j] = Math.tanh(s);
       }
       let m = -Infinity;
       for (let k = 0; k < V; k++) {
         let s = b2[k];
-        for (let j = 0; j < HIDDEN; j++) s += h[j] * W2[j * V + k];
+        for (let j = 0; j < H; j++) s += h[j] * W2[j * V + k];
         p[k] = s;
         if (s > m) m = s;
       }
@@ -143,7 +150,7 @@ export function makeTrainer({ ALPHABET, V, INDEX, DATA, SPLIT }) {
       for (let k = 0; k < V; k++) p[k] /= z;
     }
 
-    const windowAt = (pos) => DATA.subarray(pos - CONTEXT, pos);
+    const windowAt = (pos) => DATA.subarray(pos - C, pos);
 
     /** Mean surprise, in nats, over a fixed set of positions, and the share
      *  of those positions where its likeliest next character was the real one. */
@@ -152,7 +159,7 @@ export function makeTrainer({ ALPHABET, V, INDEX, DATA, SPLIT }) {
       let s = 0;
       let right = 0;
       for (let i = 0; i < EVAL_POSITIONS; i++) {
-        const pos = lo + CONTEXT + Math.floor(re() * (hi - lo - CONTEXT));
+        const pos = lo + C + Math.floor(re() * (hi - lo - C));
         forward(windowAt(pos));
         s -= Math.log(Math.max(p[DATA[pos]], 1e-300));
         let top = 0;
@@ -166,7 +173,7 @@ export function makeTrainer({ ALPHABET, V, INDEX, DATA, SPLIT }) {
      *  two samples differ only because the model did. */
     function write(n) {
       const rs = rng(SEED + 777);
-      const buf = new Array(CONTEXT).fill(INDEX[" "]);
+      const buf = new Array(C).fill(INDEX[" "]);
       let out = "";
       for (let i = 0; i < n; i++) {
         forward(buf);
@@ -214,7 +221,12 @@ export function makeTrainer({ ALPHABET, V, INDEX, DATA, SPLIT }) {
       return true;
     };
 
+    const embeddings = [];
+    const keep = (step) => {
+      if (embedAt.includes(step)) embeddings.push({ step, numbers: Array.from(Emb, round4) });
+    };
     record(0);
+    keep(0);
     for (let step = 1; step <= steps; step++) {
       const rate = rateAt
         ? rateAt(step)
@@ -227,14 +239,14 @@ export function makeTrainer({ ALPHABET, V, INDEX, DATA, SPLIT }) {
       gW2.fill(0);
       gb2.fill(0);
       for (let b = 0; b < batch; b++) {
-        const pos = CONTEXT + Math.floor(r() * (trainEnd - CONTEXT));
+        const pos = C + Math.floor(r() * (trainEnd - C));
         const ids = windowAt(pos);
         forward(ids);
         /* d(loss)/d(logits) for softmax + cross-entropy: p minus the one-hot. */
         p[DATA[pos]] -= 1;
         for (let k = 0; k < V; k++) p[k] /= batch;
         for (let k = 0; k < V; k++) gb2[k] += p[k];
-        for (let j = 0; j < HIDDEN; j++) {
+        for (let j = 0; j < H; j++) {
           let s = 0;
           for (let k = 0; k < V; k++) {
             gW2[j * V + k] += h[j] * p[k];
@@ -245,14 +257,14 @@ export function makeTrainer({ ALPHABET, V, INDEX, DATA, SPLIT }) {
         }
         for (let i = 0; i < IN_W; i++) {
           let s = 0;
-          for (let j = 0; j < HIDDEN; j++) {
-            gW1[i * HIDDEN + j] += x[i] * dh[j];
-            s += W1[i * HIDDEN + j] * dh[j];
+          for (let j = 0; j < H; j++) {
+            gW1[i * H + j] += x[i] * dh[j];
+            s += W1[i * H + j] * dh[j];
           }
           dx[i] = s;
         }
-        for (let c = 0; c < CONTEXT; c++)
-          for (let e = 0; e < EMBED; e++) gEmb[ids[c] * EMBED + e] += dx[c * EMBED + e];
+        for (let c = 0; c < C; c++)
+          for (let e = 0; e < E; e++) gEmb[ids[c] * E + e] += dx[c * E + e];
       }
       if (adamM) {
         /* Adam (Kingma & Ba 2014), with the paper's defaults and its bias
@@ -274,10 +286,12 @@ export function makeTrainer({ ALPHABET, V, INDEX, DATA, SPLIT }) {
         for (const [w, g] of PAIRS)
           for (let i = 0; i < w.length; i++) w[i] -= rate * g[i];
 
+      keep(step);
       if (step % every === 0 && !record(step)) break;
     }
 
     const result = { curve, samples, text: write(SAMPLE_CHARS) };
+    if (embedAt.length) result.embeddings = embeddings;
     if (scoreAt.length)
       result.scored = scoreAt.map((pos) => {
         forward(windowAt(pos));

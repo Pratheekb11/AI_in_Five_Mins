@@ -554,6 +554,26 @@ export const LESSONS: Lesson[] = [
       try: "Count which letter or word follows which in the training text, add a pinch of fake counts to every cell, score it on the same text the net is tested on, and only trust the net if it beats that number.",
     },
   },
+  {
+    slug: "embeddings-and-context",
+    track: "engineer",
+    number: 9,
+    title: "Embeddings and context",
+    standfirst:
+      "A net cannot read letters, so it gives each one a short list of numbers and learns them. Size that list, choose how far back it reads, and find out what alike really means.",
+    nugget: "Close means used alike, not means the same.",
+    machine: "Size the Lookup",
+    minutes: 6,
+    ink: "teal",
+    status: "ready",
+    feynman: "What does it mean when two things have alike embeddings, and why does that help a net on text it never saw?",
+    habit: {
+      kicker: "Next time you use embeddings to search",
+      line: "Treat close as used alike, not as means the same, and pick the smallest size that is within a point of the best.",
+      instead: "Trust the nearest match as the answer, at the biggest embedding size on offer.",
+      try: "Check the top matches by hand for opposites and look-alikes (hot sits nearer cold than warm), add a second check such as a keyword filter or a reranker, and compare two embedding sizes on your own questions before paying for the bigger one.",
+    },
+  },
 
 
   // --------------------------------------------------------- down the rabbit hole --

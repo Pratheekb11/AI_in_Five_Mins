@@ -81,6 +81,12 @@ export const VIDEOS: Record<string, Video> = {
     channel: "Andrej Karpathy",
     why: "This chapter's two models built in Python, on names instead of Alice: a count table, then a one-layer net trained to the same loss. Watch for the moment he adds fake counts, and the one where the net's loss lands on the table's.",
   },
+  "embeddings-and-context": {
+    youtubeId: "TCH_1BHY58I",
+    title: "Building makemore Part 2: MLP",
+    channel: "Andrej Karpathy",
+    why: "This chapter's net built line by line in Python, on names instead of Alice. Watch for the lookup table C, and the moment he plots its two numbers per letter and the vowels sit together.",
+  },
   "learn-to-write": {
     youtubeId: "TCH_1BHY58I",
     title: "Building makemore Part 2: MLP",

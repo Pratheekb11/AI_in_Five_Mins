@@ -381,6 +381,18 @@ const SEO: Record<string, LessonSeo> = {
       "makemore bigram",
     ],
   },
+  "embeddings-and-context": {
+    title: "Embeddings and context length, measured",
+    description:
+      "Train a character-level MLP on Alice: size its embeddings, set its context length, and see which characters it learns to treat alike, and what that means for search.",
+    keywords: [
+      "character embeddings",
+      "embedding dimension",
+      "context length",
+      "makemore MLP",
+      "cosine similarity embeddings",
+    ],
+  },
   "how-models-learn": {
     title: "How do AI models learn?",
     description:

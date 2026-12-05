@@ -74,14 +74,14 @@ export const MISSIONS: Mission[] = [
   {
     id: "back",
     goal: "Let the table read more letters back. How many is best on new pages?",
-    rule: "More letters back always looks better on pages it counted. On new pages it peaked at 3, ahead of chapter 7's net; past that, lead-ins were counted never, or barely.",
+    rule: "More letters back always looks better on pages it counted. On new pages it peaked at 3, ahead of the neural net from chapter 7; past that, lead-ins were counted never, or barely.",
     knob: "Letters back it reads",
     start: 1,
   },
   {
     id: "predict",
-    goal: "Only the letters whose 5-letter lead-in was never counted. Which bets best on them?",
-    rule: "A table with no fallback can only guess evenly on a lead-in it never counted. The net copes by itself. But the 3-letter table did better still: on one small book, a short count is hard to beat. Beat it before you trust a net.",
+    goal: "Some new letters come after 5 letters the table never once counted together. Which bets best on them?",
+    rule: "With no counts for a lead-in, a table can only guess evenly. The net copes by itself, but the 3-letter table edged it: on one small book, a short count is hard to beat.",
     knob: "",
     start: 0,
   },
@@ -89,9 +89,9 @@ export const MISSIONS: Mission[] = [
 
 /** The three contenders of the prediction, in the order they are offered. */
 export const CONTENDERS = [
-  { id: "five", label: "The 5-letter table", note: "the table that reads 5 letters back, as in mission 2" },
-  { id: "net", label: "Chapter 7's net", note: "reads the same 5 letters, learned by nudging" },
-  { id: "three", label: "The 3-letter table", note: "mission 2's best, reading only 3 letters back" },
+  { id: "five", label: "The 5-letter table", note: "counts, reading 5 letters back" },
+  { id: "net", label: "A neural net", note: "reads the same 5 letters; chapter 7's, learned by nudging" },
+  { id: "three", label: "The 3-letter table", note: "counts, reading only 3 letters back" },
 ] as const;
 
 export type ContenderId = (typeof CONTENDERS)[number]["id"];
@@ -103,6 +103,11 @@ export function contenderLoss(d: BigramData, id: ContenderId): number {
 }
 
 /** The contender with the lowest loss on the never-counted letters. */
+/** A pick within a point of the winner's typical bet is a near tie, and counts. */
+export function copes(d: BigramData, id: ContenderId): boolean {
+  return chanceOf(contenderLoss(d, winner(d))) - chanceOf(contenderLoss(d, id)) < 1;
+}
+
 export function winner(d: BigramData): ContenderId {
   return CONTENDERS.map((c) => c.id).reduce((a, b) => (contenderLoss(d, b) < contenderLoss(d, a) ? b : a));
 }
@@ -184,6 +189,12 @@ export function hint(d: BigramData, mission: number, stop: number): string {
   }
 }
 
+/** The bet on the commonest pair, "h" after "t", with k fake counts in every cell: it pays for them. */
+export function commonBet(d: BigramData, k: number): number {
+  const row = d.pairs.rows.find((r) => r.after === "t")!;
+  return (row.top[0][1] + k) / (row.total + k * d.corpus.alphabet.length);
+}
+
 /* ------------------------------------------------------------------ reel -- */
 
 export type ReelBet = { letter: string; p: number };
@@ -240,10 +251,10 @@ export function nextMission(s: CountScene): CountScene {
   return { mission, value: MISSIONS[mission].start, passed: false, tries: 0, done: false, picked: s.picked };
 }
 
-/** 100 for each slider mission passed, 100 more for a right prediction. */
+/** 100 for each slider mission passed, 100 more for a prediction that copes. */
 export function pointsOf(d: BigramData, s: CountScene): number {
   const sliders = MISSIONS.filter((m) => m.id !== "predict").length;
   const passedSliders = s.done ? sliders : Math.min(s.mission, sliders);
-  const right = s.picked !== null && CONTENDERS[s.picked].id === winner(d) ? 100 : 0;
+  const right = s.picked !== null && copes(d, CONTENDERS[s.picked].id) ? 100 : 0;
   return 100 * passedSliders + right;
 }

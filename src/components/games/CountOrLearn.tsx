@@ -8,7 +8,10 @@ import {
   type BigramData,
   chanceOf,
   chanceOfLoss,
+  commonBet,
   CONTENDERS,
+  type ContenderId,
+  copes,
   contenderLoss,
   type CountScene,
   hint,
@@ -87,31 +90,60 @@ function Word({ word, at, back }: { word: string; at: number; back: number }) {
   );
 }
 
-/** One real letter of the new pages, the "h" of "childhood", under this stop. */
-function Specimen({ data, mission, value }: { data: BigramData; mission: string; value: number }) {
+/** A lead-in as text, with its spaces made visible. */
+const shown = (t: string) => t.replace(/ /g, "␣");
+
+/**
+ * One real letter of the new pages, the "h" of "childhood", under this stop,
+ * against what the same stop costs elsewhere: the common pair it taxes in
+ * mission 1, the never-counted lead-ins in mission 2. One letter alone would
+ * teach "more is always better", which the average says is false.
+ */
+function Specimen({ data, mission, value, k }: { data: BigramData; mission: string; value: number; k: number }) {
   const ex = data.example;
   const at = ex.word.indexOf("dh") + 1;
+  const row = "flex items-baseline justify-between gap-2";
   if (mission === "zero")
     return (
-      <p className="border-ink/20 rounded-[2px] border p-2 text-[0.8125rem] leading-snug">
-        In <Word word={ex.word} at={at} back={1} />, its bet on &ldquo;{ex.truth}&rdquo; after &ldquo;d&rdquo;:{" "}
-        <strong className="data text-pink-text">{betText(ex.byK[value])}</strong>
-      </p>
+      <div className="border-ink/20 space-y-0.5 rounded-[2px] border p-2 text-[0.8125rem] leading-snug">
+        <p className={row}>
+          <span>
+            Rare: in <Word word={ex.word} at={at} back={1} />, &ldquo;{ex.truth}&rdquo; after &ldquo;d&rdquo;
+          </span>
+          <strong className="data text-pink-text shrink-0">{betText(ex.byK[value])}</strong>
+        </p>
+        <p className={row}>
+          <span>
+            Common: in <Word word="the" at={1} back={1} />, &ldquo;h&rdquo; after &ldquo;t&rdquo;
+          </span>
+          <strong className="data text-blue-text shrink-0">{betText(commonBet(data, k))}</strong>
+        </p>
+        <p className="text-ink-faint text-[0.75rem]">Every fake count the rare pair gains, the common pairs pay for.</p>
+      </div>
     );
   const l = ex.leadIns[value];
+  const unseen = data.lengths[value].unseenLeadIns;
   return (
-    <p className="border-ink/20 rounded-[2px] border p-2 text-[0.8125rem] leading-snug">
-      In <Word word={ex.word} at={at} back={l.back} />,{" "}
-      {l.back === 0 ? (
-        <>no lead-in</>
-      ) : (
-        <>
-          &ldquo;<span className="data">{l.text}</span>&rdquo; counted {fmt(l.counted)} times,{" "}
-          {l.followed === 0 ? "never" : `${fmt(l.followed)} times`} before &ldquo;{ex.truth}&rdquo;
-        </>
-      )}
-      . Bet: <strong className="data text-pink-text">{betText(l.bet)}</strong>
-    </p>
+    <div className="border-ink/20 space-y-0.5 rounded-[2px] border p-2 text-[0.8125rem] leading-snug">
+      <p>
+        In <Word word={ex.word} at={at} back={l.back} />,{" "}
+        {l.back === 0 ? (
+          <>no lead-in</>
+        ) : (
+          <>
+            &ldquo;<span className="data">{l.text}</span>&rdquo; counted {fmt(l.counted)} times, never before &ldquo;{ex.truth}&rdquo;
+          </>
+        )}
+        . Bet: <strong className="data text-pink-text">{betText(l.bet)}</strong>
+      </p>
+      <p>
+        New-page letters after a lead-in never counted:{" "}
+        <strong className="data">
+          {fmt(unseen)} of {fmt(data.evalPositions)}
+        </strong>
+        {l.back > 3 ? <span className="text-ink-faint">. This one still gains; those pull the average down.</span> : null}
+      </p>
+    </div>
   );
 }
 
@@ -149,17 +181,27 @@ function Sweep({ stops, at, practice }: { stops: Stop[]; at: number; practice: b
   );
 }
 
+/** One plain line for the pick: a near tie is called one, not a loss. */
+function verdict(data: BigramData, id: ContenderId): string {
+  const best = winner(data);
+  const pc = (c: ContenderId) => `${chanceOf(contenderLoss(data, c)).toFixed(1)}%`;
+  const label = (c: ContenderId) => CONTENDERS.find((x) => x.id === c)!.label.toLowerCase();
+  const other = CONTENDERS.find((c) => c.id !== best && c.id !== "five")!.id;
+  if (id === best) return `Right, just: ${pc(best)} against ${label(other)}'s ${pc(other)}. With no counts, a table can only guess evenly; on one small book, a short count is hard to beat.`;
+  if (copes(data, id)) return `Nearly a tie: ${label(best)} edged it, ${pc(best)} against ${pc(id)}. With no counts, a table can only guess evenly; the net copes by itself.`;
+  return `Not this one: with no counts for these lead-ins, ${label(id)} can only guess evenly, ${pc(id)}. ${label(best).replace(/^t/, "T")} bet best, ${pc(best)}.`;
+}
+
 function Predict({ data, scene, onPick }: { data: BigramData; scene: CountScene; onPick: (i: number) => void }) {
   const never = data.seen.find((s) => s.id === "never")!;
   const blind = chanceOf(data.blind);
-  const best = winner(data);
   const chosen = scene.picked === null ? null : CONTENDERS[scene.picked];
   const inks: Record<string, Ink> = { five: "ink", net: "pink", three: "blue" };
   return (
     <div className="space-y-2">
       <p className="text-ink-soft text-[0.8125rem] leading-snug">
         {fmt(never.letters)} of the {fmt(data.evalPositions)} new-page letters, like the &ldquo;{data.neverExamples[0].truth}&rdquo; after &ldquo;
-        <span className="data">{data.neverExamples[0].leadIn}</span>&rdquo;, follow 5 letters the table never once counted.
+        <span className="data">{shown(data.neverExamples[0].leadIn)}</span>&rdquo; (<span className="data">&#9251;</span> is a space).
         {chosen === null ? " Pick one." : null}
       </p>
       {chosen === null ? (
@@ -191,9 +233,8 @@ function Predict({ data, scene, onPick }: { data: BigramData; scene: CountScene;
           <p className="text-ink-faint text-[0.75rem] leading-snug">
             Dashed line: betting evenly on every character, {blind.toFixed(1)}%.
           </p>
-          <p className={`text-[0.9375rem] leading-snug font-semibold ${chosen.id === best ? "text-teal-text" : "text-pink-text"}`}>
-            {chosen.id === best ? "Right." : `Not this time: ${CONTENDERS.find((c) => c.id === best)!.label.toLowerCase()} bet best.`}{" "}
-            {MISSIONS.find((m) => m.id === "predict")!.rule}
+          <p className={`text-[0.9375rem] leading-snug font-semibold ${copes(data, chosen.id) ? "text-teal-text" : "text-pink-text"}`}>
+            {verdict(data, chosen.id)}
           </p>
         </motion.div>
       )}
@@ -222,7 +263,7 @@ export function CountOrLearn({ data }: { data: BigramData }) {
   const ok = scene.passed;
   const net = data.nets[0];
   const last = mi + 1 >= MISSIONS.length;
-  const right = scene.picked !== null && CONTENDERS[scene.picked].id === winner(data);
+  const right = scene.picked !== null && copes(data, CONTENDERS[scene.picked].id);
 
   return (
     <GameShell
@@ -239,7 +280,7 @@ export function CountOrLearn({ data }: { data: BigramData }) {
           "Every number is measured in this site's build.",
         ],
         controls: "Drag or tap the slider; tap your pick.",
-        scoring: "100 points for each slider mission, 100 for a right prediction.",
+        scoring: "100 points for each slider mission, 100 for a prediction within a point of the best.",
       }}
       phase={!started ? "ready" : scene.done ? "over" : "playing"}
       onStart={begin}
@@ -247,14 +288,9 @@ export function CountOrLearn({ data }: { data: BigramData }) {
       mood={!touched ? "think" : m.id === "predict" ? (right ? "cheer" : "wince") : ok ? "cheer" : "think"}
       readouts={[{ label: "Mission", value: `${mi + 1}/${MISSIONS.length}`, accent: true }]}
       again={
-        <div className="max-w-md text-left">
-          <p className="display-md mb-3">What you found</p>
-          <ul className="space-y-2 text-[0.9375rem] leading-snug">
-            {MISSIONS.map((x) => (
-              <li key={x.id}>{x.rule}</li>
-            ))}
-          </ul>
-        </div>
+        <p className="max-w-md text-left text-[0.9375rem] leading-snug">
+          Count first: on one small book, the 3-letter table beat every net here. The full list is on the next screen.
+        </p>
       }
       footer={
         <>
@@ -301,6 +337,7 @@ export function CountOrLearn({ data }: { data: BigramData }) {
                   step={1}
                   value={scene.value}
                   onChange={(e) => move(Number(e.target.value))}
+                  aria-valuetext={m.id === "zero" ? `${s.label === "none" ? "no" : s.label} fake counts` : `${s.label} letters back`}
                   className="accent-blue h-2 w-full"
                 />
                 <div className="text-ink-faint flex justify-between gap-1 text-[0.6875rem]" aria-hidden>
@@ -313,10 +350,10 @@ export function CountOrLearn({ data }: { data: BigramData }) {
               </div>
               <p className={`text-ink-soft text-[0.8125rem] leading-snug ${ok ? "hidden sm:block" : ""}`}>
                 {m.id === "zero"
-                  ? `A fake count is a pretend sighting added to every cell before counts become bets; 0.1 is a tenth of one. ${fmt(data.pairs.zeroCells)} of its ${fmt(data.pairs.cells)} pairs were never counted.`
+                  ? `A fake count is a pretend sighting added to every pair (0.1 is a tenth of one). ${fmt(data.pairs.zeroCells)} of ${fmt(data.pairs.cells)} pairs were never counted.`
                   : `The lead-in is the last few letters it looks up. Each table gets ${data.pinch} fake counts, as in mission 1. 1 back is the pair table.`}
               </p>
-              <Specimen data={data} mission={m.id} value={scene.value} />
+              <Specimen data={data} mission={m.id} value={scene.value} k={s.k ?? 0} />
             </div>
             <div className="space-y-2">
               <p className="text-ink-soft text-[0.8125rem] leading-snug">Its typical bet on the real next letter:</p>
@@ -325,7 +362,7 @@ export function CountOrLearn({ data }: { data: BigramData }) {
               ) : null}
               <Bar label="On new pages" value={chanceOfLoss(s.judged)} ink={touched && ok ? "teal" : "pink"} blind={blind} />
               {m.id === "back" ? (
-                <Bar label="Chapter 7's net, 5 letters back" value={chanceOf(net.heldOut)} ink="ink" blind={blind} />
+                <Bar label="Neural net from chapter 7, 5 back" value={chanceOf(net.heldOut)} ink="ink" blind={blind} />
               ) : null}
               <p className={`text-ink-faint text-[0.75rem] leading-snug ${ok ? "hidden sm:block" : ""}`}>
                 Dashed line: betting evenly on every character, {blind.toFixed(1)}%.
@@ -338,12 +375,12 @@ export function CountOrLearn({ data }: { data: BigramData }) {
           {m.id === "predict" ? (
             ok ? (
               <button type="button" onClick={onward} className="plate misreg btn-primary font-display px-5 py-2 font-bold">
-                See what you found
+                Finish
               </button>
             ) : null
           ) : !touched ? (
             <p className="text-ink-soft text-[0.9375rem] leading-snug">
-              {m.id === "zero" ? hint(data, mi, scene.value) : "Drag the slider."}
+              Drag the slider.
             </p>
           ) : ok ? (
             <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="space-y-2">
@@ -354,7 +391,7 @@ export function CountOrLearn({ data }: { data: BigramData }) {
                   onClick={onward}
                   className="plate misreg btn-primary font-display shrink-0 self-start px-5 py-2 font-bold sm:self-auto"
                 >
-                  {last ? "See what you found" : "Next mission"}
+                  {last ? "Finish" : "Next mission"}
                 </button>
               </div>
               <Sweep stops={stops} at={scene.value} practice={m.id === "back"} />

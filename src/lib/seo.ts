@@ -393,6 +393,18 @@ const SEO: Record<string, LessonSeo> = {
       "cosine similarity embeddings",
     ],
   },
+  "build-a-tokenizer": {
+    title: "Build a BPE tokenizer, then measure it",
+    description:
+      "Train a byte-pair encoding tokenizer on Alice, choose its vocabulary size, measure French and German costs, and see how GPT-4o's tokenizer splits numbers.",
+    keywords: [
+      "byte pair encoding",
+      "BPE tokenizer from scratch",
+      "tokenizer vocabulary size",
+      "tokens per language cost",
+      "how LLMs tokenize numbers",
+    ],
+  },
   "how-models-learn": {
     title: "How do AI models learn?",
     description:

@@ -232,8 +232,18 @@ Karpathy's *Zero to Hero* path, made playable.
     wider window is not free.
   - Study: Karpathy, *makemore Part 2: MLP* (`TCH_1BHY58I`); Bengio et al.
     2003; Mikolov et al. 2013; Pennington et al. 2014.
-- [ ] **10. Tokenization for engineers** (build BPE; cost, multilingual, failure)
-  - Builds on chapter `tokens`. Study: *Let's build the GPT Tokenizer* (`zduSFxRajkE`).
+- [x] ~~**10. Tokenization for engineers**~~ `build-a-tokenizer` *(shipped 2026-12-05, after a brutal review)*
+  - Idea: byte-level BPE, trained on Alice in this site's build: start from
+    256 bytes, glue the commonest pair, repeat. The book runs out of pairs
+    after 2,949 merges.
+  - Game: *Train the Tokenizer.* A merges slider, committed then tested for
+    rare tokens; then predict what the same chapter costs in French (1.96×
+    on ours, 1.21× on GPT-4o's), and how GPT-4o splits 1234567.
+  - Monday takeaway: budget in tokens counted by the model's own tokenizer,
+    per language; models do not see digits, so hand digit work to a tool; a
+    bigger vocabulary hides rare, barely trained tokens.
+  - Study: Karpathy, *Let's build the GPT Tokenizer* (`zduSFxRajkE`); Sennrich
+    et al. 2016; Land & Bartolo 2024.
 - [ ] **11. Attention and the transformer block** (nanoGPT)
   - Builds on `attention`. Study: *Let's build GPT* (`kCc8FmEb1nY`), 3Blue1Brown
     `wjZofJX0v4M`, `eMlx5fFNoYc`; Vaswani et al. 2017.

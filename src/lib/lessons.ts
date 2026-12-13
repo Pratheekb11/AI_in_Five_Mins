@@ -574,6 +574,26 @@ export const LESSONS: Lesson[] = [
       try: "Check the top matches by hand for opposites and look-alikes (hot sits nearer cold than warm), add a second check such as a keyword filter or a reranker, and compare two embedding sizes on your own questions before paying for the bigger one.",
     },
   },
+  {
+    slug: "build-a-tokenizer",
+    track: "engineer",
+    number: 10,
+    title: "Tokenizers, built",
+    standfirst:
+      "Build a byte-level BPE tokenizer, the kind GPT models use, merge by merge, on Alice. Choose its size, run it on French and German, and see how a real model reads a number.",
+    nugget: "You pay in tokens, and a tokenizer is cheapest on what it was trained on.",
+    machine: "Train the Tokenizer",
+    minutes: 6,
+    ink: "pink",
+    status: "ready",
+    feynman: "How does a tokenizer decide its pieces, and why does the same sentence cost more in some languages than others?",
+    habit: {
+      kicker: "Next time you budget tokens or debug a model",
+      line: "Count tokens with the model's own tokenizer, per language, and do not rely on a model for digit-level maths.",
+      instead: "Budget by word count, assume every language costs the same, and ask the model to add long numbers.",
+      try: "Run a sample of your real inputs through the model's tokenizer in each language you serve, budget from those counts, and send sums, counts and anything digit by digit to a calculator or code tool.",
+    },
+  },
 
 
   // --------------------------------------------------------- down the rabbit hole --

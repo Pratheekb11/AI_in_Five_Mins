@@ -152,7 +152,7 @@ export default function BackpropagationLesson() {
           The rules of blame
         </h2>
         <p className="text-[0.9375rem] leading-snug">
-          <strong>Why backwards:</strong> on chapter 1&rsquo;s model, finding every
+          <strong>Why backwards:</strong>{" "}on chapter 1&rsquo;s model, finding every
           knob&rsquo;s blame the slow way took {fmt(data.slowForwardPasses)} forward
           passes. One backward pass found the same numbers.
         </p>
@@ -221,7 +221,7 @@ export default function BackpropagationLesson() {
               be set to zero once per optimizer step.
             </p>
             <p>
-              <strong>5. Why it matters: cost.</strong> The slow way to find
+              <strong>5. Why it matters: cost.</strong>{" "}The slow way to find
               every blame is to nudge each knob up and down and re-run the
               model: two forward passes per knob, nudging it up and down. One
               backward pass covers every knob at once, at about twice the cost
@@ -250,7 +250,7 @@ export default function BackpropagationLesson() {
             <p>
               <strong>7. Vanishing and exploding.</strong> Going back through{" "}
               <span className="font-data">k</span> layers multiplies{" "}
-              <span className="font-data">k</span> local slopes together. A
+              <span className="font-data">k</span>{" "}local slopes together. A
               saturated tanh has a slope near 0, and ten slopes of 0.5 give
               0.5¹⁰ ≈ 0.001: the first layers barely learn. Ten slopes of 2
               give 2¹⁰ = 1,024: the nudges blow up. Careful starting values
@@ -271,7 +271,7 @@ export default function BackpropagationLesson() {
               writing a new operation compare its blame with the slow way on a
               few knobs, exactly as the measurement above did. This is a{" "}
               <em>gradient check</em>, and{" "}
-              <span className="font-data">torch.autograd.gradcheck</span> does
+              <span className="font-data">torch.autograd.gradcheck</span>{" "}does
               it for you. Give it float64 inputs: in float32 the slow way&rsquo;s
               rounding alone can fail the check.
             </p>

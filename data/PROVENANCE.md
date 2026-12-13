@@ -925,3 +925,31 @@ byte-identical on rerun.
 - **Run it yourself:** `public/code/embeddings-and-context.py` (NumPy, one
   seed, every held-back letter) gives the same shape: sizes 11.3% to 19.7%,
   best at 3 to 5 back, "?" and "!" at +0.90.
+
+## tokenizer.json (chapter 10, Tokenizers, built)
+
+`node data/scripts/build-tokenizer.mjs`. Deterministic, no seed: ties between
+equally common pairs go to the smaller pair of ids. Rerun is byte-identical.
+
+- **Sources:** `data/raw/alice.txt` (Gutenberg #11), `data/raw/alice-fr.txt`
+  (#55456, translated by Henri Bué), `data/raw/alice-de.txt` (#19778,
+  translated by Antonie Zimmermann). Refetch:
+  `curl -s https://www.gutenberg.org/cache/epub/55456/pg55456.txt -o data/raw/alice-fr.txt`
+  and the same for 19778 to `alice-de.txt`. All public domain.
+- **Text:** the English book from "CHAPTER I." to the Gutenberg end marker,
+  illustrations removed, whitespace collapsed. First nine tenths trained on,
+  last tenth is new pages. Chapter XII in each language cut by its heading
+  (English chapter XII lies wholly in the new pages; the script checks).
+- **Tokenizer:** byte-level BPE with GPT-2's pre-tokenizer regex, trained
+  until no pair occurs twice: 2,949 merges. Stops at 0, 50, 200, 500, 1,000,
+  2,000 and 2,949 merges.
+- **Rare:** a learned token seen fewer than 10 times when the training text
+  is encoded with that stop's merges. 228 of 1,000; 1,467 of 2,000.
+- **Languages:** chapter XII with the 1,000-merge tokenizer: French 1.96×
+  and German 2.11× the tokens of English. With o200k_base (gpt-tokenizer):
+  1.21× and 1.22×. English chapter XII on o200k_base: 2,804 tokens for
+  2,103 words.
+- **Numbers:** o200k_base pieces of 7, 42, 365, 2024, 12345, 1234567 and
+  3.14159, alone and inside a sentence.
+- **Run it yourself:** `public/code/build-a-tokenizer.py` (standard library,
+  downloads the three books) reproduces the slider numbers and the French and German ratios exactly.

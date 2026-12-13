@@ -288,7 +288,7 @@ export default function LearnToWriteLesson() {
               <em>batch</em>), which is why it is called <em>stochastic</em>{" "}
               gradient descent: a noisy but cheap estimate of downhill. The
               charts here are smooth because every point is measured on the
-              same {fmt(m.evalPositions)} positions. A real dashboard plots each
+              same {fmt(m.evalPositions)}{" "}positions. A real dashboard plots each
               batch&rsquo;s own loss, which is jagged. Jagged with a falling
               average is noise. A climb that keeps going is a problem.
             </p>
@@ -356,7 +356,7 @@ export default function LearnToWriteLesson() {
               plainest method, one fixed learning rate for the whole run, so the
               curves are easy to read. Real training uses <em>AdamW</em>, which
               sizes each knob&rsquo;s nudge by its own recent history, and a{" "}
-              <em>schedule</em> that changes the learning rate during the run
+              <em>schedule</em>{" "}that changes the learning rate during the run
               (the reel cut it to a tenth for its last quarter). So the numbers
               here do not transfer: Hugging Face&rsquo;s Trainer defaults to a
               learning rate of 5e-5 with AdamW and a linear schedule, thousands

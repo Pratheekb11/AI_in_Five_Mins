@@ -25,12 +25,15 @@ export function LessonStageShell({
   sources,
   beats,
   tail,
+  lead,
 }: {
   lesson: Lesson;
   sources: Source[];
   beats: Beat[];
   /** Everything optional, folded under the way onward on the last screen. */
   tail?: ReactNode;
+  /** The lesson's own takeaway, shown right under the habit card. */
+  lead?: ReactNode;
 }) {
   const { next, previous } = neighbours(lesson.slug);
   /* Where the deck's Back goes from its first beat: the lesson before this
@@ -48,12 +51,12 @@ export function LessonStageShell({
         <span
           className={`data ${ink.chip} mb-5 inline-block rounded-[2px] border px-2 py-1 text-xs font-bold`}
         >
-          {TRACKS[lesson.track].title} ·{" "}
-          {String(lesson.number).padStart(2, "0")} done
+          {TRACKS[lesson.track].title} · chapter {lesson.number} done
         </span>
         <h2 className="display-lg mb-6">{lesson.nugget ?? lesson.title}</h2>
 
         {lesson.habit ? <HabitCard habit={lesson.habit} /> : null}
+        {lead ? <div className="mb-8 text-left">{lead}</div> : null}
 
         <PrimaryOnward lesson={lesson} next={next} />
 

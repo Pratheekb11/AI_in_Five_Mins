@@ -215,7 +215,7 @@ for name, (X, model) in {"pretrained": pretrained, "own": own}.items():
               billion pairs.
             </p>
             <p>
-              <strong>4. Why pretrained wins with few labels.</strong> A message
+              <strong>4. Why pretrained wins with few labels.</strong>{" "}A message
               becomes the encoder&rsquo;s 384 numbers, and the classifier learns
               just 385 weights. A message full of words no label ever
               showed still lands near messages that did. From scratch, {fewest.labelled} messages teach a

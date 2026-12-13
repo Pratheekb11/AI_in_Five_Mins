@@ -136,7 +136,7 @@ export default function EmbeddingsAndContextLesson() {
         </h2>
         <ul className="space-y-2 text-[0.9375rem] leading-snug">
           <li>
-            <strong>Close means used alike, not means the same.</strong> The net
+            <strong>Close means used alike, not means the same.</strong>{" "}The net
             put the hyphen nearest the space in every run, and &ldquo;?&rdquo;
             and &ldquo;!&rdquo; at {enders}, while &ldquo;t&rdquo; and
             &ldquo;h&rdquo;, side by side thousands of times, sat at {th}.
@@ -157,7 +157,7 @@ export default function EmbeddingsAndContextLesson() {
           </li>
           <li>
             <strong>Count first, still.</strong> On this book, counting 3
-            letters back scored {pc(back(3).table)} on new pages, ahead of every
+            letters back scored {pc(back(3).table)}{" "}on new pages, ahead of every
             net here. The net&rsquo;s edge is that it fails gently: {longest.back}{" "}
             letters back, the table fell to {pc(longest.table)} and the net only to{" "}
             {pc(longest.heldOut)}, because letters it knows still mean something
@@ -220,23 +220,23 @@ export default function EmbeddingsAndContextLesson() {
               {Math.round((100 * follow(" ").letter) / follow(" ").total)}% of the
               time, after a hyphen{" "}
               {Math.round((100 * follow("-").letter) / follow("-").total)}%: both
-              start a word. A closing quote mark follows {quoted("?")} of
+              start a word. A closing quote mark follows {quoted("?")}{" "}of
               &ldquo;?&rdquo; and {quoted("!")} of &ldquo;!&rdquo;, against{" "}
-              {quoted(".")} of &ldquo;.&rdquo; and {quoted(",")} of &ldquo;,&rdquo;:
+              {quoted(".")} of &ldquo;.&rdquo; and {quoted(",")}{" "}of &ldquo;,&rdquo;:
               both close a line of speech. Nothing told the net any of this.
             </p>
             <p>
               <strong>4. How alike: the cosine.</strong>{" "}
               <span className="font-data">cos(u, v) = u·v / (|u| |v|)</span>, the
               cosine of the angle between two rows: 1 the same direction, 0 at
-              right angles, −1 opposite. Averaged over {data.seeds} runs:
+              right angles, −1 opposite. Averaged over {data.seeds}{" "}runs:
               &ldquo;?&rdquo; and &ldquo;!&rdquo; {enders}, &ldquo;t&rdquo; and
-              &ldquo;h&rdquo; {th} (&ldquo;t&rdquo; is most often followed by
+              &ldquo;h&rdquo; {th}{" "}(&ldquo;t&rdquo; is most often followed by
               &ldquo;{follow("t").top[0][0]}&rdquo;, &ldquo;h&rdquo; by &ldquo;{follow("h").top[0][0]}&rdquo;: they
               predict different things), &ldquo;a&rdquo; and &ldquo;b&rdquo; {ab}. The six
               punctuation marks . , ; : ! ? averaged{" "}
               {mean(punct.bySeed.map((s) => s.within)).toFixed(2)} with each other and{" "}
-              {mean(punct.bySeed.map((s) => s.outside)).toFixed(2)} with the letters. A single run&rsquo;s numbers mean nothing on
+              {mean(punct.bySeed.map((s) => s.outside)).toFixed(2)}{" "}with the letters. A single run&rsquo;s numbers mean nothing on
               their own: a fresh seed rotates the whole table, and only the angles
               between rows carry over.
             </p>
@@ -251,7 +251,7 @@ export default function EmbeddingsAndContextLesson() {
               memorising (chapter 6).
             </p>
             <p>
-              <strong>6. Why a table falls and a net slips.</strong> A table&rsquo;s
+              <strong>6. Why a table falls and a net slips.</strong>{" "}A table&rsquo;s
               row for a lead-in it never counted is empty, so it bets evenly, and
               the longer the lead-in, the more of them it never counted: with 5
               back, chapter 8 found {fiveUnseen} of {fmt(data.evalPositions)}. A

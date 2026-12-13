@@ -192,7 +192,7 @@ export default function TokensLesson() {
               </p>
               <p>
                 And <span className="font-data">{rare.word}</span> shatters into{" "}
-                {rare.final.length} pieces. Nothing about that name was common
+                {rare.final.length}{" "}pieces. Nothing about that name was common
                 enough to be worth an entry, so it arrives as debris. Rare
                 names, technical terms, new coinages and most of the
                 world&rsquo;s languages all arrive this way.
@@ -255,7 +255,7 @@ export default function TokensLesson() {
               </p>
               <p className="text-ink-soft text-[0.9375rem]">
                 The same sentence costs {english.tokenCount} tokens in English
-                and {hindi.tokenCount} in Hindi. You pay per token, your context
+                and {hindi.tokenCount}{" "}in Hindi. You pay per token, your context
                 fills per token, and you wait per token. So the same
                 conversation is measurably more expensive in most of the
                 world&rsquo;s languages.

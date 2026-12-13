@@ -136,7 +136,7 @@ export function PromptInspector() {
         </button>
       ) : (
       <p className="border-ink/20 text-ink-soft mt-4 border-t pt-3 text-[0.8125rem] sm:mt-5 sm:pt-4 sm:text-sm">
-        <strong className="font-semibold">How this check works:</strong> it
+        <strong className="font-semibold">How this check works:</strong>{" "}it
         looks for the phrasings these five parts usually take in English.
         &ldquo;you are&rdquo;, a verb at the start of a sentence, a word limit,
         the name of a format, &ldquo;for example&rdquo;. It is a pattern match,

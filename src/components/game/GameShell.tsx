@@ -334,7 +334,7 @@ export function GameShell({
         dismissTapHint();
       }}
     >
-      <div className="border-ink/25 bg-paper-sunk flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-b px-4 py-2 sm:gap-y-2 sm:py-3">
+      <div className="border-ink/25 bg-paper-sunk flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b sm:gap-x-6 px-4 py-2 sm:gap-y-2 sm:py-3">
         <span className="flex items-center gap-3">
           <span className="label">{name}</span>
           <button

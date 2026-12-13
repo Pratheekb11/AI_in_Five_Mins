@@ -131,7 +131,7 @@ export default function CountingToNeuralNetLesson() {
         </h2>
         <ul className="space-y-2 text-[0.9375rem] leading-snug">
           <li>
-            <strong>Count first.</strong> The 3-letter table scored {pc(best.heldOut!)} on
+            <strong>Count first.</strong> The 3-letter table scored {pc(best.heldOut!)}{" "}on
             new pages; chapter 7&rsquo;s net, {pc(net.heldOut)}, and {pc(longer.heldOut)}{" "}
             trained four times longer. A net that cannot beat the counts is not
             earning its keep.
@@ -228,14 +228,14 @@ export default function CountingToNeuralNetLesson() {
               {data.net.learningRate} on all the pairs at once, no bet was more
               than {(100 * data.net.maxGap).toFixed(1)}{" "}points from its share,
               and on new pages it scored {lastNet.heldOut.toFixed(3)}, the same
-              as the table with {data.pinch} fake counts. It never reaches the
+              as the table with {data.pinch}{" "}fake counts. It never reaches the
               raw counts exactly: a never-counted pair&rsquo;s bet only shrinks
               towards 0 (&ldquo;h&rdquo; after &ldquo;d&rdquo; ends at{" "}
               {Number((100 * data.net.dh).toPrecision(2))}%), so stopping early
               acts like a pinch of fake counts.
             </p>
             <p>
-              <strong>6. Why bother, then.</strong> Reading one letter back, a
+              <strong>6. Why bother, then.</strong>{" "}Reading one letter back, a
               net can only rediscover the table. With more letters, a table
               treats every lead-in as its own row and knows nothing about one
               it never counted, while a net reads lead-ins through shared knobs
@@ -284,8 +284,8 @@ export default function CountingToNeuralNetLesson() {
             </li>
             <li>
               After &ldquo;q&rdquo; the counted part of the book has {fmt(data.pairs.rows[0].total)} pairs:{" "}
-              {data.pairs.rows[0].top[0][1]} &ldquo;qu&rdquo; and 1 &ldquo;q.&rdquo;.
-              With k = 1 over {V} characters, what is the bet on &ldquo;u&rdquo;?
+              {data.pairs.rows[0].top[0][1]}{" "}&ldquo;qu&rdquo; and 1 &ldquo;q.&rdquo;.
+              With k = 1 over {V}{" "}characters, what is the bet on &ldquo;u&rdquo;?
               <details className="text-ink-soft mt-1">
                 <summary className="cursor-pointer underline underline-offset-2">Answer</summary>
                 ({data.pairs.rows[0].top[0][1]} + 1) / ({data.pairs.rows[0].total} + {V}) ={" "}

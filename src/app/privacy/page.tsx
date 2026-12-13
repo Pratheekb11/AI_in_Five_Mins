@@ -150,7 +150,7 @@ export default function Privacy() {
               produced. Nothing you type is sent anywhere, nothing you have
               saved on this site is sent anywhere, and the only thing joining
               any of it up is that random per-browser string. The{" "}
-              <span className="data text-sm">/admin</span> page reads a local
+              <span className="data text-sm">/admin</span>{" "}page reads a local
               copy of the interaction ones back out of this browser&rsquo;s own
               storage. It is a way to check the instrumentation works, not a
               view of anyone else&rsquo;s visit.
@@ -167,7 +167,7 @@ export default function Privacy() {
           <div className="prose-measure text-ink-soft space-y-3">
             <p>
               Each lesson can embed one YouTube video. Those are loaded from{" "}
-              <span className="data text-sm">youtube-nocookie.com</span> and
+              <span className="data text-sm">youtube-nocookie.com</span>{" "}and
               only after you press play. Until then the page holds a still
               image and no request has been made on your behalf. Once you
               press play, YouTube&rsquo;s own terms apply to that player.

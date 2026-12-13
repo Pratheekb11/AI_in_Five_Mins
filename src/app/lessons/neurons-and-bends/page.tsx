@@ -215,7 +215,7 @@ nn.Sequential(nn.Linear(10, 64), nn.ReLU(), nn.Linear(64, 1))  # ends linear`}</
               says the network exists, not that training will find it.
             </p>
             <p>
-              <strong>4. Tax, exactly, with four neurons.</strong> England&rsquo;s
+              <strong>4. Tax, exactly, with four neurons.</strong>{" "}England&rsquo;s
               2026/27 marginal rate goes 0 → 20% at £12,570, 20 → 40% at £50,270,
               40 → 60% at £100,000 (the allowance is withdrawn, £1 for every £2) and
               60 → 45% at £125,140. So{" "}
@@ -248,7 +248,7 @@ nn.Sequential(nn.Linear(10, 64), nn.ReLU(), nn.Linear(64, 1))  # ends linear`}</
               On practice points the biggest network nearly always wins, so that
               number cannot tell you which to ship: here it had the smallest
               practice miss on {biggestWinsPractice} of the{" "}
-              {data.datasets.length} datasets. The 5% bar is this game&rsquo;s
+              {data.datasets.length}{" "}datasets. The 5% bar is this game&rsquo;s
               rule; a common one at work is the <em>one-standard-error rule</em>:
               keep the smallest model whose miss is within one standard error of
               the best, across the folds. And looking at the dots only works with
@@ -258,7 +258,7 @@ nn.Sequential(nn.Linear(10, 64), nn.ReLU(), nn.Linear(64, 1))  # ends linear`}</
               instead, which comes later in the track.
             </p>
             <p>
-              <strong>7. Depth, honestly.</strong> With bends between them, deeper
+              <strong>7. Depth, honestly.</strong>{" "}With bends between them, deeper
               layers can compose bends into more bends: at most, a deep network
               can make many more pieces than a shallow one with the same number of
               neurons (Montúfar et al. 2014 count them). Trained networks come

@@ -107,7 +107,7 @@ export default function LossVsAccuracyLesson() {
           </h1>
           <p className="text-ink-soft text-[0.9375rem] leading-snug">
             <strong>Accuracy</strong> is the share a model gets right.{" "}
-            <strong>Loss</strong> is chapter 1&rsquo;s surprise again, the
+            <strong>Loss</strong>{" "}is chapter 1&rsquo;s surprise again, the
             number training lowers: the smaller the chance a model put on the
             right answer, the bigger the cost. Sure and wrong costs most.
           </p>
@@ -221,7 +221,7 @@ print(classification_report(y_test, p_test >= thr, digits=3))`}</code></pre>
             <p>
               <strong>5. How it was measured.</strong> Logistic regression on
               which words appear, full batch, learning rate 2, no
-              regularisation, {fmt(data.passes)} passes; once plain and once
+              regularisation, {fmt(data.passes)}{" "}passes; once plain and once
               with class-balanced weights. Naive Bayes with add-one smoothing,
               and a balanced classifier on a frozen pretrained encoder. All on
               the site&rsquo;s one split: {fmt(data.split.train)} texts to train,{" "}

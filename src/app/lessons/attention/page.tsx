@@ -206,7 +206,7 @@ export default function AttentionLesson() {
           <p>
             Every position turns its vector into three others: a{" "}
             <strong>query</strong> (what am I looking for?), a{" "}
-            <strong>key</strong> (what am I?) and a <strong>value</strong> (what
+            <strong>key</strong> (what am I?) and a <strong>value</strong>{" "}(what
             do I pass on?). The weight from one word to another is how strongly
             the first one&rsquo;s query lines up with the second one&rsquo;s
             key. Those weights are then squashed so each row adds up to one, and

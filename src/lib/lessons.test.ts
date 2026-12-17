@@ -47,10 +47,14 @@ describe("coming next", () => {
     expect(comingNext("build-a-tokenizer")).toBeUndefined();
   });
 
-  it("announces nothing after chapter 11 until a chapter 12 is on the way", () => {
+  it("lets chapter 11 hand over to chapter 12 like any other lesson", () => {
     expect(comingNext("attention-and-the-block")).toBeUndefined();
-    expect(getLesson("attention-and-the-block")?.number).toBe(11);
-    expect(getLesson("attention-and-the-block")?.track).toBe("engineer");
+  });
+
+  it("announces nothing after chapter 12 until a chapter 13 is on the way", () => {
+    expect(comingNext("how-a-chat-model-is-made")).toBeUndefined();
+    expect(getLesson("how-a-chat-model-is-made")?.number).toBe(12);
+    expect(getLesson("how-a-chat-model-is-made")?.track).toBe("engineer");
   });
 
   it("lets chapter 4 hand over to chapter 5 like any other lesson", () => {

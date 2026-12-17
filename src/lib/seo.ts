@@ -417,6 +417,18 @@ const SEO: Record<string, LessonSeo> = {
       "transformer ablation",
     ],
   },
+  "how-a-chat-model-is-made": {
+    title: "Base model vs instruct model, measured",
+    description:
+      "Qwen2.5-0.5B and its instruct version side by side: how far chat training moved the weights, which answer tokens it changed, and why a base model keeps going.",
+    keywords: [
+      "base model vs instruct model",
+      "how is ChatGPT trained",
+      "instruction tuning and RLHF explained",
+      "chat template explained",
+      "superficial alignment token shift",
+    ],
+  },
   "how-models-learn": {
     title: "How do AI models learn?",
     description:

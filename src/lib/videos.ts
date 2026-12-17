@@ -99,6 +99,12 @@ export const VIDEOS: Record<string, Video> = {
     channel: "Andrej Karpathy",
     why: "This chapter's model built line by line in PyTorch, on Shakespeare instead of Alice. Watch for the averaging-the-past trick that becomes self-attention, the causal mask, and the moment he adds skips and layernorm and a deeper model starts to train.",
   },
+  "how-a-chat-model-is-made": {
+    youtubeId: "7xTGNNLPyMI",
+    title: "Deep Dive into LLMs like ChatGPT",
+    channel: "Andrej Karpathy",
+    why: "The whole pipeline this chapter measures, from pretraining to post-training to reinforcement learning, in one long talk. Watch for the base model as an internet-document simulator, the conversation template, and why post-training data is written by people following labelling rules.",
+  },
   "learn-to-write": {
     youtubeId: "TCH_1BHY58I",
     title: "Building makemore Part 2: MLP",

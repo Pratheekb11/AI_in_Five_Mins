@@ -992,3 +992,47 @@ about two hours on 4 cores.
   seed, 20,000 held-back letters, about 3.5 minutes a run) gives the same
   shape: whole 1.542, window 4 1.562, without attention 2.322, without skips
   2.966.
+
+## chat.json (chapter 12, How a chat model is made)
+
+`NODE_USE_ENV_PROXY=1 node data/scripts/build-chat.mjs`. Greedy throughout,
+so it is the same every run; each request is cached in
+`data/raw/cache/chat/` (gitignored) so an interrupted build resumes. From
+scratch: one to two hours on 4 cores, and about 8 GB of memory.
+
+- **Models:** Qwen2.5-0.5B (base) and Qwen2.5-0.5B-Instruct (Apache 2.0),
+  494,032,768 numbers each. Weights compared straight from the two bf16
+  `model.safetensors` files (`data/raw/qwen-base`, `data/raw/qwen-instruct`).
+  Text generated with the fp32 ONNX builds at `onnx-community/` through
+  transformers.js; the tokenizer and chat template are the Instruct model's.
+- **Generation:** always the top choice, up to 1,024 new tokens for every
+  run. The Instruct model's `generation_config.json` asks for a repetition
+  penalty of 1.1 and the base model's for none; the build turns it off
+  (1.0) for every run, and measures the token shift once more with it on.
+- **Requests:** databricks-dolly-15k (CC BY-SA 3.0): the first 10 with no
+  context and under 300 characters in each of open_qa, brainstorming,
+  creative_writing and general_qa, in file order; 40 in all.
+- **Weights:** √Σ(chat − base)² / √Σ base², overall 4.18%; 2.07% of numbers
+  exactly unchanged; per kind of tensor and per block.
+- **Token shift** (after Lin et al. 2023, arXiv 2312.01552): the chat model
+  answers with the template (39 of 40 ended by themselves; 12,169 tokens);
+  the base model reads the same template and answer and each token is
+  ranked under it. First choice 89.7%, second or third 8.8%, further down
+  1.5%; further down 13% of the first 5 tokens, 0.9% after the 100th. With
+  the 1.1 penalty on: 76.6%, 18.6%, 4.9%. In 8 of 40 answers the shifted
+  first token opens "As an AI language model".
+- **Stopping:** at the end of each finished answer, the chance of the
+  end-of-turn token `<|im_end|>` (chat model, middle of 39: 79%; base
+  model: 3e-11) and of either stop token (base model: 26%, its
+  `<|endoftext|>` the first choice at 24 of 39 ends). Writing its own answers
+  up to 1,024 tokens, the base model stopped by itself in 26 of 40 given
+  plain text and 7 of 40 behind the template (the chat model: 39 of 40), and
+  wrote the template's system line back out in 7.
+- **Recipe:** the Qwen2.5 technical report (arXiv 2412.15115), sections 3 and
+  4: 18 trillion pretraining tokens; over 1 million SFT examples, 2 epochs;
+  about 150,000 DPO pairs, 1 epoch; online RL with GRPO. Copied, not measured.
+- **Example:** the shortest finished answer of at least 25 tokens ("Is beauty
+  objective or subjective?").
+- **Check it:** `public/code/how-a-chat-model-is-made.py` (PyTorch, float32,
+  penalty off) reproduced the example's token marks, the 4.18% and the
+  stopping chances.

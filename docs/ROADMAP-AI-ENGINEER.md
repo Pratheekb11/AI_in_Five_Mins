@@ -256,10 +256,19 @@ Karpathy's *Zero to Hero* path, made playable.
     per conversation; attention moves information, skips make it trainable.
   - Study: Karpathy, *Let's build GPT* (`kCc8FmEb1nY`); 3Blue1Brown
     `wjZofJX0v4M`, `eMlx5fFNoYc`; Vaswani et al. 2017; Xiong et al. 2020.
-- [ ] **12. How a chat model is made**: pretraining, instruction tuning,
-  preference tuning (RLHF, DPO), reasoning training
+- [x] ~~**12. How a chat model is made**~~ `how-a-chat-model-is-made` *(shipped 2026-12-17, after a brutal review)*
+  - Idea: pretraining, instruction tuning, preference tuning (RLHF, DPO),
+    reasoning training; a chat model is a base model, nudged. Qwen2.5-0.5B
+    and its Instruct version run side by side in the build.
+  - Game: *Spot the Shift.* Predict how far chat training moved the weights
+    (4.2%), how often the chat model's tokens were the base model's first
+    choice (90%; 77% with its default repetition penalty), and the chance
+    the base model gives the end-of-turn marker (about 1 in 30 billion).
+  - Monday takeaway: serve the instruct model with its template and stop
+    token; read the generation defaults; tune for format, prompt for facts.
   - Study: Karpathy, *Deep Dive into LLMs like ChatGPT* (`7xTGNNLPyMI`),
-    *State of GPT* (`bZQun8Y4L2A`); InstructGPT (2203.02155); DPO (2305.18290).
+    *State of GPT* (`bZQun8Y4L2A`); InstructGPT (2203.02155); DPO (2305.18290);
+    Lin et al. (2312.01552); LIMA (2305.11206).
 - [ ] **13. Sampling: temperature, top-p, and why outputs vary**
   - Builds on `how-llms-answer`.
 

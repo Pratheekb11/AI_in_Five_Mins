@@ -614,6 +614,26 @@ export const LESSONS: Lesson[] = [
       try: "Run your evaluation at two or three context lengths and keep the shortest that scores as well, then work out the key-value memory per token from the model's config (blocks × key-value heads × head size × 2 × bytes) and multiply by your context and your concurrent users before you choose the GPU.",
     },
   },
+  {
+    slug: "how-a-chat-model-is-made",
+    track: "engineer",
+    number: 12,
+    title: "How a chat model is made",
+    standfirst:
+      "A real base model and the same model after chat training, run side by side in this site's build. Predict how far training moved it, how much of its answers it changed, and whether the base model knows when to stop.",
+    nugget: "Chat training is a nudge on top of pretraining: it mostly changes how a model opens, sounds and ends, not what it knows.",
+    machine: "Spot the Shift",
+    minutes: 6,
+    ink: "blue",
+    status: "ready",
+    feynman: "What does chat training change in a pretrained model, and what does it leave alone?",
+    habit: {
+      kicker: "Next time you pick a model or plan a fine-tune",
+      line: "Serve an instruct model with its own chat template and stop tokens, and expect tuning to change style and format, not knowledge.",
+      instead: "Put a base model behind a chat box, or fine-tune hoping to teach the model new facts.",
+      try: "Format every request with the tokenizer's own chat template and stop on its end-of-turn token; when the output is in the wrong shape, try a few examples in the prompt or a small tuning set, and when the facts are wrong, give it the facts in the prompt instead.",
+    },
+  },
 
 
   // --------------------------------------------------------- down the rabbit hole --

@@ -93,6 +93,12 @@ export const VIDEOS: Record<string, Video> = {
     channel: "Andrej Karpathy",
     why: "This chapter's tokenizer built in Python, from bytes to merges to encode and decode. Watch for the pair-counting loop, the regex that stops merges crossing words, and his list of failures that trace back to tokens.",
   },
+  "attention-and-the-block": {
+    youtubeId: "kCc8FmEb1nY",
+    title: "Let's build GPT: from scratch, in code, spelled out.",
+    channel: "Andrej Karpathy",
+    why: "This chapter's model built line by line in PyTorch, on Shakespeare instead of Alice. Watch for the averaging-the-past trick that becomes self-attention, the causal mask, and the moment he adds skips and layernorm and a deeper model starts to train.",
+  },
   "learn-to-write": {
     youtubeId: "TCH_1BHY58I",
     title: "Building makemore Part 2: MLP",

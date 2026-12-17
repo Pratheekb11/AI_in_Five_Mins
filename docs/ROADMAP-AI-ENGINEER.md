@@ -6,7 +6,7 @@ have evaluated, in 32 chapters across six parts.
 Working rule: one chapter at a time, shipped whole. When a chapter is live,
 tick its box and strike its title, like this: `- [x] ~~Chapter title~~`.
 
-Last updated: 2026-12-05.
+Last updated: 2026-12-17.
 
 ---
 
@@ -244,9 +244,18 @@ Karpathy's *Zero to Hero* path, made playable.
     bigger vocabulary hides rare, barely trained tokens.
   - Study: Karpathy, *Let's build the GPT Tokenizer* (`zduSFxRajkE`); Sennrich
     et al. 2016; Land & Bartolo 2024.
-- [ ] **11. Attention and the transformer block** (nanoGPT)
-  - Builds on `attention`. Study: *Let's build GPT* (`kCc8FmEb1nY`), 3Blue1Brown
-    `wjZofJX0v4M`, `eMlx5fFNoYc`; Vaswani et al. 2017.
+- [x] ~~**11. Attention and the transformer block**~~ `attention-and-the-block` *(shipped 2026-12-17, after a brutal review)*
+  - Idea: attention lets every letter look back at any other with the same
+    knobs; a block is attention then a small net, each added back through a
+    skip. A 2-block GPT written out in JS, trained on Alice in the build.
+  - Game: *Break the Block.* A window slider, committed then tested (best
+    1.54 at 16 letters; past 32 it trained worse); predict which part,
+    taken out, costs most (the skips, more than attention); predict Llama
+    3.1 70B's KV cache at 128k (43 GB).
+  - Monday takeaway: measure what a longer context buys; budget KV memory
+    per conversation; attention moves information, skips make it trainable.
+  - Study: Karpathy, *Let's build GPT* (`kCc8FmEb1nY`); 3Blue1Brown
+    `wjZofJX0v4M`, `eMlx5fFNoYc`; Vaswani et al. 2017; Xiong et al. 2020.
 - [ ] **12. How a chat model is made**: pretraining, instruction tuning,
   preference tuning (RLHF, DPO), reasoning training
   - Study: Karpathy, *Deep Dive into LLMs like ChatGPT* (`7xTGNNLPyMI`),

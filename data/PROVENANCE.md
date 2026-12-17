@@ -953,3 +953,42 @@ equally common pairs go to the smaller pair of ids. Rerun is byte-identical.
   3.14159, alone and inside a sentence.
 - **Run it yourself:** `public/code/build-a-tokenizer.py` (standard library,
   downloads the three books) reproduces the slider numbers and the French and German ratios exactly.
+
+## transformer.json (chapter 11, Attention, built)
+
+`node data/scripts/build-transformer.mjs`. Seeded throughout; each run is
+cached in `data/raw/cache/transformer/` (gitignored) so an interrupted build
+resumes, and a rerun from the cache is byte-identical. From scratch: 39 runs,
+about two hours on 4 cores.
+
+- **Source:** `data/raw/alice.txt` (Gutenberg #11, public domain), cleaned as
+  in chapter 1 (`lib/charModel.mjs`): lower case, 36 characters. First nine
+  tenths trained on; scored on the same 2,000 held-back letters as chapters
+  8 and 9.
+- **Model:** `lib/transformer.mjs`, a GPT-2-shaped decoder written out in
+  plain JavaScript with its own backward pass: 2 pre-layernorm blocks, 4
+  heads, 32 numbers per position, a GELU MLP of 128, an untied output layer.
+  The build checks the backward pass against finite differences for every
+  part switched on and off before it trains (worst relative error 9e-5).
+- **Training:** Adam (0.9, 0.99), rate 0.01 with a 100-step warm-up and a
+  cosine fall to a tenth, 6,000 nudges of 512 predictions each
+  (⌈512 / window⌉ stretches of text), three seeds per setting.
+- **Windows:** 1 to 128 letters. Held-out surprise 2.35 at 1, 1.57 at 4,
+  1.54 at 16 (best), 1.63 at 64, 1.76 at 128; the longest windows were worse
+  on the training pages too, and their seeds spread 0.22 apart.
+- **Parts**, at a window of 32 (whole 1.54): without layernorms 1.52, the
+  MLP 1.63, positions 2.04, attention 2.35, skips 2.81.
+- **Chapter 9's net:** copied from `embed.json` for comparison.
+- **Heads:** attention habits averaged over 300 windows of the held-back
+  pages, from the seed-1 window-32 model; the reel's passage is from the
+  middle of the held-back pages.
+- **Memory:** key-value bytes per token = 2 × blocks × key-value heads ×
+  head size × 2 bytes. GPT-2 small from `openai/gpt-2` `src/model.py`
+  (12 blocks, 12 heads, 768 wide, 1,024 tokens); Llama 3.1 70B from
+  `meta-llama/llama-models` `models/sku_list.py` (80 blocks, 64 query heads,
+  8 key-value heads, 8,192 wide) and its model card (128k context, taken as
+  131,072 tokens).
+- **Run it yourself:** `public/code/attention-and-the-block.py` (NumPy, one
+  seed, 20,000 held-back letters, about 3.5 minutes a run) gives the same
+  shape: whole 1.542, window 4 1.562, without attention 2.322, without skips
+  2.966.

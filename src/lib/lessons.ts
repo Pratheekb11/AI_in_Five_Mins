@@ -594,26 +594,6 @@ export const LESSONS: Lesson[] = [
       try: "Run a sample of your real inputs through the model's tokenizer in each language you serve, budget from those counts, and send sums, counts and anything digit by digit to a calculator or code tool.",
     },
   },
-  {
-    slug: "attention-and-the-block",
-    track: "engineer",
-    number: 11,
-    title: "Attention, built",
-    standfirst:
-      "A small GPT, trained on Alice in this site's build. Choose how far back it reads, take its block apart, and work out what a long context costs a real model in memory.",
-    nugget: "Attention lets every token look back at any other with the same knobs; how far back is worth paying for is something you measure.",
-    machine: "Break the Block",
-    minutes: 6,
-    ink: "pink",
-    status: "ready",
-    feynman: "How does a transformer let each token use the ones before it, and what does reading further back cost?",
-    habit: {
-      kicker: "Next time you choose a context length or a model to serve",
-      line: "Measure what a longer context buys on your own task, and budget the memory its keys and values take per conversation.",
-      instead: "Use the longest context window offered because more context must be better, and size the GPU by the weights alone.",
-      try: "Run your evaluation at two or three context lengths and keep the shortest that scores as well, then work out the key-value memory per token from the model's config (blocks × key-value heads × head size × 2 × bytes) and multiply by your context and your concurrent users before you choose the GPU.",
-    },
-  },
 
 
   // --------------------------------------------------------- down the rabbit hole --

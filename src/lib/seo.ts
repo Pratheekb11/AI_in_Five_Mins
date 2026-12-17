@@ -405,18 +405,6 @@ const SEO: Record<string, LessonSeo> = {
       "how LLMs tokenize numbers",
     ],
   },
-  "attention-and-the-block": {
-    title: "Attention and the transformer block, built",
-    description:
-      "Train a small GPT on Alice, choose how far back it reads, take its transformer block apart, and work out the KV cache memory of Llama 3.1 70B at 128k tokens.",
-    keywords: [
-      "attention mechanism explained",
-      "transformer block from scratch",
-      "context length vs loss",
-      "KV cache memory calculation",
-      "transformer ablation",
-    ],
-  },
   "how-models-learn": {
     title: "How do AI models learn?",
     description:

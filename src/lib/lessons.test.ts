@@ -43,14 +43,10 @@ describe("coming next", () => {
     expect(comingNext("embeddings-and-context")).toBeUndefined();
   });
 
-  it("lets chapter 10 hand over to chapter 11 like any other lesson", () => {
+  it("announces nothing after chapter 10 until a chapter 11 is on the way", () => {
     expect(comingNext("build-a-tokenizer")).toBeUndefined();
-  });
-
-  it("announces nothing after chapter 11 until a chapter 12 is on the way", () => {
-    expect(comingNext("attention-and-the-block")).toBeUndefined();
-    expect(getLesson("attention-and-the-block")?.number).toBe(11);
-    expect(getLesson("attention-and-the-block")?.track).toBe("engineer");
+    expect(getLesson("build-a-tokenizer")?.number).toBe(10);
+    expect(getLesson("build-a-tokenizer")?.track).toBe("engineer");
   });
 
   it("lets chapter 4 hand over to chapter 5 like any other lesson", () => {

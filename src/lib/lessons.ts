@@ -634,6 +634,26 @@ export const LESSONS: Lesson[] = [
       try: "Format every request with the tokenizer's own chat template and stop on its end-of-turn token; when the output is in the wrong shape, try a few examples in the prompt or a small tuning set, and when the facts are wrong, give it the facts in the prompt instead.",
     },
   },
+  {
+    slug: "temperature-and-top-p",
+    track: "engineer",
+    number: 13,
+    title: "Temperature and top-p",
+    standfirst:
+      "One real chat model, the same questions asked hundreds of times at each setting. Predict what temperature 0 says, which numbers a 'random' pick can land on, and whether top-p can rescue a story run too hot.",
+    nugget: "Sampling settings change how the model rolls, not what it knows: the top token is not always the best answer, and top-p 0.9 did not save a temperature set too high.",
+    machine: "Call the Roll",
+    minutes: 6,
+    ink: "yellow",
+    status: "ready",
+    feynman: "What do temperature, top-p and a seed each do to a model's next-token roll, and why does the same prompt give different answers?",
+    habit: {
+      kicker: "Next time you set a model's temperature or top-p",
+      line: "Read the model's default sampling settings, keep the temperature at 1 or below with top-p on, fix a seed when a run must repeat, and ask more than once when one answer matters.",
+      instead: "Trust temperature 0 to give the right answer, push the temperature up for creativity and hope top-p keeps it sane.",
+      try: "Open the model's generation_config.json and note its temperature, top-p and top-k; run your prompt ten times at the setting you plan to ship and count the different answers; where they disagree, check the fact against a source rather than trusting the commonest answer.",
+    },
+  },
 
 
   // --------------------------------------------------------- down the rabbit hole --

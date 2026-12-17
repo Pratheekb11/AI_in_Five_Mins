@@ -51,10 +51,14 @@ describe("coming next", () => {
     expect(comingNext("attention-and-the-block")).toBeUndefined();
   });
 
-  it("announces nothing after chapter 12 until a chapter 13 is on the way", () => {
+  it("lets chapter 12 hand over to chapter 13 like any other lesson", () => {
     expect(comingNext("how-a-chat-model-is-made")).toBeUndefined();
-    expect(getLesson("how-a-chat-model-is-made")?.number).toBe(12);
-    expect(getLesson("how-a-chat-model-is-made")?.track).toBe("engineer");
+  });
+
+  it("announces nothing after chapter 13 until a chapter 14 is on the way", () => {
+    expect(comingNext("temperature-and-top-p")).toBeUndefined();
+    expect(getLesson("temperature-and-top-p")?.number).toBe(13);
+    expect(getLesson("temperature-and-top-p")?.track).toBe("engineer");
   });
 
   it("lets chapter 4 hand over to chapter 5 like any other lesson", () => {

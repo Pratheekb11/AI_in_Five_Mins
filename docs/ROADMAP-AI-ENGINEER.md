@@ -269,8 +269,24 @@ Karpathy's *Zero to Hero* path, made playable.
   - Study: Karpathy, *Deep Dive into LLMs like ChatGPT* (`7xTGNNLPyMI`),
     *State of GPT* (`bZQun8Y4L2A`); InstructGPT (2203.02155); DPO (2305.18290);
     Lin et al. (2312.01552); LIMA (2305.11206).
-- [ ] **13. Sampling: temperature, top-p, and why outputs vary**
+- [x] ~~**13. Sampling: temperature, top-p, and why outputs vary**~~ `temperature-and-top-p` *(shipped 2026-12-17, after a brutal review)*
   - Builds on `how-llms-answer`.
+  - Idea: scores become chances (softmax), temperature reshapes them, top-k
+    and top-p cut the tail, a seeded roll picks. Qwen2.5-0.5B-Instruct asked
+    the same questions 400 times a setting, every draw seeded, in the build.
+  - Game: *Call the Roll.* Predict what temperature 0 says for the capital of
+    Australia (Sydney in all 400 runs: temperature 0 never rolls, so they are
+    one computation repeated; the tokens starting Canberra add up to more, and
+    at temperature 1 Canberra and Sydney are a coin flip); how many numbers its defaults give for "a random number from 1
+    to 10" (three: 7, 8, 9); whether top-p 0.9 saves stories at temperature
+    1.5 (no: 39 of 40 still broke into another alphabet).
+  - Monday takeaway: temperature 0 is repeatable, not right; read the
+    model's defaults; keep the temperature at 1 or below with a cut-off (top-p
+    0.9 did not save 1.5); fix the seed when a run must repeat (same software
+    and hardware; hosted seeds are best effort); disagreement between runs is
+    a warning.
+  - Study: 3Blue1Brown, *Transformers, the tech behind LLMs* (`wjZofJX0v4M`);
+    Holtzman et al. 2020 (1904.09751); Wang et al. 2023 (2203.11171).
 
 ## Part 3. Adapting a model
 

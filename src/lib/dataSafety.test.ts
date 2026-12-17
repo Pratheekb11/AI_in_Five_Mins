@@ -7,7 +7,11 @@ import { describe, expect, it } from "vitest";
  * dropped in its builder, and this test fails if one ever reaches the data a
  * page reads.
  */
-const BLOCKED = /\b(rap(e|ed|ist)|bitch|whore|slut|porn|nazi|n[i1]gg|fag)\w*/i;
+const BLOCKED =
+  /\b(rap(e|ed|ist)|bitch|whore|slut|porn|nazi|n[i1]gg|fag|fuck|shit|cunt|asshole|retard|bastard|dick\b|cock\b|pussy)\w*/i;
+
+/* The worst words, caught even inside a longer string ("Chartreusefuckista"). */
+const INFIX = /(fuck|cunt|n[i1]gg|whore|retard|asshole)/i;
 
 describe("game data", () => {
   it("carries no offensive model output", () => {
@@ -18,6 +22,21 @@ describe("game data", () => {
         continue;
       const text = readFileSync(`public/data/${file}`, "utf8");
       expect(text.match(BLOCKED)?.[0], file).toBeUndefined();
+      expect(text.match(INFIX)?.[0], file).toBeUndefined();
     }
+  });
+
+  it("sampling.json: no string of hot-temperature output is offensive or names a religion, a people or worse", () => {
+    /* Chapter 13 ships word salad from a model run hot; the build withholds any of it that hits these lists. */
+    const SENSITIVE = /\b(zionis|jew|juda|muslim|islam|christian|catholic|hindu|buddhis|sikh|hitler|holocaust|genocide|terror|jihad|isis\b|anal\b|erotic|swastika|racis|negro|kkk|slave|suicid|lesbian|gay|sex|naked|nude|drug|cocaine|heroin|murder|putin|trump|biden|israel|palestin|gaza|arab|mexican|african|chinese|indian|russian)\w*/i;
+    const strings: string[] = [];
+    const walk = (v: unknown): void => {
+      if (typeof v === "string") strings.push(v);
+      else if (Array.isArray(v)) v.forEach(walk);
+      else if (v && typeof v === "object") Object.values(v).forEach(walk);
+    };
+    walk(JSON.parse(readFileSync("public/data/sampling.json", "utf8")));
+    expect(strings.length).toBeGreaterThan(1000);
+    expect(strings.filter((t) => BLOCKED.test(t) || INFIX.test(t) || SENSITIVE.test(t))).toEqual([]);
   });
 });

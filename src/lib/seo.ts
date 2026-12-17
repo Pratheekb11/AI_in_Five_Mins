@@ -429,6 +429,18 @@ const SEO: Record<string, LessonSeo> = {
       "superficial alignment token shift",
     ],
   },
+  "temperature-and-top-p": {
+    title: "Temperature and top-p, measured",
+    description:
+      "One chat model asked the same questions hundreds of times at each setting: why temperature 0 can be wrong, what top-p cuts, and why a hot run derails.",
+    keywords: [
+      "LLM temperature explained",
+      "top-p nucleus sampling",
+      "why LLM outputs vary",
+      "temperature 0 deterministic",
+      "LLM sampling seed",
+    ],
+  },
   "how-models-learn": {
     title: "How do AI models learn?",
     description:

@@ -105,6 +105,12 @@ export const VIDEOS: Record<string, Video> = {
     channel: "Andrej Karpathy",
     why: "The whole pipeline this chapter measures, from pretraining to post-training to reinforcement learning, in one long talk. Watch for the base model as an internet-document simulator, the conversation template, and why post-training data is written by people following labelling rules.",
   },
+  "temperature-and-top-p": {
+    youtubeId: "wjZofJX0v4M",
+    title: "Transformers, the tech behind LLMs",
+    channel: "3Blue1Brown",
+    why: "Where the scores this chapter samples from come from: a transformer turns text into one score per token, then softmax turns the scores into chances. Watch the opening, where a model writes by predicting, sampling and repeating, and the closing part on softmax with temperature, this chapter's first dial drawn out.",
+  },
   "learn-to-write": {
     youtubeId: "TCH_1BHY58I",
     title: "Building makemore Part 2: MLP",

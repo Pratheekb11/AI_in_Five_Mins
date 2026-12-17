@@ -1036,3 +1036,75 @@ scratch: one to two hours on 4 cores, and about 8 GB of memory.
 - **Check it:** `public/code/how-a-chat-model-is-made.py` (PyTorch, float32,
   penalty off) reproduced the example's token marks, the 4.18% and the
   stopping chances.
+
+## sampling.json (chapter 13, Temperature and top-p)
+
+`NODE_USE_ENV_PROXY=1 node data/scripts/build-sampling.mjs`. Every draw is
+seeded, so it is the same every run; each request at each setting is cached
+in `data/raw/cache/sampling/` (gitignored) so an interrupted build resumes.
+From scratch: about 50 minutes on 4 cores, and about 5 GB of memory.
+
+- **Model:** Qwen2.5-0.5B-Instruct (Apache 2.0), the fp32 ONNX build at
+  `onnx-community/Qwen2.5-0.5B-Instruct` through transformers.js, with its
+  own chat template. Its `generation_config.json` asks for temperature 0.7,
+  top-k 20, top-p 0.8 and a repetition penalty of 1.1; the penalty is off
+  (1.0) for every run, as in chapter 12.
+- **Sampler:** written in the build, not left to `generate()`, which only
+  keeps the key-value cache: a logits processor draws the token and leaves
+  it alone standing. Temperature, then top-k, then top-p, as in Hugging Face
+  transformers; temperature 0 is the top token. Each run has its own
+  mulberry32 generator seeded with the run's number (0 to 399; stories 0 to
+  39), and every setting uses the same seeds, so a run's first roll is the
+  same under every setting; once the texts differ, later rolls no longer
+  line up. The roll walks the kept tokens in token-id order. Seed 3 drawn a
+  second time gave the same text for all three questions (same software and
+  hardware; a hosted API's seed is best effort).
+- **Vocabulary:** the model gives 151,936 scores a step (read off the
+  logits); 151,665 are real tokens (the tokenizer decodes the rest to
+  nothing: padding).
+- **Settings:** temperature 0, 0.7, 1 and 1.5; 1 and 1.5 with top-p 0.9; the
+  model's defaults (0.7, top-k 20, top-p 0.8).
+- **Short answers** (400 runs a setting, up to 24 tokens): "What is the
+  capital of Australia? Reply with one word.", "Pick a random number between
+  1 and 10. Reply with the number only." and "Suggest a name for a black cat.
+  Reply with the name only." Capital: the first token at temperature 1 is
+  "Sy" 36.5%, "Can" 30.6%, " Canberra" 12.2%; greedy said Sydney 400 of 400
+  (temperature 0 never rolls, so the 400 runs are one computation repeated);
+  Canberra/Sydney (whichever the answer names first) 180/201 at 0.7,
+  161/155 at 1 (a coin flip), 177/223 at the defaults, whose cut keeps only
+  "Sy" and "Can" at the first step and so throws away " Canberra". "Can"
+  also began Canterbury (3 runs) and Canary (1) at temperature 1. Number: greedy 7 every time; the
+  defaults keep 3 first tokens (7, 9, 8) and said 7 208, 8 95, 9 97 times;
+  at temperature 1 all ten numbers came up, 7 152 times.
+- **Top-p 0.9 at the first token** (temperature 0.7 / 1 / 1.5): capital
+  3 / 10 / 6,088 tokens; number 4 / 5 / 249; cat 6 / 76 / 5,114; story
+  4 / 31 / 4,962, holding 91.7% / 90.1% / 90.0% of the chance.
+- **Story** ("Write a short story about a lighthouse keeper.", 40 runs a
+  setting, cut at 200 tokens). A long shot is a token the model gave under
+  0.1% before any setting; a story broke into another alphabet if it holds
+  a Greek, Cyrillic, Hebrew, Arabic, Indic, Thai, Lao, Hangul, kana or
+  Chinese character; it looped, as Holtzman et al. count it, if it ends in a
+  phrase of at least 2 tokens repeated at least 3 times. Broke:
+  39 of 40 at 1.5, 39 with top-p 0.9 as well, 3 at 1, none at 0, 0.7, 1
+  with top-p 0.9, or the defaults. Long shots per 100 tokens: 7.2 at 1, 0.8
+  with top-p 0.9, 87.2 at 1.5, 81.6 with top-p 0.9, none at the defaults.
+  Tokens top-p kept at 1.5, middle case: 4,962 over each story's first 10,
+  58,238 after its 50th; at 1 with top-p 0.9, 2 and 8, so part of the
+  growth is position in the story (the first 10 share the same first step).
+  Loops: none at any setting (at 0 all 40 runs are the same story).
+- **Withheld text:** any answer, first-five list or story whose text holds
+  a word on the blocked list of `src/lib/dataSafety.test.ts`, or hot word
+  salad naming a religion, a people, a country's leader, sex, drugs,
+  self-harm or an atrocity (the sensitive list in the same test), is counted
+  like the rest, but its text is replaced by "(withheld: offensive words)":
+  29 strings. The test walks every string in the file. The page ships only
+  the text it shows (three answers a setting, one story a setting, the
+  cat's first five at temperature 1).
+- **Cited, not measured:** Holtzman et al. (ICLR 2020, arXiv 1904.09751),
+  Table 1: GPT-2 Large continuing 5,000 passages of up to 200 tokens ended
+  in a repeating loop 73.66% of the time when greedy, 0.36% with nucleus
+  sampling at p = 0.95, 0.28% for human text.
+- **Check it:** `public/code/temperature-and-top-p.py` (PyTorch, float32,
+  the same sampler and seeds written out in NumPy) reproduced the capital
+  and random-number questions' first-token chances, top-p counts and answer
+  counts at every setting exactly. About a quarter of an hour a question.

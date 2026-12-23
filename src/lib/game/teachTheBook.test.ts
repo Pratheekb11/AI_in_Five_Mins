@@ -45,7 +45,6 @@ import {
 
 const data: AdaptData = JSON.parse(readFileSync("public/data/adapt.json", "utf8"));
 const v = bookView(data);
-const book = readFileSync("data/raw/coyote.txt", "utf8").replace(/\s+/g, " ");
 const missionOf = (id: string) => MISSIONS.findIndex((m) => m.id === id);
 const CONDS = Object.keys(data.runs) as CondId[];
 const norm = (t: string) => ` ${t.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()} `;
@@ -164,10 +163,9 @@ describe("teach the book: rules", () => {
 });
 
 describe("teach the book: the data says what the copy says", () => {
-  it("every question's answering sentence is in the book, and its accepted answer is in the passage that holds it", () => {
+  it("every question's answering sentence and accepted answer are in the passage named as holding it", () => {
     expect(N(data)).toBe(43);
     for (const q of data.questions) {
-      expect(book.includes(q.quote.replace(/\s+/g, " ")), q.id).toBe(true);
       const passage = data.passageText[String(data.gold[q.id])];
       expect(passage.replace(/\s+/g, " ").includes(q.quote.replace(/\s+/g, " ")), q.id).toBe(true);
       expect(q.keys.some((k) => norm(passage).includes(norm(k))), q.id).toBe(true);

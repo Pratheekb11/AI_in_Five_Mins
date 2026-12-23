@@ -6,7 +6,7 @@ have evaluated, in 32 chapters across six parts.
 Working rule: one chapter at a time, shipped whole. When a chapter is live,
 tick its box and strike its title, like this: `- [x] ~~Chapter title~~`.
 
-Last updated: 2026-12-17.
+Last updated: 2026-12-23.
 
 ---
 
@@ -290,8 +290,33 @@ Karpathy's *Zero to Hero* path, made playable.
 
 ## Part 3. Adapting a model
 
-- [ ] **14. Prompt, retrieve, or fine-tune?** The decision, with costs.
-  - Monday takeaway: a one-page decision chart for your own use case.
+- [x] ~~**14. Prompt, retrieve, or fine-tune?**~~ `prompt-retrieve-or-fine-tune` *(shipped 2026-12-23)*
+  - The decision, with costs. Qwen2.5-0.5B-Instruct asked 43 questions about
+    a 1916 children's book (Burgess, *The Adventures of Old Man Coyote*,
+    Gutenberg 46952), 42 written from the book before any run (the 43rd
+    replaced one whose answer the title gave away), in the build. Revised
+    after review: hedge regex widened, first answer only, BM25 and the whole
+    book added, rules and examples separated, paired tests.
+  - Game: *Teach the Book.* Asked cold: 0 of 43 right, 4 hedged ("does not
+    explicitly state"), 39 made up. Rules and three worked examples: still 0
+    right, 36 "I don't know", answers of 5 tokens, not 96. Retrieval (155
+    passages of up to 120 words, top 3): the meaning search
+    (all-MiniLM-L6-v2) found the passage for 21 and got 21 right; BM25
+    keyword search found it for 34 (p 0.007) and got 28 (29 by hand; p 0.14
+    against 21); handed the right passage, 37. Rules and examples on top of
+    retrieval: 8 (rules alone 20; the example that answers "I don't know" did
+    the damage, on this one model). The whole book pasted in, its reading
+    cached: 15, 132 s once then 3.0 s a question. Fine-tuning every weight on
+    the book's plain text for 10 passes (37 minutes on 4 CPU cores, loss
+    2.57 to 0.01): 5 by the scoring rule, 3 on a hand check.
+  - Monday takeaway: a decision chart. Missing facts: if they fit, paste
+    them and cache; else retrieve, check the search before the model, try
+    keyword search. Wrong shape or bluffing: prompt, and test every rule and
+    example. A behaviour prompting cannot hold: fine-tune (common practice,
+    not tested here). Write your own questions and answers first.
+  - Study: Anthropic, *Introducing Contextual Retrieval* (2024); Lewis et
+    al. 2020 (2005.11401); Ovadia et al. 2023 (2312.05934); Gekhman et al.
+    2024 (2405.05904).
 - [ ] **15. Fine-tuning: the same loop, starting warm**
   - Real run: chapter 1's Alice model fine-tuned onto a second public-domain
     text. Watch the style move, and watch what it forgets.

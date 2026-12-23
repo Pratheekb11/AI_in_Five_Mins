@@ -654,6 +654,26 @@ export const LESSONS: Lesson[] = [
       try: "Open the model's generation_config.json and note its temperature, top-p and top-k; run your prompt ten times at the setting you plan to ship and count the different answers; where they disagree, check the fact against a source rather than trusting the commonest answer.",
     },
   },
+  {
+    slug: "prompt-retrieve-or-fine-tune",
+    track: "engineer",
+    number: 14,
+    title: "Prompt, retrieve, or fine-tune?",
+    standfirst:
+      "A small chat model, an old book it does not know, and the same 43 questions answered in this site's build: asked cold, with a better prompt, with the book searched and pasted in, with all of it pasted in, and after training on the book.",
+    nugget: "A prompt changes how a model answers, not what it knows; for missing facts, put them in front of it, whole if they fit or by search, and check the search finds them before blaming the model.",
+    machine: "Teach the Book",
+    minutes: 7,
+    ink: "teal",
+    status: "ready",
+    feynman: "When a model gets something wrong, how do you tell whether to fix the prompt, give it documents, or train it, and what does each cost?",
+    habit: {
+      kicker: "Next time a model gets your task wrong",
+      line: "Name the gap first: missing facts go in front of the model (whole if they fit, else by search, and check the search), wrong format or bluffing to the prompt; measure each change on questions you answered yourself.",
+      instead: "Fine-tune the model on our documents so it learns them.",
+      try: "Write twenty questions about our documents with the answers from the text; ask the model cold, then with the passages a search finds; for each miss, check whether the search found the right passage, and try a keyword search beside the meaning search; test each prompt rule and example on the same questions before keeping it.",
+    },
+  },
 
 
   // --------------------------------------------------------- down the rabbit hole --

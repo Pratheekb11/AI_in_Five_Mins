@@ -229,10 +229,13 @@ export function GameShell({
   const reactionTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined,
   );
+  const missLine = useRef<string | null>(null);
   const showReaction = useCallback(
     (event: NimoEvent) => {
       if (progress.nimoDismissed) return;
-      setReaction(pickNimoLine(event, Math.random(), voice));
+      const line = pickNimoLine(event, Math.random(), voice);
+      if (event === "fooled") missLine.current = line;
+      setReaction(line);
       clearTimeout(reactionTimer.current);
       reactionTimer.current = setTimeout(() => setReaction(null), 4500);
     },
@@ -302,6 +305,10 @@ export function GameShell({
     // confidently wrong, which is the one worth a remark of its own.
     if (mood === "celebrate") setTimeout(() => showReaction("beatModel"));
     else if (mood === "wince") setTimeout(() => showReaction("fooled"));
+    // A quick reader can be right again inside the 4.5 seconds a "not that one"
+    // stays up, and it must not sit beside a right answer.
+    // Only that line goes: a streak remark arrives on a right answer too.
+    else if (mood === "cheer") setTimeout(() => setReaction((r) => (r === missLine.current ? null : r)));
   }, [phase, mood, beatenBest, showReaction]);
 
   // A streak is a run across several rounds, not a single mood change, so it

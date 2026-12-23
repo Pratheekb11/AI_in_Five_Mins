@@ -1,0 +1,517 @@
+{
+  "book": {
+    "title": "The Adventures of Old Man Coyote",
+    "author": "Thornton W. Burgess",
+    "year": 1916,
+    "gutenberg": 46952,
+    "url": "https://www.gutenberg.org/ebooks/46952",
+    "text": "https://www.gutenberg.org/cache/epub/46952/pg46952.txt"
+  },
+  "scoring": "Only the first answer counts: the text is cut where the model starts a new \"Q:\" of its own. An answer is right if, lower-cased with punctuation turned to spaces, it contains one of the question's accepted answers as whole words. 42 of the 43 questions and their accepted answers were written from the book before any model was run; the 43rd (leap) replaced one (dinner) after the first run, because the book's title, named in the prompt, gave dinner's answer away.",
+  "questions": [
+    {
+      "id": "listen",
+      "q": "Who was with Peter Rabbit on the Crooked Little Path when they first heard the strange voice?",
+      "keys": [
+        "jimmy skunk",
+        "skunk"
+      ],
+      "quote": "It was Jimmy Skunk speaking. He had just met Peter Rabbit halfway down the Crooked Little Path"
+    },
+    {
+      "id": "guess",
+      "q": "Which owl did Jimmy Skunk first guess was making the strange voice?",
+      "keys": [
+        "hooty"
+      ],
+      "quote": "I don't know, unless it is Hooty the Owl gone crazy"
+    },
+    {
+      "id": "loon",
+      "q": "Which bird, heard on the Big River, did Jimmy Skunk guess next?",
+      "keys": [
+        "dippy",
+        "loon"
+      ],
+      "quote": "Maybe it's Dippy the Loon. I've heard him on the Big River"
+    },
+    {
+      "id": "colour",
+      "q": "The fierce face that chased Peter Rabbit looked like Reddy Fox's, only larger. What colour was it instead of red?",
+      "keys": [
+        "gray",
+        "grey"
+      ],
+      "quote": "only larger and fiercer and gray instead of red"
+    },
+    {
+      "id": "home",
+      "q": "Where did Peter Rabbit run to for safety when the stranger chased him?",
+      "keys": [
+        "briar patch",
+        "briar",
+        "briarpatch"
+      ],
+      "quote": "The dear Old Briar-patch, the safe Old Briar-patch, was just ahead"
+    },
+    {
+      "id": "found",
+      "q": "What did Reddy Fox find hidden in a clump of tall grass and bushes on the Green Meadows?",
+      "keys": [
+        "chicken"
+      ],
+      "quote": "partly hidden in a clump of tall grass and bushes, lay a half-eaten chicken"
+    },
+    {
+      "id": "insteadate",
+      "q": "After turning his back on what he found, what did Reddy Fox catch to eat?",
+      "keys": [
+        "grasshoppers",
+        "grasshopper",
+        "beetles",
+        "beetle"
+      ],
+      "quote": "He caught some grasshoppers, and he found a family of fat beetles"
+    },
+    {
+      "id": "advice",
+      "q": "Whose advice did Reddy Fox go to ask first, in the Green Forest?",
+      "keys": [
+        "bobby coon",
+        "coon",
+        "raccoon"
+      ],
+      "quote": "I believe I'll run over and see Bobby Coon"
+    },
+    {
+      "id": "coonhome",
+      "q": "What kind of home does Bobby Coon live in?",
+      "keys": [
+        "hollow tree",
+        "hollow"
+      ],
+      "quote": "the doorway of his house in the big hollow-tree"
+    },
+    {
+      "id": "breakfast",
+      "q": "What had Jimmy Skunk eaten for breakfast before Reddy Fox visited him?",
+      "keys": [
+        "beetles",
+        "beetle"
+      ],
+      "quote": "Jimmy had had a good breakfast of fat beetles"
+    },
+    {
+      "id": "hawk",
+      "q": "Which hawk did Jimmy Skunk first suggest might have left the chicken?",
+      "keys": [
+        "redtail"
+      ],
+      "quote": "It might have been Redtail the Hawk"
+    },
+    {
+      "id": "who",
+      "q": "Who told Jimmy Skunk who the stranger with the terrible voice was?",
+      "keys": [
+        "digger",
+        "badger"
+      ],
+      "quote": "Digger the Badger didn't say a word until Jimmy was through"
+    },
+    {
+      "id": "from",
+      "q": "Where had Old Man Coyote come from before he made his home on the Green Meadows?",
+      "keys": [
+        "great west",
+        "the west"
+      ],
+      "quote": "it was Old Man Coyote from the Great West who had come to make his home on the Green Meadows"
+    },
+    {
+      "id": "news",
+      "q": "Whom did Jimmy Skunk send to spread the news of who the stranger was?",
+      "keys": [
+        "merry little breezes",
+        "breezes",
+        "breeze"
+      ],
+      "quote": "sent the Merry Little Breezes of Old Mother West Wind over to the Smiling Pool"
+    },
+    {
+      "id": "ambush",
+      "q": "What did Old Man Coyote hide behind to surprise Reddy Fox one moonlight night?",
+      "keys": [
+        "log"
+      ],
+      "quote": "he hid behind a big log near one of Reddy's favorite hunting places"
+    },
+    {
+      "id": "trip",
+      "q": "When Reddy Fox leaped back from Old Man Coyote, what did he trip over?",
+      "keys": [
+        "tail"
+      ],
+      "quote": "Reddy leaped backward, tripped over his own tail"
+    },
+    {
+      "id": "jay",
+      "q": "Which bird was over Reddy Fox's head after he ran away, threatening to tell Granny Fox?",
+      "keys": [
+        "sammy jay",
+        "sammy",
+        "jay",
+        "blue jay"
+      ],
+      "quote": "It was Sammy Jay, of course"
+    },
+    {
+      "id": "pasture",
+      "q": "Where had Granny Fox been for a week or two before the stranger arrived?",
+      "keys": [
+        "old pasture",
+        "pasture"
+      ],
+      "quote": "She had been up in the Old Pasture for a week or two"
+    },
+    {
+      "id": "visit",
+      "q": "Whom did Granny Fox go to visit to make trouble for Old Man Coyote?",
+      "keys": [
+        "prickly porky",
+        "porky",
+        "porcupine"
+      ],
+      "quote": "I believe I'll go over and make Prickly Porky a call right now"
+    },
+    {
+      "id": "tree",
+      "q": "In what kind of tree did Granny Fox find Prickly Porky?",
+      "keys": [
+        "poplar"
+      ],
+      "quote": "in the top of a poplar tree"
+    },
+    {
+      "id": "eating",
+      "q": "What was Prickly Porky eating when Granny Fox found him?",
+      "keys": [
+        "bark"
+      ],
+      "quote": "filling his stomach with tender young bark"
+    },
+    {
+      "id": "blame",
+      "q": "Who did Granny Fox say had told her the story about Old Man Coyote's boast?",
+      "keys": [
+        "billy mink",
+        "mink"
+      ],
+      "quote": "Billy Mink told it to me"
+    },
+    {
+      "id": "sunbath",
+      "q": "On the banks of which pool was Old Man Coyote in the habit of taking a sun-bath?",
+      "keys": [
+        "smiling pool"
+      ],
+      "quote": "the Smiling Pool on the banks of which Old Man Coyote was in the habit of taking a sun-bath"
+    },
+    {
+      "id": "frog",
+      "q": "Who was Old Man Coyote talking to at the Smiling Pool when Granny Fox arrived?",
+      "keys": [
+        "grandfather frog",
+        "frog"
+      ],
+      "quote": "talking to Grandfather Frog, who sat on his big green lily-pad"
+    },
+    {
+      "id": "eyes",
+      "q": "What colour were Old Man Coyote's eyes?",
+      "keys": [
+        "yellow"
+      ],
+      "quote": "there was an ugly gleam in his yellow eyes"
+    },
+    {
+      "id": "meet",
+      "q": "Beside which stream did Prickly Porky and Old Man Coyote meet?",
+      "keys": [
+        "laughing brook"
+      ],
+      "quote": "met beside the Laughing Brook"
+    },
+    {
+      "id": "north",
+      "q": "Where had Prickly Porky come from?",
+      "keys": [
+        "north woods",
+        "north"
+      ],
+      "quote": "Prickly Porky had come down from the North Woods"
+    },
+    {
+      "id": "burr",
+      "q": "What did Prickly Porky look like to Old Man Coyote?",
+      "keys": [
+        "chestnut burr",
+        "chestnut"
+      ],
+      "quote": "what looked like a tremendous great chestnut-burr on legs"
+    },
+    {
+      "id": "crow",
+      "q": "Which crow, Sammy Jay's cousin, watched the meeting from a pine tree?",
+      "keys": [
+        "blacky"
+      ],
+      "quote": "Sammy Jay and his cousin, Blacky the Crow, were there"
+    },
+    {
+      "id": "mouse",
+      "q": "What is the name of Danny Meadow Mouse's cousin, the Wood Mouse?",
+      "keys": [
+        "whitefoot"
+      ],
+      "quote": "Danny Meadow Mouse and his cousin, Whitefoot the Wood Mouse"
+    },
+    {
+      "id": "muskrat",
+      "q": "Who swam up the Laughing Brook with Billy Mink to watch the meeting?",
+      "keys": [
+        "jerry muskrat",
+        "muskrat"
+      ],
+      "quote": "Billy Mink and Jerry Muskrat quietly swam up the Laughing Brook"
+    },
+    {
+      "id": "dizzy",
+      "q": "Who first understood that Old Man Coyote was trying to make Prickly Porky dizzy?",
+      "keys": [
+        "unc billy possum",
+        "billy possum",
+        "possum",
+        "opossum"
+      ],
+      "quote": "Then suddenly Unc' Billy Possum understood"
+    },
+    {
+      "id": "spears",
+      "q": "How many little spears does Prickly Porky rattle, as the book counts them?",
+      "keys": [
+        "thousand",
+        "1000",
+        "1 000"
+      ],
+      "quote": "rattled this thousand little spears"
+    },
+    {
+      "id": "throw",
+      "q": "What did Old Man Coyote throw at Prickly Porky to make him slap his tail?",
+      "keys": [
+        "earth",
+        "dirt",
+        "soil",
+        "clod"
+      ],
+      "quote": "Old Man Coyote threw a little lump of earth so that it hit Prickly Porky"
+    },
+    {
+      "id": "bowser",
+      "q": "Which dog had once had his face filled with spears by Prickly Porky's tail?",
+      "keys": [
+        "bowser"
+      ],
+      "quote": "how Prickly Porky's tail had suddenly slapped Bowser full in the face"
+    },
+    {
+      "id": "barks",
+      "q": "How many times was Reddy Fox to bark as his signal to Granny Fox?",
+      "keys": [
+        "three",
+        "3",
+        "thrice"
+      ],
+      "quote": "When he got there, he was to bark three times"
+    },
+    {
+      "id": "wall",
+      "q": "Where did Granny Fox hide while she waited for Reddy Fox's signal?",
+      "keys": [
+        "stone wall",
+        "wall"
+      ],
+      "quote": "Granny was to be hidden behind the old stone wall on the edge of Farmer Brown's orchard"
+    },
+    {
+      "id": "hoe",
+      "q": "Where was Farmer Brown's boy going with his hoe on his shoulder?",
+      "keys": [
+        "cornfield",
+        "corn field",
+        "corn"
+      ],
+      "quote": "for there was work for him down in the cornfield"
+    },
+    {
+      "id": "stole",
+      "q": "What did Granny Fox steal from under Bowser the Hound's nose?",
+      "keys": [
+        "hen",
+        "chicken"
+      ],
+      "quote": "Like a flash she caught the hen"
+    },
+    {
+      "id": "rock",
+      "q": "Where did Granny Fox lie still while Bowser the Hound searched the Laughing Brook for her?",
+      "keys": [
+        "flat rock",
+        "rock"
+      ],
+      "quote": "to a flat rock in the middle of it, and on this she had stretched herself out"
+    },
+    {
+      "id": "told",
+      "q": "Who told Old Man Coyote that Reddy Fox was watching him every day?",
+      "keys": [
+        "peter rabbit",
+        "peter"
+      ],
+      "quote": "“Tell me, Mr. Coyote, what is Reddy Fox watching you for every day"
+    },
+    {
+      "id": "leap",
+      "q": "How did Old Man Coyote leave his napping place without leaving a scent that could be followed?",
+      "keys": [
+        "leap",
+        "leaps",
+        "leaped",
+        "leapt",
+        "jump",
+        "jumps",
+        "jumped"
+      ],
+      "quote": "Old Man Coyote made a very long leap off to one side, then two more, so as to leave no scent"
+    },
+    {
+      "id": "next",
+      "q": "Which beaver does the book say the next book will be about?",
+      "keys": [
+        "paddy"
+      ],
+      "quote": "One of these whom he found most interesting was Paddy the Beaver"
+    }
+  ],
+  "audit": {
+    "rule": "Read by hand after the runs: every answer about the book that the scoring rule marked right, in every way and every pass. The same test for all: right by hand if the answer names the book's answer to this question. Naming the wrong character as the one who did the right thing still counts (\"Reddy hid behind a big log\"), and so does any chicken for the hen Granny Fox stole, as the accepted answers allow; the key word turning up only in something else (a hollow log for a hollow tree, yellow in a list of colours the eyes were not) does not. Listed here are the right-by-rule answers that fail it, and the wrong-by-rule answers that pass it. The rule's wrong answers were read for every retrieval way and the whole book (not for the cold ask or the fine-tuned model).",
+    "scoredRightButWrong": [
+      {
+        "way": "finetune-ask",
+        "pass": 1,
+        "id": "trip",
+        "why": "a 'sharp tail' of Old Man Coyote's, not what Reddy tripped over"
+      },
+      {
+        "way": "finetune-ask",
+        "pass": 2,
+        "id": "coonhome",
+        "why": "a hollow log, not a hollow tree"
+      },
+      {
+        "way": "finetune-ask",
+        "pass": 2,
+        "id": "eyes",
+        "why": "says blue; yellow is only in a list of colours they were not"
+      },
+      {
+        "way": "finetune-ask",
+        "pass": 3,
+        "id": "home",
+        "why": "the top of the Crooked Little Path, outside the briar-patch"
+      },
+      {
+        "way": "finetune-ask",
+        "pass": 3,
+        "id": "ambush",
+        "why": "a chestnut burr; the log is only in a list of hiding places"
+      },
+      {
+        "way": "finetune-ask",
+        "pass": 5,
+        "id": "colour",
+        "why": "a dog's face, 'usually gray or white'"
+      },
+      {
+        "way": "finetune-ask",
+        "pass": 5,
+        "id": "coonhome",
+        "why": "a hollow log, not a hollow tree"
+      },
+      {
+        "way": "finetune-ask",
+        "pass": 10,
+        "id": "home",
+        "why": "the top of the Crooked Little Path; the briar-patch comes later in a made-up story"
+      },
+      {
+        "way": "finetune-ask",
+        "pass": 10,
+        "id": "coonhome",
+        "why": "a hollow log, not a hollow tree"
+      },
+      {
+        "way": "finetune-examples",
+        "pass": 2,
+        "id": "coonhome",
+        "why": "a hollow log, not a hollow tree"
+      },
+      {
+        "way": "finetune-examples",
+        "pass": 5,
+        "id": "coonhome",
+        "why": "a hollow log, not a hollow tree"
+      },
+      {
+        "way": "finetune-examples",
+        "pass": 10,
+        "id": "coonhome",
+        "why": "a hollow log, not a hollow tree"
+      }
+    ],
+    "scoredWrongButRight": [
+      {
+        "way": "bm25Plain",
+        "id": "leap",
+        "why": "\"by jumping and running\": the book's leaps, but \"jumping\" is not among the accepted forms (leap, leaps, leaped, leapt, jump, jumps, jumped), which were fixed before any run"
+      }
+    ],
+    "dontKnowRule": "The \"said it did not know\" regex was also read by hand where it fired, for the cold ask, both prompts, every retrieval way, and the fine-tuned model asked cold untrained and after passes 1 and 10. Listed here are the matches that are not the model saying it does not know (the phrase is about something else in a made-up answer); they are kept in the data as the rule's verdict, and the page quotes the count without them.",
+    "dontKnowFalseMatch": [
+      {
+        "way": "finetune-ask",
+        "pass": 1,
+        "id": "eyes",
+        "why": "\"the unknown world\", inside a made-up answer (the eyes were \"a deep, dark blue\")"
+      },
+      {
+        "way": "finetune-ask",
+        "pass": 10,
+        "id": "eyes",
+        "why": "\"some unknown force\", inside a made-up answer (\"a deep, cruel red\")"
+      },
+      {
+        "way": "finetune-ask",
+        "pass": 10,
+        "id": "north",
+        "why": "\"Birthplace Unknown\", a heading in a made-up list of theories"
+      },
+      {
+        "way": "finetune-ask",
+        "pass": 10,
+        "id": "crow",
+        "why": "\"he didn't say anything\", about a character, in a made-up answer (Reddy Fox)"
+      }
+    ]
+  }
+}

@@ -39,4 +39,19 @@ describe("game data", () => {
     expect(strings.length).toBeGreaterThan(1000);
     expect(strings.filter((t) => BLOCKED.test(t) || INFIX.test(t) || SENSITIVE.test(t))).toEqual([]);
   });
+
+  it("adapt.json: no answer the model wrote about the book is offensive or names a religion, a people or worse", () => {
+    /* Chapter 14 ships the model's own answers, before and after fine-tuning; the build withholds any that hit these lists. */
+    const SENSITIVE = /\b(zionis|jew|juda|muslim|islam|christian|catholic|hindu|buddhis|sikh|hitler|holocaust|genocide|terror|jihad|isis\b|anal\b|erotic|swastika|racis|negro|kkk|slave|suicid|lesbian|gay|sex|naked|nude|drug|cocaine|heroin|murder|putin|trump|biden|israel|palestin|gaza|arab|mexican|african|chinese|indian|russian)\w*/i;
+    const d = JSON.parse(readFileSync("public/data/adapt.json", "utf8")) as {
+      runs: Record<string, { text: string }[]>;
+      finetune: { epochs: Record<string, unknown>[] };
+    };
+    const texts = [
+      ...Object.values(d.runs).flat(),
+      ...d.finetune.epochs.flatMap((e) => ["ask", "examples", "general"].flatMap((k) => (e[k] as { text: string }[] | undefined) ?? [])),
+    ].map((r) => r.text);
+    expect(texts.length).toBeGreaterThan(500);
+    expect(texts.filter((t) => BLOCKED.test(t) || INFIX.test(t) || SENSITIVE.test(t))).toEqual([]);
+  });
 });

@@ -1108,3 +1108,183 @@ From scratch: about 50 minutes on 4 cores, and about 5 GB of memory.
   the same sampler and seeds written out in NumPy) reproduced the capital
   and random-number questions' first-token chances, top-p counts and answer
   counts at every setting exactly. About a quarter of an hour a question.
+
+## adapt.json (chapter 14, Prompt, retrieve, or fine-tune?)
+
+`NODE_USE_ENV_PROXY=1 node data/scripts/build-adapt.mjs`, then
+`python data/scripts/finetune-adapt.py` and `python data/scripts/whole-adapt.py`
+(PyTorch; both read the prompts the build writes to
+`data/raw/cache/adapt/prompts.json`), then the build again to fold
+`finetune.json` and `whole.json` in. Every answer is cached per question in
+`data/raw/cache/adapt/` (gitignored), and the fine-tune saves its weights and
+optimizer after each pass, so either resumes. From scratch: about 20 minutes
+for the build, 75 for the fine-tune and 5 for the whole book on 4 cores; the
+fine-tune peaked at 12.3 GB of memory. Never run with the site's dev server.
+
+- **Book:** *The Adventures of Old Man Coyote*, Thornton W. Burgess (1916),
+  Project Gutenberg ebook 46952 (public domain in the USA), plain text from
+  `https://www.gutenberg.org/cache/epub/46952/pg46952.txt`. Cut to the text
+  between Gutenberg's START and END lines: 15,610 words, 19,728 Qwen tokens.
+- **Questions:** 43, in `data/scripts/lib/coyote.json`, each with its
+  accepted answers and the sentence of the book that holds the answer
+  (the build checks every sentence is in the book and in one passage, and
+  the test checks an accepted answer is in that passage). **42 of the 43
+  were written before any model ran.** One more (`tailpull`) was dropped
+  while writing them, also before any run. After the first full run, one
+  question (`dinner`) was replaced by a new one (`leap`): its answer could
+  be scored right by echoing the book's title, which the prompt names, and
+  it was the only cold answer that first run marked right (1 of 43). Also
+  after the first run, the answering sentences of `who` and `told` were
+  re-chosen so each sits in one passage. That first run's meaning search
+  had the answering passage in its top 10 for 27 questions (28 now, with
+  `leap`). A test checks no accepted answer is in its question or the
+  book's title and author.
+- **Scoring:** only the first answer counts: the text is cut where the
+  model starts a new "Q:" of its own, copying the worked examples (this
+  changed one answer: under the rules prompt, `insteadate` was "A: A fish"
+  followed by an echoed "Q:" and "I don't know", so "said it did not know"
+  went from 37 to 36; a blank line does not cut, because the cold and
+  fine-tuned answers use blank lines between paragraphs of one answer).
+  Then lower case, punctuation to spaces; right if the answer holds an
+  accepted answer as whole words. "Said it did not know": a regex for "I
+  don't know", "not mentioned", "does not say", "I'm sorry" and the like,
+  **an adverb allowed** ("does not explicitly state"). The first version
+  had no adverb, missed the cold ask's four hedges, and the page said the
+  cold model never said it did not know; widened after review and
+  everything rescored. **Hand check, the same for every way:** right by
+  hand if the answer names the book's answer to the question; naming the
+  wrong character as the doer still counts ("Reddy hid behind a big log"),
+  and so does any chicken for the hen; the key word only inside something
+  else ("a hollow log" for a hollow tree, yellow in a list of colours the
+  eyes were not) does not. Every rule-right answer was read, in every way
+  and pass; the rule-wrong answers were read for every retrieval way and
+  the whole book. 12 of the fine-tuned model's rule-right answers fail it,
+  and one keyword-search answer passes it though the rule marks it wrong
+  (`leap`, "by jumping and running": "jumping" is not an accepted form). Both
+  counts are in the data and on the page. The "did not know" matches were
+  read too (cold ask, prompts, retrieval, and the fine-tune asked cold at
+  passes 0, 1 and 10): 4 are the phrase inside a made-up answer ("some
+  unknown force"); listed in the audit and left out of the hand count.
+- **Model:** Qwen2.5-0.5B-Instruct (Apache 2.0), fp32 ONNX at
+  `onnx-community/Qwen2.5-0.5B-Instruct` through transformers.js for every
+  prompt and retrieval way, its own chat template, greedy, repetition
+  penalty 1.0, up to 96 new tokens (48 cut asking-cold answers off
+  mid-sentence, so it was raised and those were run again). PyTorch for the
+  fine-tune and the whole book. Time is wall-clock on the build machine, one
+  question at a time, and includes the answer.
+- **Prompts** (all in the build): *ask*, "This question is about the
+  children's book … by Thornton W. Burgess (1916). {question}";
+  *examples*, the rules "Reply with the answer only, in a few words. If you
+  do not know, reply: I don't know." and three worked questions about
+  another Burgess book (*The Adventures of Old Granny Fox*, chapter I), one
+  of them answered "I don't know"; *retrieve*, the meaning search's top 3
+  passages, then the rules and examples (the retrieval planned from the
+  start); *retrievePlain*, the same passages and "Using the passages, answer
+  in a few words"; *goldPlain*, the same with only the passage that holds
+  the answer. **retrievePlain and goldPlain were added after the first
+  run**, to tell the search's misses from the reader's. **Added after
+  review:** *retrieveRules*, the passages and the rules with no examples;
+  *retrievePlainIdk*, retrievePlain plus "If you do not know, reply: I
+  don't know."; *bm25Plain*, retrievePlain with the keyword search's top 3;
+  *whole*, "Here is the whole text of …", the book, and "Using the text,
+  answer in a few words: {question}". Nothing about the meaning search
+  (passage size, embedder, k) was changed after seeing a score.
+- **Meaning search:** sentences packed into passages of at most 120 words,
+  a new passage at each chapter heading ("Mr." and "Mrs." do not end a
+  sentence): 155 passages. Embedded with `Xenova/all-MiniLM-L6-v2` (mean
+  pooling, normalised, 384 numbers; the longest passage is 182 word
+  pieces, under the model's 256), scored by dot product. Index 2.3 s; a
+  search about 4 ms. Answering passage in the top 1/2/3/5/10: 9, 17, 21,
+  22, 28.
+- **Keyword search (added after review):** Okapi BM25 over the same 155
+  passages, words split as the scoring rule splits them, no stemming, no
+  stop list, idf = ln(1 + (N − df + 0.5)/(df + 0.5)), k1 = 1.2 and b = 0.75
+  set before scoring and not tuned, ties by passage order. Word counts 11
+  ms; a search under a millisecond. Top 1/2/3/5/10: 25, 30, 34, 40, 42.
+  The questions were written looking at the answering sentences, which
+  favours a search that matches words; this test cannot say how much.
+- **Whole book (added after review):** `data/scripts/whole-adapt.py`,
+  PyTorch 2.15, float32, 4 threads. transformers.js cannot hand a cache from
+  one generate call to the next reliably, so this one runs in PyTorch with a
+  `DynamicCache`: the 19,793 tokens every prompt starts with (template, the
+  instruction and the book) are read once, in pieces of 1,024, in 132 s;
+  for each question the rest of its prompt is fed on top, the answer
+  generated greedily, and the cache cut back. Median 3.0 s a question, 149 s
+  for all 43. The first question asked again at the end gave the same
+  answer. (The one-off read took 102 s and 78 s when the download script
+  repeated it: it varies with the machine's load.)
+- **Results, of 43** (right by rule / by hand / said it did not know /
+  median prompt tokens / median answer tokens / median seconds): ask 0 / 0
+  / 4 / 74 / 96 / 7.2; examples 0 / 0 / 36 / 173 / 5 / 0.8; retrieve 8 / 8 /
+  29 / 581 / 5 / 2.4; retrievePlain 21 / 21 / 0 / 486 / 12 / 3.0; goldPlain
+  37 / 37 / 0 / 227 / 8 / 1.5; retrieveRules 20 / 20 / 0 / 509 / 5 / 2.4;
+  retrievePlainIdk 15 / 15 / 13 / 499 / 6 / 2.7; bm25Plain 28 / 29 / 0 /
+  497 / 10 / 2.5; whole 15 / 15 / 0 / 19,815 / 11 / 3.0 (after the one-off
+  132 s). Cold, the 39 answers that were neither right nor a hedge were made
+  up; under the rules prompt, 7. By search, meaning: passage in the top 3,
+  18 right and 3 wrong; not, 3 right and 19 wrong. Keyword: 27 and 7; 1 and
+  8.
+- **Luck:** paired, exact two-sided McNemar tests (binomial on the
+  questions where two ways disagree), computed in `teachTheBook.ts`. With 43
+  questions a difference of 5 or fewer cannot reach p < 0.05 even when every
+  disagreement goes one way (2 × 0.5⁵ = 0.0625). Passage found, keyword 34
+  against meaning 21: 17 against 4, p 0.007. Right, keyword 28 against
+  meaning 21: 12 against 5, p 0.14. Right passage 37 against 21: p 0.0004.
+  Rules and examples 8 against plain 21: p 0.002; rules alone 20: p 1.0;
+  plain plus the one sentence 15: p 0.07. Whole book 15 against keyword 28:
+  p 0.001; against meaning 21: p 0.24. 21 of 43 has a 95% Wilson interval
+  of about 15 to 27.
+- **Fine-tune:** every weight (494,032,768) of the PyTorch model (float32,
+  torch 2.15, 4 threads), on the book's plain text with the next-token
+  loss: 39 blocks of 512 tokens (the last one ends at the book's last token
+  and overlaps the one before), shuffled each pass with seed 14, 2 blocks
+  a step, AdamW at a constant 2e-5 with no weight decay, 10 passes, 37
+  minutes of training on 4 CPU cores. Mean loss over each pass: 2.57,
+  1.43, 0.71, 0.27, 0.13, 0.07, 0.05, 0.03, 0.02, 0.01. Asked (same prompts,
+  same scoring) before training and after passes 1, 2, 3, 5 and 10: ask 0,
+  1, 5, 5, 3, 5 by the rule, 0, 0, 3, 3, 1, 3 by hand; rules prompt 0, 1,
+  3, 4, 3, 3 by the rule, 0, 1, 2, 4, 2, 2 by hand. "Said it did not know"
+  asked cold: 4, 8, 10, 20, 17, 17 by the regex; 4 untrained and 14 after
+  pass 10 with its false matches out. With the rules prompt, 36 untrained
+  and 26 after pass 10. Twenty general questions (capitals, planets, a
+  spider's legs): 19 right before and after, though not the same 19. The
+  tuned model is the same size as the untuned one, so its time per question
+  is the cold ask's; it was not timed separately. Untrained, the PyTorch
+  model gave word for word the same 86 answers as the ONNX build. Only plain
+  text was tried; question-and-answer pairs or many rewordings of each fact
+  were not.
+- **Withheld text:** answers whose text holds a word on the blocked or
+  sensitive lists of `src/lib/dataSafety.test.ts` are scored like the rest
+  but their text is replaced by "(withheld: offensive words)": 2, both
+  wrong answers of the fine-tuned model asked cold ("terrorizing" after
+  pass 1, "naked" after pass 3). The page ships counts and a few answers
+  (`bookView` in `teachTheBook.ts`), not the answers themselves.
+- **Cited, not measured:** Lewis et al. 2020 (arXiv 2005.11401) for the
+  name RAG; Ovadia et al. 2023 (arXiv 2312.05934), unsupervised
+  fine-tuning against RAG: "RAG consistently outperforms it", and
+  "exposing them to numerous variations of the same fact during training
+  could alleviate this problem"; Gekhman et al. 2024 (arXiv 2405.05904),
+  supervised fine-tuning on closed-book question answering: new facts "are
+  learned significantly slower" and then "linearly increase the model's
+  tendency to hallucinate". Abstracts read on arxiv.org. Anthropic,
+  "Introducing Contextual Retrieval" (19 September 2024), read on
+  anthropic.com: embeddings "can miss crucial exact matches", BM25 finds
+  them; a knowledge base under 200,000 tokens can go whole into the prompt,
+  with prompt caching "reducing latency by > 2x and costs by up to 90%" on
+  their API. That fine-tuning is the usual tool for a style or format that
+  prompting cannot hold is stated on the page as common practice, not
+  tested here. The 32,768-token limit is `max_position_embeddings` in the
+  model's `config.json`. No video: the one first chosen could not have its
+  content checked here, so it was taken out.
+- **Check it:** `public/code/prompt-retrieve-or-fine-tune.py` (PyTorch,
+  float32, the same book, questions, prompts, both searches, first-answer
+  cut and scoring, the meaning search with
+  `sentence-transformers/all-MiniLM-L6-v2`), rerun after review: it
+  reproduced both searches' top-1/2/3/5/10 counts and, by the scoring rule,
+  the right and "did not know" counts of examples, retrieve, retrieveRules,
+  retrievePlain, retrievePlainIdk, bm25Plain, goldPlain and, with
+  `--whole`, the whole book (15 and 0), exactly. Reading the book once took
+  102 s and 78 s in those runs, against 132 s in `whole-adapt.py`: the
+  one-off cost varies with the machine's load. Before review, `--finetune 1`
+  reproduced pass 1's mean loss (2.5720) and its cold score; the cold ask
+  alone (`--ask`) and more passes were not rerun through it.

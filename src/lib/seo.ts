@@ -441,6 +441,18 @@ const SEO: Record<string, LessonSeo> = {
       "LLM sampling seed",
     ],
   },
+  "prompt-retrieve-or-fine-tune": {
+    title: "Prompt, retrieve, or fine-tune? Measured",
+    description:
+      "A small chat model, 43 questions about a book it does not know: asked cold, prompted, with two searches, with the whole book, fine-tuned. Scores, costs, a chart.",
+    keywords: [
+      "RAG vs fine-tuning",
+      "prompt engineering vs fine-tuning",
+      "when to fine-tune an LLM",
+      "retrieval augmented generation cost",
+      "LLM decision chart",
+    ],
+  },
   "how-models-learn": {
     title: "How do AI models learn?",
     description:

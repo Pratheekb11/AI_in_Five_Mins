@@ -490,6 +490,19 @@ const SEO: Record<string, LessonSeo> = {
       "LLM quantization memory calculator",
     ],
   },
+  "fine-tuning-data": {
+    title: "Fine-tuning data: more, or cleaner?",
+    description:
+      "How many examples a fine-tune needs, what bad rows and duplicates do to it, what a random held-out split does and does not tell you, and why templates must match.",
+    keywords: [
+      "fine-tuning dataset",
+      "how many examples to fine-tune an LLM",
+      "fine-tuning data quality vs quantity",
+      "deduplicate training data",
+      "train test leakage LLM",
+      "chat template mismatch",
+    ],
+  },
   "how-models-learn": {
     title: "How do AI models learn?",
     description:

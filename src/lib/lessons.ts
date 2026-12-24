@@ -734,6 +734,26 @@ export const LESSONS: Lesson[] = [
       try: "Score the model at 16, 8 and 4 bits on the same few hundred held-back examples of your own task, and look at the difference example by example. Check which layers the library left alone. If you tune an adapter, tune it on the version you will run, score it there, and score it again after any merge.",
     },
   },
+  {
+    slug: "fine-tuning-data",
+    track: "engineer",
+    number: 18,
+    title: "Fine-tuning data: more, or cleaner?",
+    standfirst:
+      "A fine-tune becomes what its rows are. Spoil them, copy them, hold back the wrong ones, lay them out a little differently, and train real models each time to see what it does.",
+    nugget: "A fine-tune is decided by its rows, and so is its score. Copies of training rows in the held-out set make the score too good; relatives make it a score for familiar questions, not new ones. The number tells you neither.",
+    machine: "Sift the Set",
+    minutes: 7,
+    ink: "pink",
+    status: "ready",
+    feynman: "You are handed 5,000 question-and-answer rows to tune a model on. What do you check before training, how do you split them, and why can a good held-out score still be wrong?",
+    habit: {
+      kicker: "Next time somebody hands you a training file",
+      line: "Before any training: check that no held-out row is also a training row, read fifty rows, and decide what the score is for. If it is for kinds of question or customers the model has not seen, hold out whole groups of look-alikes. Then compare one training example with what your program sends, character by character.",
+      instead: "Shuffle it, hold out ten percent, and start the run.",
+      try: "Run the script from this chapter on your own file. Look at how many held-out rows have a relative in training, and score those apart from the rest. Then train on a quarter, half and all of your good rows, with a few seeds each: if the loss is still falling at the last step, more rows of the same kind will probably help.",
+    },
+  },
 
 
   // --------------------------------------------------------- down the rabbit hole --

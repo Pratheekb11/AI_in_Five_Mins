@@ -72,4 +72,13 @@ describe("game data", () => {
     expect(texts).toHaveLength(3);
     expect(texts.filter((t) => BLOCKED.test(t) || INFIX.test(t) || SENSITIVE.test(t))).toEqual([]);
   });
+
+  it("tunedata.json: no row shown is offensive or names a religion, a people or worse", () => {
+    /* Chapter 18 ships eight real rows of Dolly for its reel, picked by hand. */
+    const SENSITIVE = /\b(zionis|jew|juda|muslim|islam|christian|catholic|hindu|buddhis|sikh|hitler|holocaust|genocide|terror|jihad|isis\b|anal\b|erotic|swastika|racis|negro|kkk|slave|suicid|lesbian|gay|sex|naked|nude|drug|cocaine|heroin|murder|putin|trump|biden|israel|palestin|gaza|arab|mexican|african|chinese|indian|russian)\w*/i;
+    const d = JSON.parse(readFileSync("public/data/tunedata.json", "utf8")) as { reel: { q: string; a: string }[] };
+    const texts = d.reel.flatMap((r) => [r.q, r.a]);
+    expect(texts).toHaveLength(16);
+    expect(texts.filter((t) => BLOCKED.test(t) || INFIX.test(t) || SENSITIVE.test(t))).toEqual([]);
+  });
 });

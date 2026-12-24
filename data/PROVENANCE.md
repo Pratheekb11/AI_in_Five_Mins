@@ -1692,3 +1692,151 @@ It ships losses, errors and 64 weights; no text.
   - Before any rounded Qwen score was seen, for speed only: bfloat16 inside
     its blocks.
   No other threshold is in use beyond the plan's own bar for a claim.
+
+## tunedata.json (chapter 18, Fine-tuning data: more, or cleaner?)
+
+`node data/scripts/build-tune-data.mjs`, after `data/scripts/tune-data.py` (its
+header holds both plans, each written before its own runs, and the commands) and
+Dolly 15k (`data/raw/dolly/dolly.jsonl`, CC BY-SA 3.0, as in earlier chapters).
+Every run is cached in `data/raw/cache/tunedata/` (gitignored) and was made
+once. The page and the tests read only this file. It ships summed losses,
+counts and eight rows of Dolly for the reel, picked by hand (ids in the build
+script).
+
+- **Two rounds.** The first took about two hours and three quarters on four
+  cores (planned: two). A review then found that its learning rates, picked on
+  seed 1 alone, moved some results, and that the claims on the template,
+  reworded copies, light repetition and relatives went past what was measured.
+  The second round, 24 December 2026, was planned after all first results were
+  known and before any of its own runs: about 85 minutes of training and 4 for
+  a pilot (planned: 90). It used the same five seeds and the same rows.
+- **Rows.** Dolly rows without a passage, question up to 48 DistilGPT-2
+  tokens, answer 3 to 48: 4,801. One a family (4,089) for everything but the
+  split test: 100 to choose on, 300 to report on, 3,689 to train from. So the
+  reported rows are clean and have no relative in training.
+- **Models.** DistilGPT-2, and Qwen2.5-0.5B on fewer settings. Rank 8 adapter,
+  8 rows a step, AdamW, constant rate. Only the answer and the stop token are
+  trained and scored. Loss is over all answer tokens, so long answers weigh
+  more.
+- **Search.** Every kind and size of set alike: rates 0.001 and 0.003 on all
+  five seeds; the lower mean choosing loss wins (0.001, for every set). The stop
+  is the best scoring on the choosing rows, at most 300 steps, ending after two
+  scorings that are no better. Sets therefore differ in steps. Stopped at the
+  last step allowed: 3 of 5 runs on 1,600 clean rows, 5 of 5 on 1,600 half
+  swapped, 4 of 5 on 1,600 half cut off, none elsewhere. More steps might help
+  there; a cap of 600 would have cost another 80 minutes.
+- **A result counts** ("clear") when its paired 95% t interval over the seeds
+  leaves out zero and every seed points the same way (the plan's bar). "Not all
+  seeds" on the page: only the first holds. Five seeds, fixed before; three
+  on Qwen. The intervals are over draws of training rows, not over other test
+  rows. Draws of n rows from 3,689 share n / 3,689 of them on average (22% at
+  800, 43% at 1,600), so they are not fully independent. Well over a hundred
+  comparisons, no correction.
+- **Size**, clean rows, loss: 50 2.884, 100 2.837, 200 2.815, 300 2.787, 400
+  2.764, 800 2.725, 1,600 2.686. 400 to 800: -0.039 (-0.052 to -0.026); 800 to
+  1,600: -0.040 (-0.059 to -0.020). Every doubling clear, 100 to 200 only just
+  (upper end -0.0002). At 0.003 only 200 to 400 and 400 to 800 are clear. The first
+  round had 400 to 800 as luck; that came from its rate for 800 rows.
+- **Bad rows kept, against the good ones alone** (above zero: taking them out
+  was better):
+
+  | Rows, share bad | Swapped answers | Answers cut to a third |
+  | --- | --- | --- |
+  | 100, half | +0.017 luck | +0.006 luck |
+  | 400, a quarter | -0.006 luck | +0.006 luck |
+  | 400, half | +0.013 luck | +0.020 luck |
+  | 1,600, half | +0.033 (-0.0002 to 0.066) luck | +0.034 (0.004 to 0.064), one seed disagrees |
+  | Qwen, 200, half | +0.075 (0.042 to 0.108) | +0.052 (0.029 to 0.076) |
+
+  At 0.003, five of the eight are clear harm. So whether bad rows hurt depends
+  on the rate and on the model. Over all questions, taking them out was never
+  clearly worse, at either rate or on either model, and the page advises it on
+  that ground. By kind of question (DistilGPT-2, 32 comparisons, looked at last
+  and not in the plan) it was once: facts, a quarter of 400 swapped, -0.021
+  (-0.037 to -0.005) with the bad rows kept. Not looked at by kind on Qwen.
+- **Copies** of a tenth of the rows, against the same rows without. 200 good
+  rows: once more -0.002 (luck), three times +0.009 (-0.009 to 0.026, luck; clear
+  at 0.003, +0.022), ten times +0.079 (0.051 to 0.107; clear at both rates).
+  50 good rows, ten times: +0.051 (-0.011 to 0.112), luck; clear at 0.003. Qwen,
+  100 good rows, ten times: +0.050 (-0.008 to 0.108), worse on all three seeds but luck.
+- **Behind the wrong question** (60 answers): lower loss after swapped rows than
+  after their good half alone, clear in all four sets.
+- **What Dolly holds.** 8 rows repeat an earlier one in every field; 17 after
+  tidying case and punctuation, the category left out; 218 repeat an earlier
+  question (and passage); 896 pairs of questions at least 0.8 alike (Jaccard on
+  runs of four letters, a space added at each end), 26 of them with answers 0.8
+  alike too. Twenty pairs of each kind were read by eye: 20 of 20
+  with like answers were repeats; of 20 with other answers about 9 were the
+  same question. Of a random tenth held out, 14.8% (13.6 to 17.1% over 20
+  draws) have a relative in training: a question 0.6 alike or the same passage.
+  The reader's script keeps symbols and marks that this count drops, and counts
+  full repeats apart, so it prints 886 and 18 beside its 8.
+- **Copies in the held-out set.** Clean runs on 100 and 400 rows, scored after
+  passes 0, 1, 2, 4, 8 (100 rows) and 0, 0.5, 1, 2, 4, 6 (400). Mixtures are
+  worked out from the two losses, each with its share. Half copies pick a later
+  pass on every seed, both sizes, and at 0.003 too (100 rows; there the cost of
+  the stop is above zero on every seed but its interval takes in zero), and on
+  Qwen; a quarter on most; 5, 10 and 15% on two runs of ten, by one pass, at no
+  cost.
+- **Copies with a new opening** were called "reworded" in the first round. Of 500
+  used with 100 rows, 363 questions had nothing but an opening changed, 350
+  answers nothing, 267 both; 376 stay 0.6 alike. A pilot of real rewordings
+  (Qwen2.5-0.5B-Instruct, 60 rows, three tries) gave 18 that passed a test on
+  letters, names and sense; read by eye, about 7 of those said something else. It was
+  dropped, and nothing on the page claims anything about real rewordings of ours.
+- **Relatives and the split.** 300 of 4,801 held out at random, 800 to train
+  on, against the same 800 with 86 to 106 relatives replaced; rate 0.001, one
+  pass (fixed in the plan), half and one and a half shown too. On held-out rows
+  with a relative (32 to 45 of 300) the loss rises by 0.387 (0.324 to 0.449); over
+  all 300 by 0.024 (0.016 to 0.033). At 0.003: 0.361 (0.208 to 0.514) and 0.021
+  (luck). By part, added after seeing the first round: one puzzle that comes 225
+  times +0.86, the other relatives +0.23 (0.16 to 0.30), those that are not
+  sorting questions +0.09 (0.01 to 0.16; not clear after half a pass).
+- **Template.** The 400-row models, empty answers of 50 for each seed: last line
+  break missing 27, 2, 4, 0, 9; "Assistant: " with a space at the end 34, 29,
+  43, 40, 45; "Assistant:" without it 2, 0, 0, 0, 0; no template 49, 20, 41, 40,
+  28; as trained, or a blank line missing, none. Loss, last line break missing:
+  +0.250, of which +0.219 on the answer's first token and +0.031 on the rest. Once the break
+  is written the text is the trained one, so the rest must score the same; the
+  build script checks that. Qwen2.5-0.5B-Instruct, not tuned, one pass over 100
+  rows, no interval: +0.29, of which +0.39 on the first token and -0.09 on the
+  rest; 46 of 50 answers begin with the missing break. Written answers: 50
+  prompts, first choice at every step, 100 tokens at most. Without the stop
+  token in training 0 of 250 ended.
+- **Sources.** scikit-learn.org was not reachable from here (blocked); the source
+  text of its guide was read from GitHub's raw host, and that file is what the
+  page links. TRL's documentation and `SFTConfig` were read the same way. Abstracts only: the
+  Data Provenance Initiative, Carlini and others, Self-Instruct, The False
+  Promise. LIMA's authors found that loss does not follow the quality of what a
+  model writes; we judged no writing.
+- **Left out:** training on the prompt as well as the answer (Huerta-Enochian &
+  Ko cited instead), rows with a passage, other data sets, real bad rows.
+- **Chosen after seeing results:**
+  - The whole second round, its doses (one and three) and the "other rate" table.
+  - Which four questions the game asks, and their order. The first draft of
+    mission 1 asked which of three additions hurt; Qwen turned that over. The
+    first round's mission on the template asked which of two slips cost loss;
+    most of that was one token, so it went. The second plan fixed its successor
+    beforehand: "most answers are empty" only if it held on every seed, both
+    rates, with and without the last space. It did not (2 of 250 without the
+    space), so the plan's fallback is asked: the chat model, which needed at
+    least 40 of 50 answers to begin with the break and had 46. The cached answers
+    were known when that bar was written.
+  - Copies on Qwen: three seeds, fixed before running them, run after
+    DistilGPT-2's result was known.
+  - The share of held-out rows with a relative over 20 random draws
+    (`related`), with 0.6 as the line from the plan.
+  - Mission 4's bands: under 0.2, 0.2 to 0.6, over 0.6 (result 0.39; 0.36 at the
+    other rate; 0.36 to 0.48 over both rates and all three lengths; 0.23 to 0.28 without the one puzzle;
+    without any sorting question it falls in the lowest band, and the fold says so).
+  - 200 rows as mission 1's file and 100 as mission 3's; both sizes run are in
+    the reveal or the folds.
+  - The parts of the split result (the puzzle, sorting questions, the rest).
+  - Shares of 5 and 15% copies in the held-out set, added in the second round.
+    Shares of 10, 25 and 50% are the first plan's.
+  - The advice to train on a quarter, half and all: written in the second round
+    and checked on our own curve, where the last step falls on every seed from
+    every size at 0.001. At 0.003 it would have failed from 800 to 1,600.
+  - Twelve minutes into the first round, before any spoilt set was seen, for time: what the
+    script's header lists.
+  No other threshold is in use beyond the plans'.

@@ -395,8 +395,34 @@ Karpathy's *Zero to Hero* path, made playable.
     (2208.07339); Yu et al. 2024 (2411.07191); Frantar et al. 2022
     (2210.17323); Lin et al. 2023 (2306.00978); Liu et al. 2023 (2305.17888);
     Mark Hennings (`t1caDsMzWBk`).
-- [ ] **18. Data for fine-tuning**: quality over quantity, chat templates,
-  dedupe, the held-out set.
+- [x] ~~**18. Fine-tuning data: more, or cleaner?**~~ `fine-tuning-data` *(shipped 2026-12-24)*
+  - Idea: rank 8 tunes of DistilGPT-2 on 50 to 1,600 rows of Dolly, clean,
+    spoilt two ways, or with copies, five seeds each at two learning rates;
+    then held-out sets with copies and with relatives of the training rows in
+    them; then prompts one line break or one space away from the training
+    template. Bad rows and copies checked on Qwen2.5-0.5B.
+  - Reel: eight real rows, the copy among them, the relatives, the text the
+    model sees, two held back.
+  - Game: *Sift the Set.* Twenty of 200 rows saved ten extra times cost 0.08 in
+    loss; once or three times, nothing measurable. A chat model whose prompt
+    lost a line break wrote it itself, 46 times of 50. A held-out set that is
+    half copies says to stop after pass 8, not 2. With relatives kept apart, the
+    loss on the rows that had one rises by 0.39, the average by 0.02.
+  - In the folds: the same claims at the other learning rate (several turn
+    over), what turned over between the models (bad rows harmful on Qwen, not
+    clearly on DistilGPT-2), the clean curve by kind of question, passes against
+    rows, copies by share, the split with and without one much-repeated puzzle,
+    loss by place in the answer, no stop token, what Dolly really holds.
+  - Monday takeaway: check the two files against each other, decide what the
+    score is for and split to suit, one layout from one piece of code, read
+    fifty rows, train on a quarter, half and all, count repeats, then read the
+    answers. The script does the checks on the reader's own JSONL.
+  - Study: Zhou et al. 2023, LIMA (2305.11206); Lee et al. 2021 (2107.06499);
+    Yang et al. 2023 (2311.04850); Chen et al. 2023 (2307.08701); Dong et al.
+    2023 (2310.05492); Huerta-Enochian & Ko 2024 (2401.13586); Hugging Face's
+    chat template guide and TRL docs; Longpre et al. 2023 (2310.16787); Carlini
+    et al. 2020 (2012.07805); Wang et al. 2022 (2212.10560); Gudibande et al.
+    2023 (2305.15717); sentdex (`pCX_3p40Efc`).
 
 ## Part 4. Building with LLMs
 

@@ -317,9 +317,29 @@ Karpathy's *Zero to Hero* path, made playable.
   - Study: Anthropic, *Introducing Contextual Retrieval* (2024); Lewis et
     al. 2020 (2005.11401); Ovadia et al. 2023 (2312.05934); Gekhman et al.
     2024 (2405.05904).
-- [ ] **15. Fine-tuning: the same loop, starting warm**
-  - Real run: chapter 1's Alice model fine-tuned onto a second public-domain
-    text. Watch the style move, and watch what it forgets.
+- [x] ~~**15. Fine-tuning: the same loop, starting warm**~~ `fine-tuning` *(shipped 2026-12-24)*
+  - Idea: chapter 1's Alice model (11,532 weights) trained on, unchanged, on
+    241 recipes from an 1852 cookery book (Francatelli, Gutenberg 22114).
+    Both books' held-back pages scored all the way. Five seeds, 340 runs,
+    plan written first, in the build; controls added after review.
+  - Reel: recipes loss 2.13 to 1.63; of the words only one book uses, the
+    recipes' share of its writing goes from 6% to 89%.
+  - Game: *Start Warm.* From nothing, 4 pages only draw level with the
+    untouched Alice model; 16 beat it (warm leads by 0.47 on 1 page, 0.04 on
+    all 55, and that last lead goes when cold gets the same 40,000 steps in
+    all). 80 passes over 4 pages at rate 0.1: 3.08, worse than no tuning; at
+    0.01, 1.97, no harm. On all pages Alice goes from 1.67 to 2.41: 75% of
+    what Alice training bought (18% to 101% across the rates tried). At the same recipe loss, a quarter Alice in each batch keeps
+    more Alice (1.89) than a rate ten times smaller (1.96, in 2.4 times the
+    steps) or no change (2.21).
+  - Checked with the books swapped and with chapter 11's transformer.
+  - Monday takeaway: a pre-flight list. Three held-back sets, new to
+    choose on, new to report, old; a published rate and a smaller one beside
+    it; a limit on the old score, then the best copy inside it; mix old data
+    in; report both scores.
+  - Study: Howard & Ruder 2018 (1801.06146); Sun et al. 2019 (1905.05583);
+    Ouyang et al. 2022 (2203.02155); Scialom et al. 2022 (2205.12393); Luo
+    et al. 2023 (2308.08747).
 - [ ] **16. LoRA: train a sliver**
   - Idea: freeze the weights, learn a small low-rank change. Parameter
     arithmetic for real layer sizes; rank vs loss on our own model.

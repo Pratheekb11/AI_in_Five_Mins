@@ -674,6 +674,26 @@ export const LESSONS: Lesson[] = [
       try: "Write twenty questions about our documents with the answers from the text; ask the model cold, then with the passages a search finds; for each miss, check whether the search found the right passage, and try a keyword search beside the meaning search; test each prompt rule and example on the same questions before keeping it.",
     },
   },
+  {
+    slug: "fine-tuning",
+    track: "engineer",
+    number: 15,
+    title: "Fine-tuning: the same loop, starting warm",
+    standfirst:
+      "Chapter 1's model writes like Alice in Wonderland. Put it back in the same training loop with a Victorian cookery book, and score it on both books all the way: how fast the new style comes, what a trained start saves, and what it forgets.",
+    nugget: "Fine-tuning is ordinary training started from trained weights: it needs less new text, and it writes over what the model could do before. Score the old skill too; mixing some old text back in saves much of it, not all.",
+    machine: "Start Warm",
+    minutes: 7,
+    ink: "pink",
+    status: "ready",
+    feynman: "What does a fine-tune keep from the model it started from, what does it lose, and how would you find out before you shipped it?",
+    habit: {
+      kicker: "Next time you fine-tune a model",
+      line: "Hold back three sets before you start: new examples to choose on, new examples to report on, and a sample of what the model already does. Decide how far the old score may fall, and keep the best new score inside that limit.",
+      instead: "Fine-tune the model on our examples and check the training loss went down.",
+      try: "Score the untouched model on all three sets. Train at a published starting rate, saving and scoring a copy as you go. Of the copies within your limit on the old score, keep the best on the choosing set, then report it on the others. Compare a run with some of the old kind of data mixed in.",
+    },
+  },
 
 
   // --------------------------------------------------------- down the rabbit hole --

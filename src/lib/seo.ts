@@ -453,6 +453,18 @@ const SEO: Record<string, LessonSeo> = {
       "LLM decision chart",
     ],
   },
+  "fine-tuning": {
+    title: "Fine-tuning: what it gains, what it forgets",
+    description:
+      "A small model that writes like Alice, trained on into a cookery book. Warm start against cold, forgetting, learning rate, mixing old text in, and when to stop.",
+    keywords: [
+      "what is fine-tuning",
+      "catastrophic forgetting",
+      "fine-tuning learning rate",
+      "fine-tune vs train from scratch",
+      "rehearsal continual learning",
+    ],
+  },
   "how-models-learn": {
     title: "How do AI models learn?",
     description:

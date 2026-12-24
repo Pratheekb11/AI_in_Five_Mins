@@ -59,10 +59,14 @@ describe("coming next", () => {
     expect(comingNext("temperature-and-top-p")).toBeUndefined();
   });
 
-  it("announces nothing after chapter 14 until a chapter 15 is on the way", () => {
+  it("lets chapter 14 hand over to chapter 15 like any other lesson", () => {
     expect(comingNext("prompt-retrieve-or-fine-tune")).toBeUndefined();
-    expect(getLesson("prompt-retrieve-or-fine-tune")?.number).toBe(14);
-    expect(getLesson("prompt-retrieve-or-fine-tune")?.track).toBe("engineer");
+  });
+
+  it("announces nothing after chapter 15 until a chapter 16 is on the way", () => {
+    expect(comingNext("fine-tuning")).toBeUndefined();
+    expect(getLesson("fine-tuning")?.number).toBe(15);
+    expect(getLesson("fine-tuning")?.track).toBe("engineer");
   });
 
   it("lets chapter 4 hand over to chapter 5 like any other lesson", () => {

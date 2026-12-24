@@ -1288,3 +1288,151 @@ fine-tune peaked at 12.3 GB of memory. Never run with the site's dev server.
   one-off cost varies with the machine's load. Before review, `--finetune 1`
   reproduced pass 1's mean loss (2.5720) and its cold score; the cold ask
   alone (`--ask`) and more passes were not rerun through it.
+
+## warm.json (chapter 15, Fine-tuning, the same loop, starting warm)
+
+`node data/scripts/build-warm.mjs`, after
+`curl -Lo data/raw/cookery.txt https://www.gutenberg.org/cache/epub/22114/pg22114.txt`
+(and `data/raw/alice.txt`, above). Every run is seeded and cached in
+`data/raw/cache/warm/` (gitignored); a second assembly from the cache wrote
+the same bytes, and four runs deleted from it and trained again (three of
+the letter model, one of the transformer) came back byte for byte. The
+whole grid has not been trained twice. From scratch: about two hours and three quarters, three
+processes at a time (one letter-model run takes about 50 seconds). The raw texts are read only by the
+build, which also checks them (`checkTexts`); the page and the tests read
+only this file.
+
+- **Model:** chapter 1's character model (5 letters back, 10 numbers a
+  letter, 128 neurons, 11,532 weights, 32 letters a step, plain gradient
+  descent), trained on Alice exactly as chapter 1's reel: rate 0.1, 20,000
+  steps, a tenth of it after step 15,000. The build stops unless it comes
+  out with write.json's losses (1.5615 on the text it trained on, 1.7120 held out) and
+  the same sample, letter for letter.
+- **Texts:** Alice, chapter 1's split (127,964 characters to train on, the
+  last 14,219 held out, never used to choose anything). New: Charles Elmé
+  Francatelli, *A Plain Cookery Book for the Working Classes*, "Reprinted
+  from the edition of 1852", Project Gutenberg 22114, public domain in the
+  USA. The 241 recipes only, numbers taken off, in the same 36 characters;
+  dealt out whole, in tens: eight to train on (111,005 characters), one to
+  choose on, "watch" (14,600), one to report, "test" (19,490). 1.6% of
+  positions in the test recipes start a run of 30 characters that also
+  appears in the training recipes.
+- **Scores:** loss in nats a character. The Alice score here (1.675 for the
+  untouched model) is over the whole held-out text; chapter 1's 1.712 is
+  over its fixed sample of it.
+- **Runs:** 20,000 steps at one constant rate, five seeds, scored at 18
+  points. Sizes 1, 4, 16 pages (2,000 characters a page, cut from a place
+  the seed picks) and all 55; rates 0.003 to 1; warm (the Alice model) and
+  cold (the weights it had before Alice), on the same batches: 240 runs.
+  Then rehearsal at the main rate (5, 10, 25, 50% of each batch from
+  Alice's training text, on 4 pages and on all; 25% from only 4 pages of
+  Alice), 25% at a tenth of the main rate, and the books swapped. The main
+  rate, 0.1, is the one with the lowest watch loss for warm on all pages.
+- **A claim** needs the 95% t interval of the seed-by-seed differences to
+  leave out zero and all seeds to agree in sign (`diff` in
+  `src/lib/game/startWarm.ts`). `startWarm.test.ts` holds each sentence of
+  the copy to this file.
+- **Warm against cold**, recipes, each at its own best rate and stopping
+  step (chosen on watch, scored on test): 1 page 2.54 cold, 2.08 warm, lead
+  0.47 (0.43 to 0.50); 4 pages 2.15, 1.94, 0.21 (0.20 to 0.23); 16 pages
+  1.84, 1.75, 0.09 (0.08 to 0.11); all 1.67, 1.63, 0.04 (0.02 to 0.06). The
+  untouched Alice model: 2.13. The best step was at most 20,000, and on 16
+  and all pages 19 of the 20 runs chose the last one, so those scores are at
+  the cap. Cold never won at its best settings. At the
+  same rate on all pages it caught up at 0.3 and, at the end, at 1, where
+  both do badly; at rate 1 on one page it ended lower than warm, both of
+  them wrecked.
+- **Controls for the head start** (added after review), recipes, each at
+  its best watch step, five seeds. The warm runs had already had 20,000 steps
+  on Alice, so cold was given 40,000: all pages 1.627 against warm's 1.626,
+  gap 0.001 (-0.019 to 0.020), a tie. With chapter 1's cut (rate 0.1, then
+  0.01 for the last 5,000 steps): warm 1.557, cold 1.605 at 20,000 (lead
+  0.05, 0.04 to 0.06), cold 1.552 at 40,000 (gap -0.005, -0.019 to 0.010, a
+  tie). 16 pages, cold at its best rate (0.03) for 40,000 steps: 1.83 against
+  warm's 1.75 at 20,000, still 0.08 behind (0.06 to 0.10). On 1 and 4 pages
+  no run chose the last step.
+- **Too long on 4 pages** (rate 0.1, 80 passes): best at steps 750 to 2,000
+  by seed, 2.01; at 20,000, 3.08, against 2.13 untouched, while the loss on
+  the practised pages fell to 0.53. Alice 4.01. The rate decides it: at the
+  end the smaller rates give 1.93 (0.003), 1.97 (0.01, better than 2.13 in all
+  five seeds, by 0.12 to 0.18) and 2.29 (0.03). The table's 1.94 for 4 pages
+  is the best step at 0.01; 2.01 is the best step at 0.1.
+- **Forgetting:** all pages, rate 0.1: recipes 2.13 to 1.63, Alice 1.67 to
+  2.41. Cold ends at 2.65 on Alice, so 75% of what Alice training had
+  bought is gone (74% to 76% by seed). The yardstick: 0% is the Alice model,
+  100% the same model trained only on the recipes, at the same rate; not blind
+  guessing (3.58). The share depends on the rate: 18, 37, 57, 75, 89 and 101%
+  from 0.003 to 1. Of the words only one book uses, in
+  10,000 written characters a seed: recipes' share 6% before, 63% at step
+  2,000, 89% at the end; 59% with a quarter Alice.
+- **Rate**, all pages, end, recipes | Alice: 0.003 1.81 | 1.83; 0.01 1.70 |
+  1.96; 0.03 1.63 | 2.14; 0.1 1.63 | 2.41; 0.3 1.79 | 2.73; 1 3.25 | 4.09.
+  0.03 and 0.1 tie on recipes; 0.03 keeps 0.27 (0.25 to 0.29) more Alice.
+  Alice when recipes first reach 1.81: 1.83, 1.85, 1.88, 2.02, 2.58.
+- **Rehearsal**, all pages, rate 0.1, change from none, recipes | Alice: 5%
+  -0.01 | -0.26; 10% 0.00 | -0.35; 25% +0.01 | -0.51 (recipes within luck
+  in all three); 50% +0.09 | -0.65; 25% from 4 pages of Alice +0.06 |
+  -0.38, both beyond luck. "Within luck" is not "free": at 25%, four of five
+  seeds were slightly worse on recipes, and 23% of the Alice skill still went.
+  On 4 pages of recipes it lowers the final recipe loss too: 3.08 to
+  1.98 at 50%.
+- **Three ways to one recipe score** (the highest of the three endings,
+  seed by seed, mean 1.70; between scored steps by straight line; stopped on
+  the test recipes themselves, to compare runs, not to choose one), Alice |
+  steps: rate 0.1 2.21 | 6,100; rate 0.01 1.96 | 20,000; 25% Alice 1.89 |
+  8,400. Mixing beats the smaller rate by 0.08 (0.06 to 0.09), no change by
+  0.32 (0.27 to 0.37).
+- **Swapped** (recipes first, then Alice, rate 0.1): lead 0.11 (0.05 to
+  0.17) on 4 pages, 0.02 (0.01 to 0.03) on all; recipes 1.61 to 2.11.
+- **Transformer** (chapter 11's: 28,580 weights, 32 letters back, trained
+  on Alice as chapter 11 did), three seeds, 2,000 steps with Adam at 0.0003,
+  0.001 and 0.003. At 0.001: lead 0.37 (0.19 to 0.56) on 4 pages, 0.25
+  (0.07 to 0.42) on all; Alice 1.47 to 1.99 on all pages, and 1.60 with a
+  quarter Alice. Warm led and Alice was lost at all three rates. A cold
+  start had only those 2,000 steps, so its gap says little about longer runs;
+  the page says so. A quarter Alice left all three runs slightly worse on
+  recipes (0.02, within luck).
+- **Decided after seeing results:** the plan is in the script's header, and
+  was written before any fine-tuning run. A NumPy copy of the main settings
+  (seeds 11 to 13, its own dice) and the first runs of seed 1 were read
+  while the grid ran. After that: the run with a tenth of the rate and 25%
+  Alice was added; the four missions were chosen and written, and mission
+  3's bands (under 20%, 20% to 45%, more) set; the matched comparison of
+  mission 4 (three ways, one recipe score) was added to the planned one.
+  The assembly, the word marks and the word lists that withhold text were
+  written while the runs went on; the functions that train and score were
+  not touched. After the main results: a last reel stage showing rehearsal
+  was cut, because it gave mission 4 away. No run was dropped. After an
+  outside review: the controls above were added (25 runs); the reel lost its
+  Alice line and its cold stage, and mission 2's reveal its Alice line,
+  because they answered later missions; missions 2 and 3 now state the rate;
+  mission 3 states its yardstick; mission 1 asks for the fewest pages that win
+  in all five runs; two missions had their options reordered. No earlier
+  number changed.
+- **Limits, said on the page:** one small letter model, one pair of books
+  and its swap, constant rates except in the controls. The seeds cover the luck of start,
+  order and slice, not of books or model. The sizes do not carry to
+  language models.
+- **Withheld text:** the build runs every sample through the word lists of
+  `src/lib/dataSafety.test.ts`; two of the 18 were withheld (the
+  cold and the quarter-Alice run at step 500), neither shown on the page.
+- **Cited, not measured** (read on arxiv.org and huggingface.co): Devlin et
+  al. 2018 (1810.04805), appendix, fine-tuning rates "5e-5, 3e-5, 2e-5"
+  with Adam, 2, 3 or 4 epochs, and pretraining at 1e-4; Sun et al. 2019 (1905.05583), section 5.3.3,
+  on low rates and forgetting; Ouyang et al. 2022 (2203.02155) on mixing
+  pretraining updates back in; Scialom et al. 2022 (2205.12393), "with only
+  0.25% rehearsal we observe an almost perfect stability", where 0.25% is the
+  share of each old task's 100,000 examples kept for replay (section 3.2), not
+  of a batch; Howard and Ruder
+  2018 (1801.06146), whose 100x also used 50,000 unlabelled reviews (10x
+  without them, on IMDb); Luo et al. 2023 (2308.08747), abstract; the
+  Transformers Trainer and callback pages (learning_rate "defaults to
+  5e-5"; EarlyStoppingCallback; load_best_model_at_end). No video: none was
+  checked.
+- **Check it:** `public/code/fine-tuning.py`, the same books and model in
+  NumPy with its own dice (one seed, seconds on one CPU core): recipes 2.12
+  to 1.62 and Alice 1.66 to 2.36 warm, 1.67 and 2.67 cold, 1.64 and 1.87
+  with a quarter Alice; with `--pages 4`, recipes 2.12 to 2.01 at step
+  2,000, 2.96 at the end. A NumPy copy of 3 seeds at the main settings gave
+  the same picture: at 0.1 on all pages recipes 1.62 to 1.64, Alice 2.40 to
+  2.42; cold 1.66 to 1.70.

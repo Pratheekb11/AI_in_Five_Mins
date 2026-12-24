@@ -694,6 +694,26 @@ export const LESSONS: Lesson[] = [
       try: "Score the untouched model on all three sets. Train at a published starting rate, saving and scoring a copy as you go. Of the copies within your limit on the old score, keep the best on the choosing set, then report it on the others. Compare a run with some of the old kind of data mixed in.",
     },
   },
+  {
+    slug: "lora",
+    track: "engineer",
+    number: 16,
+    title: "LoRA: train a sliver",
+    standfirst:
+      "Chapter 15 moved every weight to teach a model recipes. Freeze them all instead and train a thin strip of numbers beside them: what that saves, what the rank buys, and how to tell whether it really forgets less.",
+    nugget: "LoRA freezes a model and learns a small low-rank change beside its tables. At a low rank that is under 1% of a big model’s weights, and on an 82-million-weight model it came close to full tuning. Unplug it and the original is back; plugged in, score the old skills too.",
+    machine: "Train a Sliver",
+    minutes: 7,
+    ink: "blue",
+    status: "ready",
+    feynman: "In a LoRA fine-tune, what is frozen, what is trained, what does the rank buy, and when would you still tune every weight?",
+    habit: {
+      kicker: "Next time you tune a model with LoRA",
+      line: "Start at a low rank beside every table in the blocks, search the learning rate for the adapter itself, and raise the rank only while the score on held-back examples improves. Score the old skills with the adapter on, and keep the original model.",
+      instead: "Set up LoRA with the default settings and our usual fine-tuning learning rate.",
+      try: "Tune adapters at ranks 8 and 64, each at three learning rates: our full fine-tuning rate, ten times it and thirty times it. Pick by the choosing set, report on the test set, and score the old tasks at several points along each run, so they can be compared at equal new scores. If rank 64 is clearly ahead, try higher, then compare with full tuning.",
+    },
+  },
 
 
   // --------------------------------------------------------- down the rabbit hole --

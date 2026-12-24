@@ -465,6 +465,18 @@ const SEO: Record<string, LessonSeo> = {
       "rehearsal continual learning",
     ],
   },
+  lora: {
+    title: "LoRA explained: what rank buys, measured",
+    description:
+      "LoRA against full fine-tuning on a tiny model and on DistilGPT-2: what is frozen, what rank buys, memory for a 7B model, and how to test if it forgets less.",
+    keywords: [
+      "what is LoRA",
+      "LoRA vs full fine-tuning",
+      "LoRA rank explained",
+      "low-rank adaptation",
+      "LoRA memory calculation",
+    ],
+  },
   "how-models-learn": {
     title: "How do AI models learn?",
     description:

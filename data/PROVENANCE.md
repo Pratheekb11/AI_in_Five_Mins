@@ -1436,3 +1436,110 @@ only this file.
   2,000, 2.96 at the end. A NumPy copy of 3 seeds at the main settings gave
   the same picture: at 0.1 on all pages recipes 1.62 to 1.64, Alice 2.40 to
   2.42; cold 1.66 to 1.70.
+
+## lora.json (chapter 16, LoRA: train a sliver)
+
+`node data/scripts/build-lora.mjs`, after `data/scripts/finetune-lora.py`
+(then again with `--checks`, then `--time` with the machine idle), the three
+books (`data/raw/alice.txt`, `cookery.txt`, `coyote.txt`, as in chapters 1, 15
+and earlier) and, in `data/raw/qwen7b/`, `config.json` and
+`model.safetensors.index.json` from
+https://huggingface.co/Qwen/Qwen2.5-7B. Every run is seeded and cached in
+`data/raw/cache/lora/` (gitignored); a second assembly from the cache wrote
+the same bytes, and three letter-model runs deleted and trained again came
+back byte for byte. The rest, DistilGPT-2's included, were trained once. From
+scratch: about two and a half hours for the letter model, four processes at a
+time, and a little over two for DistilGPT-2 on two cores. The page and the
+tests read only this file.
+
+- **Letter model:** chapter 15's setting (same Alice model, recipes, split,
+  batches, seeds, plain gradient descent, 20,000 steps, 32 letters a step).
+  The build stops unless full tuning gives warm.json's losses at every point
+  both have (585). LoRA sits beside the two big tables (50 by 128, 128 by 36);
+  the letters' own numbers and the biases stay frozen. A starts as PEFT
+  starts it (uniform, up to 1 over the root of the inputs), B at zero, alpha =
+  rank. The adapter's gradient is checked against finite differences.
+- **Runs:** every weight, the two tables whole, ranks 1, 2, 4, 8, 16, 50 (50
+  is full rank: 14,804 numbers, more than the 11,008 in the tables); 4 pages
+  and all 55; rates 0.01 to 0.3, and one further whenever the best was at an
+  end; five seeds; 355 runs. The rate and step with the lowest "watch" loss,
+  reported on "test". 34 of the 40 runs quoted for all pages did best at the
+  last step.
+- **All pages, recipes loss** (untouched 2.13): every weight 1.63; two
+  tables 1.64; ranks 1 to 50: 2.05, 2.00, 1.93, 1.84, 1.75, 1.66. Behind full
+  tuning at rank 8 by 0.22 (0.20 to 0.24), at rank 50 by 0.04 (0.02 to 0.05).
+- **Controls for that gap:** Adam (ranks 4 and 16, rates 0.0003 to 0.003):
+  1.92 and 1.73 against 1.59 in full. Added after seeing the grid: the change
+  4 and 16 times louder at rank 8, 1.85 and 1.86; rank 8 for 60,000 steps,
+  1.80, still 0.18 (0.15 to 0.20) behind full tuning's 20,000.
+- **Forgetting.** At each one's own best step for recipes, Alice's loss is
+  2.13 at rank 8 and 2.39 in full, recipes 1.84 and 1.63: less lost, less
+  learned. At equal recipe loss (Alice's loss where a run's recipe loss first
+  reaches a level, seed by seed, on straight lines between scored steps),
+  rank 8 minus full tuning, all pages:
+
+  | Recipe loss | Both at 0.1 | Both at 0.03 |
+  | --- | --- | --- |
+  | 2.10 | -0.048 (-0.076 to -0.020) | -0.001 (-0.005 to 0.003) |
+  | 2.05 | -0.059 (-0.076 to -0.042) | 0.014 (0.008 to 0.021) |
+  | 2.00 | -0.047 (-0.074 to -0.021) | 0.027 (0.012 to 0.043) |
+  | 1.95 | -0.020 (-0.058 to 0.017) | 0.057 (0.032 to 0.082) |
+  | 1.90 | 0.030 (-0.056 to 0.116) | 0.106 (0.072 to 0.139) |
+  | 1.87 | 0.068 (0.002 to 0.134) | 0.131 (0.092 to 0.170) |
+
+  Rank 50 at its chosen 0.03 against full at 0.1: -0.06 to -0.12 at every
+  level from 2.10 to 1.70; both at 0.03, from -0.01 to 0.08. So who has lost
+  less at equal learning changes with the level, the rates and the rank, and
+  the chapter claims nothing more general. Read against warm.json's finer
+  scoring steps for the same full runs, the signs and what is beyond luck are
+  the same.
+- **Gentlest rates:** each side at the rate that kept most Alice at a level,
+  chosen on one half of Alice's held-back text and reported on the other,
+  given only where both sides have at least two rates that get there on every
+  seed. Rank 8: from 0.006 (luck) at 2.10 to 0.156 at 1.87, full tuning
+  keeping more. At 1.90 and 1.87 LoRA had two rates and full tuning four. An
+  earlier draft gave this at LoRA's own best score, where LoRA had one rate to
+  choose from at every rank; that column is gone.
+- **The full change taken apart:** SVD of what "two tables" changed, by
+  one-sided Jacobi, checked to add back up. Squared change held by the top 8:
+  37% and 48%; by a random table of the same shape 34% and 41%.
+- **DistilGPT-2** (distilbert/distilgpt2, 81,912,576 weights): recipes as
+  printed, 27,537 tokens, blocks of 128, 8 a step, 5 passes, AdamW, dropout
+  as shipped, training sums in bfloat16, scoring in 32-bit. Full tuning
+  against ranks 1, 8 and 64 beside all four tables in each block. Rates
+  searched with seed 1, the best run with seeds 2 and 3, so full tuning had
+  three rates tried, rank 8 three, ranks 1 and 64 four each. Test loss from
+  3.84: full 3.25; rank 1 3.38, rank 8 3.27 (0.02 behind, -0.02 to 0.05),
+  rank 64 3.24. The text of Alice may well have been in the model's own
+  training data; here it is only a sample of other writing.
+  Alice at equal recipe loss, LoRA minus full: rank 8 -0.031 (-0.055 to
+  -0.007) at 3.6 and 0.097 (0.079 to 0.115) at 3.3; rank 64 -0.057 (-0.104 to
+  -0.009) at 3.6 and within luck at 3.3. Three seeds and several levels: a
+  hint.
+- **Qwen2.5-7B:** 7,615,616,512 weights counted from the config; the build
+  stops unless that is the weight index's 15,231,233,024 bytes at two a
+  weight. Memory: 16 bytes a trained weight, 2 a frozen one, as Biderman et
+  al. (2024), appendix H; it leaves out the activations. 121.8 GB is plain Adam
+  in 32-bit on one GPU, with LoRA's frozen weights counted at 16-bit; sharding,
+  smaller optimisers and lower precision all bring the full figure down.
+- **Writing:** one sample each, first seed, not picked; withheld if it hits
+  the word lists in `src/lib/dataSafety.test.ts`.
+- **Chapter 15's `lib/warmStart.mjs`** had its step split into gradient and
+  update so both chapters share it; warm.json's numbers are unchanged.
+- **Chosen after seeing results:**
+  - the louder-change control (scale 4 and 16) and the 60,000-step control;
+  - rank 8 as the rank the game asks about;
+  - the answer bands of missions 2 and 3 (under half, half to 80%, over 80%).
+    The results, 57% and 97%, are inside theirs on every seed;
+  - comparing forgetting at several recipe losses. The plan compared at one,
+    the worse of the two bests, which is LoRA's own finishing score. A draft
+    drew from it that LoRA had lost more at equal learning; a review showed
+    that this turns over at other levels, and the claim, its mission and its
+    0.05 tie line were removed;
+  - the levels themselves (2.10 to 1.87 for the letter model, 2.05 and 1.87
+    marked in the game; 3.7 to 3.3 for DistilGPT-2), 0.03 as the second rate
+    shown, and the rule of at least two rates a side;
+  - before any counted run, for speed only: bfloat16 and 5 passes for
+    DistilGPT-2. A 16-bit check of merging was run, dropped from the script
+    and is not in the file.
+  No other threshold is in use beyond the plan's own bar for a claim.

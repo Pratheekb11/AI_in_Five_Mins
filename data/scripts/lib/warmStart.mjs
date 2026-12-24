@@ -138,8 +138,8 @@ export function machine(w, V) {
     return out;
   }
 
-  /** One nudge: `batch` is a list of [text, position]. */
-  function step(batch, rate) {
+  /** The gradient of the mean surprise over a batch, a list of [text, position], left in `g`. */
+  function grad(batch) {
     for (const a of Object.values(g)) a.fill(0);
     const B = batch.length;
     for (const [D, pos] of batch) {
@@ -175,6 +175,12 @@ export function machine(w, V) {
         for (let e = 0; e < E; e++) g.Emb[o + e] += dx[c * E + e];
       }
     }
+    return g;
+  }
+
+  /** One nudge. */
+  function step(batch, rate) {
+    grad(batch);
     for (const n of ["Emb", "W1", "b1", "W2", "b2"]) {
       const a = w[n];
       const d = g[n];
@@ -182,5 +188,5 @@ export function machine(w, V) {
     }
   }
 
-  return { surprise, lossOver, lossAt, write, step };
+  return { surprise, lossOver, lossAt, write, grad, step };
 }

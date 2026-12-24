@@ -6,7 +6,7 @@ have evaluated, in 32 chapters across six parts.
 Working rule: one chapter at a time, shipped whole. When a chapter is live,
 tick its box and strike its title, like this: `- [x] ~~Chapter title~~`.
 
-Last updated: 2026-12-23.
+Last updated: 2026-12-24.
 
 ---
 
@@ -340,10 +340,31 @@ Karpathy's *Zero to Hero* path, made playable.
   - Study: Howard & Ruder 2018 (1801.06146); Sun et al. 2019 (1905.05583);
     Ouyang et al. 2022 (2203.02155); Scialom et al. 2022 (2205.12393); Luo
     et al. 2023 (2308.08747).
-- [ ] **16. LoRA: train a sliver**
-  - Idea: freeze the weights, learn a small low-rank change. Parameter
-    arithmetic for real layer sizes; rank vs loss on our own model.
-  - Study: Hu et al. 2021 (2106.09685); Umar Jamil (`PXWYUTMt-AU`); Chris
+- [x] ~~**16. LoRA: train a sliver**~~ `lora` *(shipped 2026-12-24)*
+  - Idea: chapter 15's fine-tune again with the weights frozen and a low-rank
+    change beside the two big tables, ranks 1 to 50, five seeds, each arm's
+    rate and step chosen on its own recipes. Then DistilGPT-2, ranks 1, 8
+    and 64 against full tuning, three seeds. Plan written first, in the
+    builds; two controls added after seeing results (scale, three times the
+    steps).
+  - Reel: one real table and its change, as one column and row, then two.
+  - Game: *Train a Sliver.* Rank 8 beside a 3,584-square table trains 57,344
+    numbers, 0.4% of it. On the 11,532-weight model rank 8 (24% as many
+    numbers) gets 57% of full tuning's gain on recipes; on DistilGPT-2 (0.7%
+    as many) 97%. At its own best step rank 8 has lost less Alice (2.13
+    against 2.39) but also learned less recipe: that alone does not show
+    protection. At equal recipe loss, who has lost less changes with the
+    score, the learning rate and the rank, and the reveal draws both curves.
+  - In the folds: full tuning's own change is hardly low-rank (its top 8
+    patterns hold 37% and 48% of it, chance 34% and 41%; cut to them, the
+    model is worse than untouched); adapter off is the old model bit for bit;
+    two adapters on one base; merging; memory for Qwen2.5-7B, 121.8 GB in
+    full, 15.6 GB at rank 8, before any text.
+  - Monday takeaway: do the memory sum, search the adapter's own learning
+    rate, start at rank 8 or 16 and raise it while held-back scores improve,
+    score old skills at equal new scores, keep the original.
+  - Study: Hu et al. 2021 (2106.09685); Biderman et al. 2024 (2405.09673);
+    Aghajanyan et al. 2020 (2012.13255); Umar Jamil (`PXWYUTMt-AU`); Chris
     Alexiuk (`dA-NhCtrrVE`).
 - [ ] **17. QLoRA and quantisation**
   - Idea: 16, 8 and 4 bits. Measured rounding error on DistilGPT-2's real

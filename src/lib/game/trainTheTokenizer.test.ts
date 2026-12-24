@@ -168,6 +168,10 @@ describe("train the tokenizer: mission 3, writing a number", () => {
     expect(CHOICES.format[correctChoice(data, missionOf("format"))].id).toBe("1,234,567");
   });
 
+  it("the right answer is not in the same place in every mission", () => {
+    expect(correctChoice(data, missionOf("format"))).not.toBe(correctChoice(data, missionOf("language")));
+  });
+
   it("adding 1 to 1999 changes both chunks: the carry crosses a boundary", () => {
     expect(pieces("1999")).toEqual(["199", "9"]);
     expect(pieces("2000")).toEqual(["200", "0"]);

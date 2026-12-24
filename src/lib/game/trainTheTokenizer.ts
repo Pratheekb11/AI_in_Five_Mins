@@ -81,9 +81,9 @@ export const CHOICES = {
     { id: "twice", label: "About twice as many" },
   ],
   format: [
+    { id: "1,234,567", label: "With commas: 1,234,567" },
     { id: "1234567", label: "Digits only: 1234567" },
     { id: "1234567.0", label: "With a decimal point: 1234567.0" },
-    { id: "1,234,567", label: "With commas: 1,234,567" },
   ],
 } as const;
 

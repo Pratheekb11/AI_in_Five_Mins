@@ -75,8 +75,8 @@ export const MISSIONS: Mission[] = [
 /** The ablation options the player picks between: attention is shown, never offered. */
 export const PART_OPTIONS: { id: Part; label: string }[] = [
   { id: "pos", label: "The position numbers: it no longer knows the order" },
-  { id: "residual", label: "The skips: each part replaces the numbers instead of adding to them" },
   { id: "mlp", label: "The small net that thinks about each position alone" },
+  { id: "residual", label: "The skips: each part replaces the numbers instead of adding to them" },
 ];
 
 export const MEMORY_OPTIONS = [

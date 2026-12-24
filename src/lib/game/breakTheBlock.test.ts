@@ -167,6 +167,10 @@ describe("break the block: mission 2, take a part out", () => {
     expect(PART_OPTIONS[correctChoice(data, missionOf("parts"))].id).toBe("residual");
   });
 
+  it("the right answer is not in the same place in every mission", () => {
+    expect(correctChoice(data, missionOf("parts"))).not.toBe(correctChoice(data, missionOf("memory")));
+  });
+
   it("without positions it is worse, but better than without attention", () => {
     expect(without("pos").heldOut).toBeGreaterThan(without(null).heldOut);
     expect(without("pos").heldOut).toBeLessThan(without("attn").heldOut);

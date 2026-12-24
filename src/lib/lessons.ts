@@ -714,6 +714,26 @@ export const LESSONS: Lesson[] = [
       try: "Tune adapters at ranks 8 and 64, each at three learning rates: our full fine-tuning rate, ten times it and thirty times it. Pick by the choosing set, report on the test set, and score the old tasks at several points along each run, so they can be compared at equal new scores. If rank 64 is clearly ahead, try higher, then compare with full tuning.",
     },
   },
+  {
+    slug: "quantisation-and-qlora",
+    track: "engineer",
+    number: 17,
+    title: "Quantisation: fewer bits, same model?",
+    standfirst:
+      "A LoRA fine-tune still holds every frozen weight at two bytes. Round them to fewer bits, on two real models, and measure it: what fits in memory, what it costs the model, and whether an adapter can still learn on top.",
+    nugget: "Quantising rounds each weight to the nearest of a few allowed marks. How the marks are placed, and which tables you round, can matter more than the number of bits. QLoRA keeps the frozen model at 4 bits and trains a small, unrounded adapter beside it.",
+    machine: "Pick the Ruler",
+    minutes: 7,
+    ink: "teal",
+    status: "ready",
+    feynman: "What is lost when a weight is stored in 4 bits instead of 16, what decides how much, and what does QLoRA do about it?",
+    habit: {
+      kicker: "Next time a model does not fit your graphics card",
+      line: "Work out the bytes first: weights times bits, plus the rulers, plus what stays at 16 bits, plus room for the text. Take the most bits that fit, give each small group of weights its own ruler, and score it against the 16-bit model on your own held-back text.",
+      instead: "Load the biggest model we can in 4 bits and see if the answers look fine.",
+      try: "Score the model at 16, 8 and 4 bits on the same few hundred held-back examples of your own task, and look at the difference example by example. Check which layers the library left alone. If you tune an adapter, tune it on the version you will run, score it there, and score it again after any merge.",
+    },
+  },
 
 
   // --------------------------------------------------------- down the rabbit hole --

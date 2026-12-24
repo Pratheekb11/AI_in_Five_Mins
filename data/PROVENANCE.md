@@ -1543,3 +1543,152 @@ tests read only this file.
     DistilGPT-2. A 16-bit check of merging was run, dropped from the script
     and is not in the file.
   No other threshold is in use beyond the plan's own bar for a claim.
+
+## quant.json (chapter 17, Quantisation: fewer bits, same model?)
+
+`node data/scripts/build-quantise.mjs`, after `data/scripts/quantise.py` (its
+header holds the plan, written before any counted run, and the commands), the
+books and Dolly (`data/raw/alice.txt`, `cookery.txt`, `coyote.txt`,
+`dolly/dolly.jsonl`, as in earlier chapters) and `config.json` and
+`model.safetensors.index.json` of https://huggingface.co/Qwen/Qwen2.5-7B in
+`data/raw/qwen7b/` and of Qwen2.5-72B in `data/raw/qwen72b/`. Every run is
+cached in `data/raw/cache/quant/` (gitignored), was made once, and took about
+three hours in all on four cores. The page and the tests read only this file.
+It ships losses, errors and 64 weights; no text.
+
+- **Simulated:** each weight is moved to its nearest mark and the model then
+  runs in 32-bit (Qwen's blocks in bfloat16, its output in 32-bit). Quality
+  only; no speed was measured and none is claimed. Two Qwen runs scored again
+  all in 32-bit give the same cost for 4 bits (0.1736 and 0.1738).
+- **Marks.** "Even": 2^b evenly spaced, zero among them, one end on the
+  furthest weight, as llama.cpp's Q4_0 (read in ggml-quants.c, which uses
+  groups of 32). "NF4": the 16 values of the QLoRA paper's appendix E times
+  the group's furthest weight. Rulers: a whole table, a row (the weights that
+  feed one output), or 64 weights along the rows, as bitsandbytes cuts them.
+- **Models:** DistilGPT-2 (81,912,576 weights, 42,467,328 in 24 block tables,
+  loss 3.593) and Qwen2.5-0.5B (494,032,768, 357,826,560 in 168, loss 2.830,
+  published in bfloat16). Its base repository's tokenizer was not in the
+  cache; the instruct model's `tokenizer.json` has the same hash.
+- **Text:** 96 passages of 256 tokens, 24 spread evenly over each of Alice, the
+  recipes, Old Man Coyote and the first 1,000 Dolly answers. Every change is
+  paired by passage, 95% t interval. Both models may have met the text before.
+- **Change in loss, even marks** (table / row / 64 weights):
+
+  | Bits | DistilGPT-2 | Qwen2.5-0.5B |
+  | --- | --- | --- |
+  | 8 | 0.143 / -0.002 / 0.000 | 0.054 / 0.004 / 0.001 |
+  | 6 | 2.739 / 0.019 / 0.005 | 0.839 / 0.045 / 0.016 |
+  | 4 | 5.602 / 0.327 / 0.076 | 14.486 / 0.555 / 0.174 |
+  | 3 | 4.544 / 1.496 / 0.360 | 12.995 / 4.039 / 0.897 |
+  | 2 | 4.986 / 4.472 / 2.070 | 9.329 / 13.408 / 6.709 |
+
+- **The price is plain rounding's.** Each weight goes to its nearest mark and
+  nothing else. GPTQ, AWQ, k-quants and quantisation-aware training were read
+  about (papers 2210.17323, 2306.00978 and 2305.17888, Hugging Face's GGUF and
+  "Choose a method" pages, ggml-quants.c), not run. The 8-bit figure on the card
+  is the row ruler's, as bitsandbytes stores 8 bits; its 8-bit mode also rounds
+  activations, which was not simulated.
+- **By text.** The intervals treat 96 passages as independent, but the cost
+  goes with the text: DistilGPT-2 at 3 bits 0.31 to 0.40 (interval 0.35 to
+  0.37), Qwen at 4 bits 0.14 to 0.20 (0.16 to 0.19), lowest on Dolly in both.
+  They speak for these four texts.
+- **NF4 against FP4**, the choice bitsandbytes offers (FP4 is its default), 64
+  a ruler: 0.055 (0.046 to 0.064) better on DistilGPT-2, 0.138 (0.123 to
+  0.153) on Qwen, and clear on each of the four texts on both.
+- **NF4 against even marks**: ahead over all the text at every grouping run on
+  both models (six on DistilGPT-2, five on Qwen, a whole table among them). Text by text, as the plan asked, less so: clear on all four texts on
+  DistilGPT-2 with 64, but on Qwen not on Dolly (-0.005, -0.030 to 0.020), and
+  with 32 on one text of four (Dolly +0.008, luck). Also ahead overall of even
+  marks from lowest to highest (on Qwen clear on one text only) and of 15 even
+  marks.
+- **What does not carry over between the two models**, and so is no mission
+  and no advice:
+  - 4 bits with a ruler for every 64 against 8 bits with one a table: better
+    on DistilGPT-2 by 0.066, worse on Qwen by 0.120.
+  - A whole-table ruler at 8 bits cut short to the least squared error: from
+    0.143 to 0.021 on DistilGPT-2, from 0.054 to 2.318 on Qwen, although it
+    halves Qwen's rounding error. With the 7,905 weights that were cut given
+    back exactly, Qwen's cost is 0.009.
+  - The word table (also the output table) at 4 bits as well: 1.53 more on
+    DistilGPT-2, 0.07 on Qwen. The same split under a ruler a row, 32 and,
+    for NF4, 64. On DistilGPT-2 also at groups of 128 and with two other sets
+    of marks. It is the scoring use that costs. Why the models differ was not
+    tested.
+- **The library:** bitsandbytes 0.51.0 on this CPU. Its NF4 and FP4 marks are
+  the ones used here; of 400,293,888 weights its NF4 and ours differ on one.
+  It left the shared word table alone in both models, and its bytes are the
+  arithmetic's. A separate output table being left alone was read in
+  transformers 5.27.1's code, not run. Its optional CPU kernel could not be
+  downloaded (host blocked), so it ran on its fallback. PEFT 0.22.0's
+  preparation step was run on Qwen2.5-0.5B: it turned the word table from 16
+  bits to 32, and its adapter is 32-bit.
+- **QLoRA:** chapter 16's rank 8 run on DistilGPT-2 through the same code;
+  bases unrounded, NF4 and 3-bit even, both in groups of 64. Rates 0.001,
+  0.003 and 0.01 for each with seed 1; all three picked 0.003. Rate and step
+  chosen on "watch", reported on "test"; 24 of the 29 runs did best at the
+  last step allowed, so more steps might help. The unrounded arm gives chapter
+  16's watch losses again (the build checks).
+  - NF4: behind by 0.037 before tuning. After: **0.030 (0.016 to 0.044) on
+    seeds 6 to 10**, all five behind; this is the figure on the page and in the
+    game. Seeds 1 to 5: 0.027 (0.003 to 0.052). All ten: 0.029 (0.018 to
+    0.040).
+  - 3 bits: 0.363 before, 0.119 (0.069 to 0.169) after, seeds 1 to 3.
+- **Where the adapter was trained.** The adapter from the unrounded model,
+  beside the rounded base, against the one trained on that base (test loss,
+  paired by seed):
+  - 3 bits: 0.190 worse (0.104 to 0.276), seeds 1 to 3; it ends 0.31 behind the
+    unrounded model instead of 0.12. At rates 0.001 and 0.01 (seed 1) 0.18 and
+    0.12 worse. Merged into its own weights and then rounded: 0.195 worse
+    (0.131 to 0.258).
+  - NF4: 0.013 worse (0.001 to 0.025) on seeds 6 to 10, all five; 0.016 (0.003
+    to 0.029) on all ten, eight of them. At rate 0.001 0.006 worse, at 0.01
+    0.030 better (seed 1). So a small gain, not at every rate. Merged and then
+    rounded: 0.013 (0.000 to 0.025), not on every seed.
+  - Run unrounded, the adapters trained on rounded bases are behind the one
+    trained on the unrounded model: 0.030 (0.018 to 0.043) from NF4, ten seeds;
+    0.092 (0.021 to 0.163) from 3 bits, three.
+- **Merging** (against leaving the adapter beside its base; NF4 seeds 1 to 10,
+  3 bits seeds 1 to 3). Into the rounded weights, rounded again: +0.045 (0.035
+  to 0.055) and +0.582 (0.448 to 0.717), with Alice's loss back from 4.05 to
+  3.63 and from 4.30 to 3.75. Into the unrounded weights, then rounded: +0.022
+  (0.014 to 0.030) and +0.064 (0.035 to 0.094). Into the unrounded weights and
+  run so: +0.002 and -0.027, both luck. After the first of these, at 4 bits
+  (seeds 1 to 3), 92 to 93% of weights were on the mark they had before, and the
+  rounding's error was 83 to 86% of the size of the change tuning made.
+- **A paired result counts** when its 95% t interval leaves out zero and every
+  seed points the same way (the plan's bar); otherwise the page says luck.
+- **Memory:** counted from the configs; the build stops unless the counts are
+  the weight indexes' bytes at two a weight (7,615,616,512 and 72,706,203,648).
+  Block tables rounded, the rest at 16 bits; one 32-bit ruler a row at 8 bits,
+  one for each 64 weights at 4; "rulers in 8" is the paper's double
+  quantisation, 4.127 bits a weight. Tuning adds 16 bytes for each adapter
+  number and, on a rounded base, PEFT's step to 32 bits for what was left at
+  16. Left out: activations, and the KV cache except where given. One table
+  packed on disk is the arithmetic's size to the byte.
+- **Chosen after seeing results:**
+  - Missions 2, 3 and 4 as a whole. The plan had 4 bits in small groups
+    against 8 bits with one ruler, and the word table; both turned over on
+    Qwen and were dropped. The three used hold on both models or at every rate
+    tried: mission 2 on every text, for even marks and NF4, and for a ruler cut
+    short; mission 3 on every text, with rulers for 64 and for a row; mission 4
+    on every seed and at all three rates.
+  - The answer bands: mission 2 under a tenth, to a half, over (result 1.4%;
+    Qwen 1.2%); mission 3 under 1.5 times, to 3, over (4.7; Qwen 5.2);
+    mission 4 under a tenth, to two thirds, over (33%; 27 to 38% by seed).
+  - The 48 GB card and the 72B model of mission 1. The paper's abstract names
+    that card; any card from 45 to 75 GB gives the same answer. 1 GB is 10^9 bytes
+    here; a card sold as 48 GB holds 51.5 of them.
+  - Seeds 4 and 5 for the unrounded and NF4 bases. With the three planned the
+    gap was 0.037 (-0.013 to 0.087), behind on each but inside luck, so two
+    were added. An interval over those five is too narrow, because the runs were
+    added until it was clear. A review said so. Seeds 6 to 10 were then fixed as
+    the test, five and no more whatever they showed, at the rates already
+    picked, and are read on their own.
+  - The review also asked for every way of using an adapter at 3 bits as well.
+    An earlier version of the page concluded from seeds 1 to 3 at 4 bits that
+    training on the rounded base gained nothing; at 3 bits that is wrong.
+  - The runs `later()` lists: the word table under other rulers, and the cut
+    weights given back; and `still()`, the marks after merging.
+  - Before any rounded Qwen score was seen, for speed only: bfloat16 inside
+    its blocks.
+  No other threshold is in use beyond the plan's own bar for a claim.

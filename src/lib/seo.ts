@@ -477,6 +477,19 @@ const SEO: Record<string, LessonSeo> = {
       "LoRA memory calculation",
     ],
   },
+  "quantisation-and-qlora": {
+    title: "Quantisation and QLoRA explained, measured",
+    description:
+      "What 16, 8 and 4 bits mean, what rounding costs two real models, how much memory 7B and 72B models need at each width, and how QLoRA tunes on a 4-bit base.",
+    keywords: [
+      "what is quantisation",
+      "QLoRA explained",
+      "4-bit vs 8-bit quantization",
+      "NF4 vs int4",
+      "how much memory does a 7B model need",
+      "LLM quantization memory calculator",
+    ],
+  },
   "how-models-learn": {
     title: "How do AI models learn?",
     description:

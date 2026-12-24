@@ -366,10 +366,35 @@ Karpathy's *Zero to Hero* path, made playable.
   - Study: Hu et al. 2021 (2106.09685); Biderman et al. 2024 (2405.09673);
     Aghajanyan et al. 2020 (2012.13255); Umar Jamil (`PXWYUTMt-AU`); Chris
     Alexiuk (`dA-NhCtrrVE`).
-- [ ] **17. QLoRA and quantisation**
-  - Idea: 16, 8 and 4 bits. Measured rounding error on DistilGPT-2's real
-    weights; memory arithmetic for 7B and 70B models.
-  - Study: Dettmers et al. 2023 (2305.14314); Mark Hennings (`t1caDsMzWBk`).
+- [x] ~~**17. Quantisation: fewer bits, same model?**~~ `quantisation-and-qlora` *(shipped 2026-12-24)*
+  - Idea: round the weights of DistilGPT-2 and Qwen2.5-0.5B to 8, 6, 4, 3 and
+    2 bits, one ruler for a table, a row or 64 weights, and score each on 96
+    passages. Then QLoRA: chapter 16's rank 8 tune on an unrounded, a 4-bit
+    and a 3-bit base, and merging. Rounding is simulated, so quality, not
+    speed. Checked against bitsandbytes.
+  - Reel: 64 real weights, a ruler with 16 marks, then 256, then 4.
+  - Game: *Pick the Ruler.* Qwen2.5-72B fits a 48 GB card only at 4 bits
+    (44.5 GB; 75.2 at 8). At 4 bits, one ruler a table takes DistilGPT-2's
+    loss from 3.59 to 9.20; one for every 64 weights leaves 1.4% of that rise.
+    3 bits cost 4.7 times what 4 do. Tuning wins back two thirds of the 3-bit
+    model's gap, not all.
+  - In the folds: what turned over between the two models (bits against
+    rulers, cutting a ruler short, rounding the word table); NF4 ahead of
+    bitsandbytes' FP4 on every text and both models, of even marks not on every
+    text; 7,905 far weights that Qwen cannot do without; the 4-bit base 0.03
+    behind after tuning, on five fresh seeds; training on the rounded base wins
+    back most of the loss at 3 bits and little at 4; merging into rounded
+    weights and rounding again undoes part of the tune; what GPTQ, AWQ,
+    k-quants and quantisation-aware training add (read, not run).
+  - Monday takeaway: do the memory sum with the rulers and what stays at 16
+    bits, take the most bits that fit, ask how many weights share a ruler,
+    leave the output table alone, tune on the version you will run,
+    QLoRA when 16 bits does not fit, score exactly what you ship. All prices
+    are for plain rounding.
+  - Study: Dettmers et al. 2023 (2305.14314); Dettmers et al. 2022
+    (2208.07339); Yu et al. 2024 (2411.07191); Frantar et al. 2022
+    (2210.17323); Lin et al. 2023 (2306.00978); Liu et al. 2023 (2305.17888);
+    Mark Hennings (`t1caDsMzWBk`).
 - [ ] **18. Data for fine-tuning**: quality over quantity, chat templates,
   dedupe, the held-out set.
 

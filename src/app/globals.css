@@ -623,6 +623,14 @@
     scroll-behavior: auto !important;
   }
 
+  /* The rule above gives every element a (tiny) transition, zoom included.
+     FitBox writes a zoom and measures it in the same frame, so it was reading
+     the old size and shrinking every beat to the floor. */
+  [data-fit],
+  [data-fit] * {
+    transition-property: none !important;
+  }
+
   .misreg:hover,
   .misreg:active {
     transform: none;

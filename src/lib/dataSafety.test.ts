@@ -90,4 +90,13 @@ describe("game data", () => {
     expect(texts.length).toBeGreaterThan(20);
     expect(texts.filter((t) => BLOCKED.test(t) || INFIX.test(t) || SENSITIVE.test(t))).toEqual([]);
   });
+
+  it("context-engineering.json: nothing shown is offensive or names a religion, a people or worse", () => {
+    /* Chapter 20 ships one invented chat about a cafe, three texts a model made of it, the topics of the others, and two invented messages to a shop. */
+    const SENSITIVE = /\b(zionis|jew|juda|muslim|islam|christian|catholic|hindu|buddhis|sikh|hitler|holocaust|genocide|terror|jihad|isis\b|anal\b|erotic|swastika|racis|negro|kkk|slave|suicid|lesbian|gay|sex|naked|nude|drug|cocaine|heroin|murder|putin|trump|biden|israel|palestin|gaza|arab|mexican|african|chinese|indian|russian)\w*/i;
+    const d = JSON.parse(readFileSync("public/data/context-engineering.json", "utf8")) as { chats: { topics: string[] }; inbox: { show: string[] }; show: { topic: string; turns: string[][]; qs: { q: string }[]; texts: Record<string, string> } };
+    const texts = [...d.chats.topics, ...d.inbox.show, d.show.topic, ...d.show.turns.flat(), ...d.show.qs.map((q) => q.q), ...Object.values(d.show.texts)];
+    expect(texts.length).toBeGreaterThan(50);
+    expect(texts.filter((t) => BLOCKED.test(t) || INFIX.test(t) || SENSITIVE.test(t))).toEqual([]);
+  });
 });

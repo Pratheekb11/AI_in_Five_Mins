@@ -1940,3 +1940,77 @@ passage or answer from the passage test is shipped; the page tells one of them
 - **Not opened or not reached.** Newcombe's paper, the IBM video, and the pages of Google, OpenAI's platform and
   Ollama on window sizes (blocked here); the window sizes on the page come from the two models' own config
   files and Anthropic's model page, read 25 December 2026.
+
+## context-engineering.json (chapter 20, Context engineering)
+
+`node data/scripts/build-context-engineering.mjs`, after `data/scripts/context-engineering.py` (its
+header holds the plan, written before any run that counts, the changes with their moment, and the
+commands). Runs are cached in `data/raw/cache/context/` (gitignored), each made once. Beside the script
+lie the 20 conversations (`context-chats.txt`), the 95 messages (`context-inbox.txt`), and
+what reading by hand changed (`context-engineering-read.json`, each with its reason). The page and the
+tests read only the JSON. It ships marks, counts, token counts, one invented chat with the three
+texts a model made of it, and two invented messages. All people and shops are invented.
+
+- **Time.** Model minutes: choosing 7.8, shrinking 30.8, inbox 7, clutter 24, order 14, penalty 15, asked
+  another way 9, second model 19: 127, against 120 planned. Second round, after a review: clutter 23.7, order 14.1, inbox 7.2,
+  order without the example 14.1, notes with the penalty 4.5, inbox on the 3B 12.5: 76, against a limit of 90. One try of the download script with --local (a minute, not reported): on the cafe chat its better request kept 4 of 6 facts by the word search, where the run on the page kept 6. Speed tests before the plan are not in it.
+- **Models.** Qwen2.5-1.5B-Instruct (Apache 2.0) and 3B-Instruct (Qwen Research License), as published, bfloat16,
+  likeliest next token. **Parts 3 and 4 ran on the 1.5B only.** Repetition penalty off, decided before running
+  (a summary has to copy names and figures); parts 1 to 4 again at 1.1.
+- **One at a time.** Parts 1 to 4 and "asked another way" answer one prompt at a time. Choosing, the penalty and the
+  3B's summaries wrote or answered several together, which in bfloat16 can change some answers.
+- **Cuts for time.** (1) After part 2, when part 3 ran at half the speed expected; no result of parts 3 and 4
+  had been looked at but the marks of the first two clutter questions in the log: the budget of 300
+  tokens and part 2 on the 3B were dropped (the 3B did it in the second round), notes left out of the checks (the penalty check got them in the second round). (2) After four conversations of the penalty check:
+  the 3B got 12 conversations and no questions about the plain summary; parts 3 and 4 on the 0.5B were dropped. The
+  penalty check stopped at its limit of 14 minutes, after 12 conversations.
+- **Choosing the wordings**, 4 other conversations, 20 old facts, three wordings each: plain 9, 7, 8; naming what to
+  keep 8, 8, 12; notes 16, 8, 13. The best of each by the plan's rule. So plain's best stood little above its others, and the better
+  request was the best of three.
+- **Clear**, everywhere below and on the page, needs two tests to agree. Conversations and messages: a 95% t interval over the 16 (12, 80)
+  differences leaves out zero, and an exact sign-flip test gives p < 0.05. Clutter and order: Newcombe's method 10 leaves out zero, and the exact McNemar
+  test gives p < 0.05. The plan had drawn conversations again with replacement; a review pointed out that this is too narrow for 16.
+- **Shrinking**, 16 conversations, 80 old facts, right answers: whole 45 (1,152 tokens), user's words 54 (335), notes 35
+  (376), better request 33 (331), plain 22 (297), last exchanges 4 (350). In the text: words 64, notes 45, better request 37, plain 25.
+  Points: better request - plain +14 (-1 to 28), p 0.09; - last +36 (22 to 50); notes - better request +3 (-14 to 19); words - better request
+  +26 (13 to 40), p 0.003; words - last +63 (53 to 72); whole - words -11 (-28 to 6), p 0.23. The plan's sixth pair was "whole - best shrunk method". Not planned:
+  words - notes +24 (11 to 37), p 0.004. **The whole chat's 45**: 30 of its 35 misses are "not said", the way out that the question offered.
+- **Asked without "If it was not said, answer: not said"** (planned when 2 of 16 conversations had been read): whole 62, words
+  60, better request 37. Whole - words +3 (-5 to 10), luck. No mission rests on the whole chat.
+- **Penalty 1.1**, 12 conversations, 60 facts: whole 26, words 32, notes 27, better request 15, plain 10, last 2. Words - better request +28 (13 to 44), p 0.008;
+  - plain +37 (22 to 52); - notes +8 (-9 to 26), luck. Better request - plain +8 (-11 to 28), luck. In the text: 48, notes 41, 20, 13; notes - better request +35 (13 to 57), p 0.01.
+- **Qwen2.5-3B**, 12 conversations, 60 facts: whole 34, words 34, better request 22, last 2. In the text: plain 33, better request
+  39 (+10, -7 to 27, luck). Words - better request +20 (7 to 33), p 0.016. The fact from the last two exchanges: right 4 of 12 times with the user's words in front, 9, 10 and 10 with
+  the whole chat, the last exchanges and the better request.
+- **Read by hand.** The rule looks for accepted words and for what must not be there. We read all texts and answers. Changed: 93 marks of texts and 17 of
+  answers, 40 of them the changed fact in the user's words, listed with reasons. Most are texts that say the right thing in other words, or hold the right words about another
+  thing. For the user's words, the changed fact is there twice, in the order it was said, and counts as there.
+- **Marks changed after a review.** A reviewer found that answers with the right value beside a wrong one were marked b in some places and right in others. One rule since then, for
+  texts and answers: right beside wrong is not right; wrong is the old value, an option not taken, or a thing the chat does not say. All were read again by it. The first
+  version of this file had: notes 36 (now 35), whole chat on the 3B 35 (34), asked without the way out whole 69 (62) and better request 40 (37), in the text better request 38 (37). None of the user's words changed.
+- **Invented.** Five of the 48 texts of the main run hold a name or a figure nobody said (t07 three times, t12 and t13 in the notes). Counted by listing
+  every capitalised word and figure that is not in the chat, then reading.
+- **Inbox**, 80 messages, right: bare 35; rules 54, 60, 52; examples 51, 53, 48; both 65, 58, 50. Rules - bare
+  +25 (15 to 36); examples - bare +20 (8 to 31); examples - rules -6 (-15 to 3), p 0.23; both - rules +3 (-4 to 10); both - examples +9 (2 to 16).
+  The penalty changed not one of the 800 answers, so it is no second setting here. On the 3B: bare 45; rules 59, 63, 52; examples 60, 49, 52; both 60, 63, 63. Rules - bare +16 (7 to 26);
+  examples - bare +11 (2 to 20); examples - rules -5 (-14 to 3), p 0.23.
+  An answer that is no team's name counts as wrong; in the bare arm one of these is "RETRUNS" for a message that belongs to RETURNS, so 35 could be 36. No conclusion hangs on it.
+- **Reused starts.** A reviewer asked 96 of the answers again, each from an empty start: 95 came out the same, one (t07, the recent fact, user's words) turned from "not said" to right. Rounding, probably.
+- **Clutter**, 60 questions of chapter 19's list (Liu and others, picked there with the 0.5B; so the shares are not Liu's): cleared 34, about something else 26,
+  nearly the same 21. Cleared - nearly the same +22 (9 to 33), p 0.002. Cleared - something else +13 (1 to 25), but p 0.057: a leaning. At penalty 1.1: 29, 26, 20; +15 (2 to 27), p 0.035, and +5 (-6 to 16), p 0.55.
+  Tokens 862, 2,179 and 2,213. No passage about something else holds the answer.
+- **Order**, 8 passages: 24, 23, 10 (instructions, documents, question; documents, instructions, question; instructions, question, documents). Question above the documents against the
+  others: -23 (-36 to -10), p 0.001, and -22 (-34 to -9), p 0.002. At penalty 1.1: 23, 20, 9; -23 (-35 to -11) and -18 (-30 to -7), both clear. Without the example of the form: 25, 25, 11, both clear.
+- **The example that was copied.** The instructions of the order test show the form with "blue whale | 3". Copied as the answer 1, 2 and 7 times of 60 (penalty: 2, 2, 10), most with
+  the question above the documents. The first version counted these as "form kept" (53, 58, 59) and said that this order kept the form better. Without them it is 52, 56, 52, which could be luck, and that sentence is gone. Without any
+  example of the form, it was kept 0, 4 and 13 times.
+- **Second round, after a review.** Its runs and rules were written into the script's header before the runs, two additions while they went on, each with its time. The rule for the game: a mission stays
+  only if the same option is clearly right at two settings (penalty off and 1.1; for the messages, the 1.5B and the 3B). By it, clutter about something else lost its mission to results that nearly
+  fit, and notes, meant to replace "the last exchanges" in the first mission, did not get in (words - notes is luck at 1.1). The plain summary took the place: that choice was made after seeing the results.
+- **Set or chosen after seeing results**: which comparisons became missions, and their wording, within the rule above; the chat shown (t07, because all three of its texts invent the
+  same hour); the hand marks; the wider count for parts 3 and 4 (chapter 19's rule, unchanged); the count of invented things; pointing out the 3B's recent facts (a reviewer saw it).
+- **How many are needed.** `needed()` in `src/lib/game/keepOrClear.ts`: n questions drawn from the 60 (or 80), 1,000 times, the smallest n where the gap comes out clear in 80 of 100. It
+  takes the gap found for the true one, and gaps found clear tend to be too large, so treat the numbers as a lower end.
+- **Sources.** Opened on 25 December 2026; what was read of each paper is said on the page. OpenAI's documentation was blocked by the network here and
+  is not quoted. The video was confirmed by YouTube's oEmbed and not watched.
+- **Not tested**: other languages, chats with tool results in part 1, longer chats, a budget other than a third, a large hosted model, a second pass over the summary.

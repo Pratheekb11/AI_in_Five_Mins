@@ -774,6 +774,26 @@ export const LESSONS: Lesson[] = [
       try: "Collect 60 to 100 questions whose answers you know, with the passages your search returns for each. The script from this chapter asks them with few passages and with all, the right one at different places. Keep the setting that costs less, unless another is better by more than luck.",
     },
   },
+  {
+    slug: "context-engineering",
+    track: "engineer",
+    number: 20,
+    title: "Context engineering: what stays in",
+    standfirst:
+      "A prompt words one request. Context engineering decides, on every call, which text the model gets to see at all: instructions, examples, documents, results of tools, the chat so far, and in what order it all stands.",
+    nugget: "Clear what has done its work, put the question last, and keep the short words that set the facts. If a summary must do, name what it has to keep, then look for the facts you know.",
+    machine: "Keep or Clear",
+    minutes: 7,
+    ink: "teal",
+    status: "ready",
+    feynman: "A long chat no longer fits, and somebody proposes a summary. Which kinds of facts would you worry about, what would you keep word for word, and how would you find out what was lost?",
+    habit: {
+      kicker: "Next time a chat grows too long",
+      line: "Before you ask for a summary: clear old results that can be fetched again, and keep the user’s own messages. If you still need a summary, name what it must keep: names, numbers, dates, decisions, limits, and the newest value of what changed.",
+      instead: "Summarize the conversation so far, and carry on.",
+      try: "Take a real chat and write down ten facts it must not forget, one a line. The script from this chapter shortens the chat several ways and tells you which of the ten are still there. Read one of the shortened texts from start to end, too.",
+    },
+  },
 
 
   // --------------------------------------------------------- down the rabbit hole --

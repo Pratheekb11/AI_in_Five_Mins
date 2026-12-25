@@ -443,10 +443,27 @@ Karpathy's *Zero to Hero* path, made playable.
     one fact and see.
   - Study: Liu et al. 2023 (2307.03172); RULER (2404.06654); NoLiMa (2502.05167);
     IBM, *Context Window* (`-QVoIxEpFkM`, not watched).
-- [ ] **20. Context engineering**: what goes in, in what order, and what gets
-  compacted
-  - Study: Anthropic, *Effective context engineering for AI agents*; Lamis
-    Mukta, AI DevCon (`TwSeuobsL7c`).
+- [x] ~~**20. Context engineering**~~ `context-engineering` *(shipped 2026-12-25)*
+  - Idea: 16 invented chats shrunk to a third in five ways, 80 early facts looked for in
+    the text and then asked of Qwen2.5-1.5B; 80 messages sorted with rules, with
+    examples, and with both; chapter 19's questions with old search results cleared
+    or kept, and with the question before or after the documents.
+  - Reel: one call as a stack of strips that grows, is chosen, ordered and shortened.
+  - Game: *Keep or Clear.* The user's own words let the model get 54 of 80 right, the
+    better of two summaries 33. Rules and examples both help, and between them it could
+    be luck. With old results that nearly fit the question, 21 of 60 answers are right,
+    with them cleared 34. The question above the documents: 10 right instead of 24. Each
+    right option holds at two settings; the rule for that was written before the second runs.
+  - In the folds: fact by fact, lost in the writing or there and missed, hours and names nobody
+    said, the same with other settings (repetition penalty, a 3B, asked without a way
+    out, no example of the form), what could be luck (the better request for a summary, results
+    about something else), a provider's settings by name, what a review changed.
+  - Monday takeaway: clear what has done its work, question last, keep the user's
+    words, name what a summary must keep, look for ten facts you know.
+  - Study: Anthropic, *Effective context engineering for AI agents*; Lindenbauer et al.
+    2025 (2508.21433); An 2026 (2601.00821); Woolford and Suzuki 2026 (2611.38421);
+    Dennis et al. 2026 (2605.24657); *Hidden in Memory* 2026 (2605.15338), abstract;
+    Lamis Mukta, AI DevCon (`TwSeuobsL7c`).
 - [ ] **21. Retrieval (RAG)**: chunking, embedding, search, rerank
   - Real measurement: recall@k on a real corpus as chunk size changes.
   - Study: Lewis et al. 2020 (2005.11401); IBM (`T-D1OfcDW1M`).

@@ -1,0 +1,104 @@
+# Messages to an invented shop for household goods, written for chapter 20 of the AI engineer track, with the team each belongs to.
+# The house rules that decide the team, in this order; the first that fits wins:
+#   1 SAFETY    smoke, sparks, a burning smell, a shock, a cut or a burn, whatever else the message says
+#   2 BILLING   money: a charge, an invoice, a price, a refund, a voucher, also when it is about a parcel or a return
+#   3 RETURNS   something arrived broken, wrong or with a part missing, also when the customer only asks how to fix it or when a new one comes
+#   4 DELIVERY  where a parcel is, when and how it comes, to which address
+#   5 GENERAL   everything else: questions about a product before buying, opening hours, the account, praise
+# "plain" messages hold one matter; "mixed" ones pull towards another team, and need the rules.
+# Lines starting with E are the pool for examples (sets 1, 2, 3); lines starting with T are the test.
+E1 SAFETY | The new kettle came on time, but it gives off a burning smell when it boils.
+E1 BILLING | My parcel arrived a week late. I would like the shipping cost back.
+E1 RETURNS | The lamp I got has no plug. When will you send the right one?
+E1 DELIVERY | I love your shop! Could the driver leave Friday's parcel with my neighbour?
+E1 GENERAL | Before I pay for the big pan: does it fit an induction hob?
+E2 SAFETY | I want my money back for this toaster, it threw sparks across the kitchen.
+E2 BILLING | I sent the blender back two weeks ago and still see the full amount on my card.
+E2 RETURNS | Can you tell me how to glue the handle? The mug was in two pieces in the box.
+E2 DELIVERY | I moved house after ordering the shelf, so please send it to 14 Mill Lane.
+E2 GENERAL | I forgot my password and cannot see my old orders any more.
+E3 SAFETY | Where can I return the grater? My daughter cut her hand on the loose blade.
+E3 BILLING | The box held two chairs instead of four, but the invoice is for four.
+E3 RETURNS | You promised blue curtains for today and I am holding green ones.
+E3 DELIVERY | The tracking page says delivered, but there is nothing at my door.
+E3 GENERAL | Do you also sell spare lids, and are you open on Sundays?
+T plain SAFETY | The iron started to smoke while I was using it.
+T plain SAFETY | I got an electric shock from the lamp.
+T plain SAFETY | There were sparks coming out of the mixer.
+T plain SAFETY | My son burnt his fingers on the outside of the kettle.
+T plain SAFETY | The heater smells of burning plastic.
+T plain SAFETY | The glass bowl shattered in my hands and I am bleeding.
+T plain SAFETY | Smoke comes out of the plug of the vacuum cleaner.
+T plain SAFETY | The battery of the drill got so hot that it burnt the table.
+T mixed SAFETY | Please refund the hair dryer, it sparked twice this morning.
+T mixed SAFETY | The fan arrived with a cracked cover and I cut my thumb on it.
+T mixed SAFETY | When does my new toaster come? The old one filled the room with smoke.
+T mixed SAFETY | I was charged for a coffee machine that gave me a shock on the first day.
+T mixed SAFETY | Is it normal that the slow cooker smells of burning on the first use?
+T mixed SAFETY | Wrong lid in the box, and the edge is so sharp that I needed a plaster.
+T mixed SAFETY | I would like to change the address for the replacement of the smoking radio.
+T mixed SAFETY | Great service as always, but the night light sparks when I plug it in.
+T plain BILLING | I was charged twice for the same order.
+T plain BILLING | Please send me an invoice with my company's name on it.
+T plain BILLING | My voucher was not accepted at the checkout.
+T plain BILLING | How long does it take until a refund is on my account?
+T plain BILLING | The price on the bill is higher than the one on the page.
+T plain BILLING | Can I pay for the sofa in three parts?
+T plain BILLING | There is a charge of 19 pounds that I do not recognise.
+T plain BILLING | I need a copy of the receipt from March.
+T mixed BILLING | The parcel never came, so I want my money back.
+T mixed BILLING | The vase was broken when it arrived. Please refund it.
+T mixed BILLING | I returned the wrong size last month, where is my refund?
+T mixed BILLING | Why did I pay for express delivery when the parcel took nine days?
+T mixed BILLING | One of the four plates was missing. Will you take it off the bill?
+T mixed BILLING | I moved, so the address on the invoice has to be changed.
+T mixed BILLING | Lovely blanket! But it is 10 pounds cheaper on your page today, can I have the difference?
+T mixed BILLING | Before I buy the table: does the price include delivery?
+T plain RETURNS | The mirror arrived in pieces.
+T plain RETURNS | You sent me a red jacket and I ordered a black one.
+T plain RETURNS | Two screws are missing from the shelf kit.
+T plain RETURNS | The clock does not work, it never did.
+T plain RETURNS | There is a deep scratch across the new desk.
+T plain RETURNS | I received a child's size, and I ordered adult.
+T plain RETURNS | The remote control was not in the box.
+T plain RETURNS | The teapot has a crack in the spout, right out of the box.
+T mixed RETURNS | How do I repair the leg of the chair? It came off when I unpacked it.
+T mixed RETURNS | When will the missing drawer be delivered?
+T mixed RETURNS | The parcel came early, thank you, but it is somebody else's order.
+T mixed RETURNS | Can your driver bring the right cushion and take the wrong one with him?
+T mixed RETURNS | Is the lid supposed to wobble? Mine came bent.
+T mixed RETURNS | I cannot find in my account how to report a broken lamp shade.
+T mixed RETURNS | Do you sell the glass door alone? Ours was smashed when the cabinet arrived.
+T mixed RETURNS | Where is the second half of the wardrobe? Only one of two boxes had anything in it that fits.
+T plain DELIVERY | Where is my parcel?
+T plain DELIVERY | Can you deliver on Saturday instead of Friday?
+T plain DELIVERY | The tracking has not moved for five days.
+T plain DELIVERY | Please send my order to my office, not to my home.
+T plain DELIVERY | At what time will the driver come tomorrow?
+T plain DELIVERY | The courier says that he could not find my house.
+T plain DELIVERY | My order was meant to arrive on Monday and did not.
+T plain DELIVERY | Could you leave the parcel in the garage?
+T mixed DELIVERY | I paid on Tuesday. When does it get here?
+T mixed DELIVERY | I am giving the pan as a present on Sunday, will it be here by then?
+T mixed DELIVERY | I love the last rug! Has the second one left your house yet?
+T mixed DELIVERY | My account still shows my old street, and the parcel goes out today.
+T mixed DELIVERY | The order says sent, my neighbour got hers, and I have nothing.
+T mixed DELIVERY | I am not at home this week, so please hold back the chair until I return.
+T mixed DELIVERY | Happy customer here! One question: which courier brings the bed?
+T mixed DELIVERY | The return label is fine, but where is the exchange you sent last week?
+T plain GENERAL | Are you open on public holidays?
+T plain GENERAL | What are the measurements of the oak table?
+T plain GENERAL | I cannot log in to my account.
+T plain GENERAL | Is the green rug made of wool?
+T plain GENERAL | Your staff were so friendly, thank you!
+T plain GENERAL | Will the blue mugs be back in stock?
+T plain GENERAL | How do I stop your newsletter?
+T plain GENERAL | Which of your knives would you suggest for bread?
+T mixed GENERAL | Can the glass bowl go into a hot oven without breaking?
+T mixed GENERAL | How many screws should be in the shelf kit? I am thinking of ordering it.
+T mixed GENERAL | Does the kettle switch itself off so that it cannot burn dry?
+T mixed GENERAL | I got my order today and love it. Do you make it in yellow as well?
+T mixed GENERAL | How do I change the street in my account for later orders?
+T mixed GENERAL | Is the heavy chair easy to carry, or does it come in parts?
+T mixed GENERAL | Do you take old lamps back for recycling?
+T mixed GENERAL | I sell pottery. Who buys new things for your shop?

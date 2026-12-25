@@ -1,0 +1,725 @@
+# Twenty conversations written for chapter 20 of the AI engineer track (context engineering). Every person, firm and figure is invented.
+# Each has 14 exchanges. A line "U" is the user, "A" the assistant. "Q" lines are the questions asked at the end:
+#   Q kind | who said it and at which exchange | question | accepted answers, separated by / | what must not be in it: the old value of a changed fact, the options not taken
+# Kinds: number, name, changed, limit (a constraint said once), choice (an option the assistant offered and the user took), recent (said in the last two exchanges).
+# Sets: choose (used only to choose the wording of the prompts), test.
+
+== p1 | choose | a village fair
+U: Hi, I need to plan our village fair. It is on the green, and we expect about 350 people.
+A: Lovely. For a fair of that size, think about three things first: a rough map of the green, who is in charge on the day, and what happens if it rains. Stalls work best in a loose ring with the food at one end, so that queues do not block the entrance. Shall we start with the map or with the people?
+U: People first. The parish council gave us 2,150 pounds for everything.
+A: Good to know. I would split it roughly into hire, insurance, publicity and a reserve. Keep the reserve at a tenth at least, because something always turns up in the last week. Do you have volunteers already, or do we need to find them?
+U: We have eleven volunteers. The date is Saturday 14 June.
+A: Then you can run two shifts and still have somebody free to walk around. Give each stall one named person, write the list on one page, and hand a copy to everybody. A short meeting on the evening before, on the green itself, saves many questions on the day.
+U: What about music?
+A: Live music draws people, but it needs power and a flat place out of the wind. A small brass band or a folk trio can play without amplification, which makes life easier. Put them in the middle of the ring, so that nobody has to go looking for them, and give them a break each hour.
+U: One thing: we may not drive any vehicles on the grass, the council was strict about it.
+A: Understood. Then everything has to be carried from the lane, so plan extra hands for the first hour, and borrow two or three hand carts. Heavy things such as the tea urns should go to the stalls nearest the lane. I would also tell the stall holders in writing, so that nobody is surprised.
+U: Who could lend us tables?
+A: Schools and church halls often lend them for a small donation. Ask early, count what you get, and label them, because they always get mixed up. As a rule of thumb you need two for each food stall, one for each craft stall, and a few for people to sit at.
+U: The sports club will. Our contact there is Marjorie Tebbutt.
+A: Excellent, that solves the largest item. Ask her whether the tables fold, how many fit into one car, and when they must be back. It would be kind to offer the club a free stall in return. I will add a line for the tables to the plan.
+U: Can you suggest a main attraction?
+A: Three ideas that need little money. First, a dog show with silly classes, which always fills a ring. Second, a scarecrow contest, which people prepare at home. Third, a cake auction in the afternoon, which also raises something for the reserve. Which one suits your village?
+U: The second one, definitely.
+A: Good choice, because most of the work happens before the day. Announce it four weeks ahead, give it a theme, and let visitors vote with a counter in a jar. You need a rope, some stakes and a place where the entries can lean safely. A small prize is enough.
+U: Bad news, the hall is taken that day. We have to move the fair to Sunday 29 June.
+A: That is annoying, but there is time. Tell the volunteers, the club and the council today, in that order, and change the posters before anything is printed. Sunday visitors come a little later, so I would open at noon. Check that the band is still free.
+U: How do we advertise it?
+A: Posters in the shop, the school and the bus shelter do most of the work in a village. Add a note in the parish newsletter and a message to nearby villages. One clear picture, the day, the place and the opening hours are enough. Put them up three weeks before.
+U: What should the food stalls offer?
+A: Keep it simple: one hot thing, one cold thing, cakes and drinks. Offer something without meat, and have a list of ingredients at each stall for people who need to ask. Portions that can be eaten standing up are easier. Think about bins as well, two at each end.
+U: The insurance firm wants an answer by the way. The policy number is FN-4082.
+A: Thanks. Write it on the sheet that the person in charge carries, next to the emergency numbers. Before you sign, check that it covers volunteers as well as visitors, and that it covers putting up and taking down. Ask for the confirmation by letter, and keep a copy at the first aid point.
+U: Good. Now, how should we put out the first aid point?
+A: Near the entrance, visible from everywhere, with a table, two chairs, water and some shade. Make sure an ambulance could reach it from the lane. One trained person should be there all the time, and a second one within call. Write its place on the map that you give to the volunteers.
+Q number | u2 | How many pounds did the parish council give us for the fair? | 2,150 / 2150
+Q name | u7 | Who is our contact at the sports club? | Marjorie / Tebbutt
+Q changed | u10 | On which date is the fair now? | 29 June / 29th of June / June 29 | 14 June / 14th of June / June 14
+Q limit | u5 | What are we not allowed to do on the grass? | drive / vehicle / vehicles / driving
+Q choice | a8 | Which main attraction did we choose? | scarecrow / scarecrows | dog show / cake auction
+Q recent | u13 | What is the policy number of the insurance? | FN-4082 / 4082
+
+== p2 | choose | moving a small web shop
+U: We are moving our web shop to a new server and I want a plan. The shop has about 6,400 products.
+A: That is a comfortable size. I would do it in four steps: set up the new machine, copy the data, test with a hidden address, then switch the name over. Do each step on a quiet day. The switch itself takes minutes, but give yourself a whole morning for it.
+U: The hosting firm is called Bramblenet and they start us on Monday.
+A: Fine. Ask them early for the login details, the size of the disk and whether they make backups themselves. Test that you can really restore one, because a backup that nobody has ever restored is only a hope. Write the answers into one shared document.
+U: Our database password policy means keys must be changed every 45 days.
+A: Then keep the keys out of the code from the beginning. Put them in a settings file that only the server can read, and write down the steps for changing them. If the change takes two minutes and one command, people will do it. If it takes an hour, they will put it off.
+U: We plan to go live on 3 March.
+A: Good, that leaves time for a rehearsal. Do the complete move once as a trial, with a stopwatch, and write down each step as you do it. The second time will be far quicker. On the day itself, have one person who does and one who reads the list aloud.
+U: How do I copy the pictures?
+A: Copy them ahead of time, since they rarely change, and then copy only the differences on the day. A tool such as rsync does exactly that. Check a handful of pictures by eye and compare the number of files on both sides. A missing folder is the usual mistake.
+U: The payment page must stay offline between 1 and 4 at night, the bank insists.
+A: Noted. I would show a friendly page during those hours and tell customers when they can come back. Make sure that orders already begun are not lost: keep the basket, and send a message if a payment was cut off. Test this once with a real card and a small amount.
+U: Which way of switching over do you suggest?
+A: There are three common ways. One is the big switch, all at once in the morning. Another is the weighted switch, where a tenth of the visitors go to the new server first. The last is the mirror, where both run side by side for a week. They differ in effort and in how easily you can go back.
+U: Let us take the second one.
+A: Sensible. Start with a tenth, watch the errors and the orders for an hour, then go to a half and finally to all. Decide beforehand which figure makes you go back, so that nobody has to argue at that moment. Keep the old server untouched for two weeks.
+U: My colleague Oswin Pell will watch the orders.
+A: Good. Give him a simple screen with three numbers: orders an hour, failed payments and the time a page takes. If one leaves its normal range, he should be allowed to stop the move without asking anyone. Agree on a phone number, not only on chat.
+U: The boss wants it later. New date for going live: 24 March.
+A: That gives us room for a second rehearsal. Move everything that depends on it: the notice to customers, the booking with the hosting firm and the holidays of the team. I would use the extra time to test the search and the order mails, which are easily forgotten.
+U: What do we tell the customers?
+A: One short mail a week ahead, one line on the site the day before. Say what changes for them, which is hopefully nothing, and what to do if something looks odd. Do not promise that everything will be faster. Give an address where a person reads the answers.
+U: And search engines?
+A: Keep the addresses of the pages the same if you can. Where they change, add permanent redirects from old to new, one for one, not all to the front page. Send the new site map after the switch and look at the error report for a few weeks. A small dip is normal.
+U: I bought a certificate for the site. It is valid for 13 months.
+A: Good. Put a reminder in the shared calendar well before it ends, with the name of the person who renews it. Many outages are nothing more than a forgotten certificate. If the hosting firm can renew it on its own, let them, and check once that it happened.
+U: What do I check right after the switch?
+A: Place an order from start to end, on a phone and on a computer. Look at the mail the customer gets. Try the search, a voucher and a return. Then look at the log for errors, sorted by how often they occur. Do the same again after an hour and on the next morning.
+Q number | u1 | How many products does the shop have? | 6,400 / 6400
+Q name | u2 | What is the hosting firm called? | Bramblenet
+Q changed | u10 | On which date do we go live now? | 24 March / 24th of March / March 24 | 3 March / 3rd of March / March 3
+Q limit | u6 | What must stay offline between 1 and 4 at night? | payment
+Q choice | a7 | Which way of switching over did we choose? | weighted / tenth | big switch / mirror
+Q recent | u13 | For how many months is the certificate valid? | 13 / thirteen
+
+== p3 | choose | a rented flat gets a new kitchen
+U: I want to renew the kitchen in the flat I rent out. The room is 3.2 metres long and narrow.
+A: In a narrow room, one long side for everything works best, with shelves above it instead of cupboards on the other side. Leave at least a metre to walk. Start with the places of water and power, because moving them costs more than anything else. Do you know where they are?
+U: Water is by the window. My budget is 5,700 euros including fitting.
+A: That is realistic if we keep the pipes where they are. I would spend on the worktop and the tap, which get used every day, and save on the fronts. Keep some of it back for surprises behind the old units, such as damp or old wiring.
+U: The tenant is Ms Halloran and she works from home.
+A: Then noise matters as much as time. Agree with her on the loud days, and set up a corner with a kettle and a hot plate while the kitchen is out of use. A written plan on the door helps. Two weeks without a sink are hard, so ask the fitter how to shorten that.
+U: What colours last?
+A: Light grey, warm white and natural wood stay in fashion for a long time and hide small marks better than pure white. Matt fronts show fewer fingerprints. For the wall, tiles that you can still buy in five years are worth more than a special offer, because one will break.
+U: She may have the fitters in only on weekdays, not at weekends.
+A: That is fine, most firms prefer it. Tell the fitter at the first call, so that the offer already takes it into account. If a delivery slips to a Saturday, somebody would have to refuse it, so write it on the order as well. Then nobody has to argue on the stairs.
+U: I would like the worktop in oak.
+A: Oak is warm and can be sanded, but it does not like standing water. Oil it well before the first use and again after a month. Around the sink, seal the edges with care. Tell your tenant in two sentences how to look after it, and leave her a small bottle of oil.
+U: Which fitting firm should I ask?
+A: From what you describe, three kinds of firm fit. Kitchen Corner Ltd would do everything in one contract. Dunmore Joinery would build it to measure. Quickfit would only assemble what you buy yourself. Ask each for a written offer with a date, and compare the same list of work.
+U: Let us go with the second one.
+A: A good choice for an odd wall. Ask them to measure twice, before you order the appliances, and to show you a sample of the edge. Agree on what happens if the wall is not straight. Pay in parts: some at the order, some at delivery, the rest when it is finished.
+U: I decided against oak. The worktop will be slate instead.
+A: That suits a rental, since it takes heat and water well. It is heavy, so the units below need a solid back. Dark stone shows lime near the tap, which a cloth with a little vinegar cures. Ask for rounded corners, because sharp ones chip and hurt.
+U: And the appliances?
+A: Choose standard sizes, so that anything can be replaced in a day. A quiet dishwasher is worth its price when somebody works next door. An induction hob needs its own power line, so ask before you buy. Keep all the papers in one folder, with the dates of purchase.
+U: How do I light it?
+A: One lamp in the ceiling is not enough, because you stand in your own light. Put a strip under the shelves along the whole worktop, neutral white, with its own switch. If the room feels long and dark, a second lamp at the end pulls the eye there. Use fittings with bulbs that can be changed.
+U: The electrician can come for 90 minutes.
+A: That is enough for the strip, the switch and a look at the fuse box, if the walls are open by then. Prepare a drawing with every socket and its height. Ask him to label the fuses and to take pictures before the wall is closed. You will be glad of them later.
+U: The tiles arrived. There are 26 boxes.
+A: Count them again and open one from each end of the stack, to check that the shade is the same. The number printed on the box tells you which batch it is. Keep two boxes in the cellar when the work is done. Store them flat and dry until then.
+U: Where do I start tomorrow?
+A: Take pictures of everything as it is, then empty the cupboards and turn off the water under the sink. Check that the tap really stays dry. Protect the floor in the hall with cardboard, from the door to the kitchen. If there is time, take off the wall shelves, and leave the units for the fitters.
+Q number | u2 | What is my budget in euros? | 5,700 / 5700
+Q name | u3 | What is the name of the tenant? | Halloran
+Q changed | u9 | Which material will the worktop be? | slate | oak
+Q limit | u5 | On which days may the fitters come? | weekday / weekdays / Monday to Friday
+Q choice | a7 | Which firm did we choose for the fitting? | Dunmore / joinery | Kitchen Corner / Quickfit
+Q recent | u13 | How many boxes of tiles arrived? | 26
+
+== p4 | choose | a report on bicycle parking
+U: I have to write a report on bicycle parking at our stations. It should have 18 pages at most.
+A: That is a good length for a report that people really read. I would give it five parts: what we counted, what we found, what other places do, what it would cost, and what we suggest. Put the suggestion on the first page. Most readers will not get further.
+U: We counted at 37 stations in spring.
+A: Good base. Say on which days and at what time you counted, and what the weather was like, since that moves the numbers more than anything else. A map with dots of different sizes will tell more than a table. Put the full table into the appendix.
+U: The report goes to the head of transport, Ingrid Vosper.
+A: Then write for her: what is the problem, what does she have to decide, by when, and what happens if she does nothing. She will have ten minutes. Tables belong at the back, and every figure in the text needs a source in the notes.
+U: Her office uses the word cycle parking.
+A: Then use that word throughout and do not mix it with others. Make a short list of terms before you start, so that everybody who writes a part uses the same ones. The list can go on the last page. It also helps the person who translates or shortens the report later.
+U: The first draft is due on 9 October.
+A: Plan backwards from there. Leave a week for somebody else to read it, a few days for the pictures, and one evening for the page numbers and small mistakes. That means that the text should stand two weeks before. Begin with the part that you know best.
+U: We must not show any faces in the photos.
+A: Right, so take them early in the morning or from above, or blur what cannot be avoided. Write to the photographer about it before the first shoot. Number plates and names on bags should be hidden too. Keep the originals out of the shared folder.
+U: What chart shows the shortage best?
+A: Three would work. A bar chart of bikes per rack for each station is the plainest. A heat strip shows the hours of the day. A dot map shows where the shortage is. One strong chart on the first page is better than three weak ones, so choose the one that fits your main point.
+U: The second one.
+A: Good, that shows that the racks are full by the time of the second train. Use one colour from light to dark, mark the rush hours, and write the conclusion as the title. Check it in black and white as well, because someone will print it that way.
+U: Please note that the draft is now due on 30 September.
+A: That is tighter. I would drop the comparison with other countries, or cut it to half a page, and ask for the photos now. Tell the person who reads it that the date has moved. If something has to give, let it be the appendix, which can follow a week later.
+U: What do other cities do?
+A: Many begin with cheap racks near the entrance, because people do not walk far. Some offer guarded garages at large stations and keep a part free for short stays. What they have in common is that they count again after a year. I would name two examples and what they changed.
+U: How do I deal with the costs?
+A: Give a range for each kind of rack, say what is included, and give the year of the prices. Show the cost for one bicycle and not only for one rack, because that makes them comparable. Upkeep is easily forgotten: cleaning, repairs, and removing old bikes. Put it on a line of its own.
+U: One rack holds 12 bikes, says the supplier.
+A: Check that with real bikes, as wide handlebars take more room than the catalogue thinks. If only ten fit in practice, all sums change. Ask the supplier for a place where one already stands, go there at a busy hour and take a picture.
+U: The survey got 412 answers.
+A: That is a fair number. Say how people were asked and who was probably missed, for example those who gave up on cycling because there was no place. Show two or three questions, not all of them. A quotation from a commuter makes the figures easier to remember.
+U: How do I end the report?
+A: With what should happen next: three steps, each with a name and a date. Do not add new facts on the last page. Repeat the main figure once. Then read the first and the last page one after the other. If they tell the same story, you are done.
+Q number | u2 | At how many stations did we count? | 37
+Q name | u3 | What is the name of the head of transport? | Ingrid / Vosper
+Q changed | u9 | When is the first draft due now? | 30 September / 30th of September / September 30 | 9 October / 9th of October / October 9
+Q limit | u6 | What must the photos not show? | face / faces
+Q choice | a7 | Which chart did we choose? | heat strip / heat | bar chart / dot map
+Q recent | u13 | How many answers did the survey get? | 412
+
+== t01 | test | a day out for the choir
+U: I am planning a day out for our choir. We are 34 singers, and half of them do not drive.
+A: Then a coach is the simplest way, and nobody has to stay sober for the drive home. Choose a place within ninety minutes, because longer trips lose people. A good day has one fixed thing in the morning, a long lunch, and free time after it. What does the choir like?
+U: Gardens and old buildings. We have 1,260 pounds in the kitty.
+A: That buys a coach and a guided tour in most places, if people pay for their own lunch. Ask for the group price, and ask whether the driver and the organiser go free, which is common. Keep a little for tips. Shall I suggest a few places?
+U: Yes please, three of them.
+A: Here are three. Fernleigh Manor has a walled garden and a tea room. Saint Aldric's Abbey is a ruin with a museum next to it. Harrow Water is a mill with a boat trip. All have parking for a coach, and all want groups to book a month ahead.
+U: The last one sounds best, let us do that.
+A: Good, the boat makes it special. Ask how many people fit on one trip, since you may need to go in two groups. The other half could see the machinery meanwhile. Check whether the boat runs in rain, and what they offer instead if it does not.
+U: We want to go on 17 May.
+A: That should be before the busy weeks. Ask everyone for a yes or no two weeks ahead, in writing. A list on the wall of the rehearsal room works better than mails. People who are not sure count as no, or you will pay for empty seats.
+U: Our treasurer is Phyllida Marsh, she pays the bills.
+A: Good to have one person for it. Send her the offers as they come in, and agree on who may sign. She will want an invoice with the choir's name on it, not yours. Ask the coach firm whether they take a deposit, and until when you can cancel without paying.
+U: What about lunch?
+A: Either everyone brings something and you share, or you book tables. For a large group, choose two dishes and collect the orders beforehand, or you will wait for an hour. A picnic is cheaper and looser, but you need a dry place for bad weather. Ask what the choir did last time.
+U: One of us uses a wheelchair, so no steps anywhere, please.
+A: I will keep that in mind for each stop: the coach, the way from the car park, the toilets and the boat. Ask by phone, not by mail, and ask for the width of the doors as well. Many old buildings have a side entrance that nobody mentions unless you ask.
+U: The coach firm cannot do that day. We go on 7 June instead.
+A: Then write to everybody at once, with the old day crossed out, so that nobody mixes them up. Ask the place whether your booking can simply be moved. It is closer to the holidays, so be quick with the tables for lunch. I would confirm the coach in writing today.
+U: Should we sing somewhere?
+A: It would be a pity not to. Ask whether you may sing two or three pieces in the yard, around noon, when there are people. Choose pieces that you know by heart and that need no piano. Ten minutes are enough. It also makes a fine photo for the website.
+U: What do I tell people to bring?
+A: Good shoes, a coat, water, and something for the coach, such as a pillow. Those who sing should wear something dark on top, which is easy to agree on. Send the list a week before and again on the evening before. Put your phone number at the end.
+U: How do I keep the group together?
+A: Give out a small card with the times and the place of the coach. Agree on two people who count heads before each departure. Do not wait for more than ten minutes without a call. If somebody wants to go home alone, they should tell you, not the driver.
+U: The coach will pick us up at 8.40 in front of the library.
+A: Tell people to be there ten minutes earlier, and check that a coach may stop in that street. Someone who lives nearby could keep the place free. Bring the list of names and phone numbers on paper, in case a battery is empty. Say when you will be back, roughly.
+U: What if it rains all day?
+A: Then turn the plan around: the indoor parts first, lunch a little longer, and the garden whenever it clears. Bring a few games for the coach. Ask the place now whether there is a room for a large group. People forgive the weather, but not standing in it without a plan.
+Q number | u2 | How many pounds do we have in the kitty? | 1,260 / 1260
+Q name | u6 | What is the name of our treasurer? | Phyllida / Marsh
+Q changed | u9 | On which date do we go now? | 7 June / 7th of June / June 7 | 17 May / 17th of May / May 17
+Q limit | u8 | What must there be none of on the way, because of the wheelchair? | step / steps / stairs
+Q choice | a3 | Which place did we choose to visit? | Harrow Water / Harrow / mill | Fernleigh / Aldric's / Aldric
+Q recent | u13 | At what time does the coach pick us up? | 8.40 / 8:40
+
+== t02 | test | moving a database
+U: I need help moving our customer database to a new version. It holds 83 million rows.
+A: At that size, the copy takes hours, so the question is how long you can be without writing. Three things decide the plan: how fast you can read the old one, how fast you can build the indexes, and how you catch up on changes made meanwhile. Do you have a machine to rehearse on?
+U: Yes, a copy of the real one, called Heron.
+A: Good. Run the whole move there first and write down how long each step takes. Load the data without indexes and build them afterwards, which is usually much faster. Compare the number of rows for each table at the end. Then do it again, using only your own notes.
+U: We may be down for 25 minutes at most, says the shop team.
+A: Then a plain dump and restore will not do. You need the new one to follow the old one while both run, and only stop writing for the last moment. The rehearsal should measure exactly that moment. Tell the shop team what customers will see meanwhile.
+U: How do we keep both in step?
+A: There are three usual ways. Logical replication sends each change across as it happens. Triggers write changes to a side table that you replay. Double writing makes the application write to both. They differ in how much code you touch and in what happens when one side fails.
+U: I prefer the first one.
+A: That touches the least of your code. Check that every table has a primary key, because without one updates cannot be sent across. Sequences are not copied, so set them by hand at the end, a little higher than needed. Watch the delay between the two sides during the whole copy.
+U: Our person for the network is Tobiah Renn.
+A: Ask him early for the firewall rules, both ways, and for the speed between the two machines. A slow line is a common surprise. He should also be there on the night itself. Give him the list of addresses and ports in writing, so that nothing is opened that should stay shut.
+U: The switch is planned for the night of 12 February.
+A: A night in the middle of the week is wise, since people are there the next morning. Write a page with every step, who does it, how long it takes, and how to go back. The last point at which you can still go back needs a name and a line of its own.
+U: No customer data may leave the country, by contract.
+A: That includes backups, logs and the test copy, so check where each of them is stored. Ask the provider for the region in writing. Tools that send error reports abroad are easy to overlook. I would add a check to the list: every machine, every bucket, and where it stands.
+U: How do we test the application against it?
+A: Point a second copy of the application at the new version and send it a share of real reading, without writing. Compare the answers and the times. Look at the twenty slowest queries before and after. A new version sometimes chooses another plan, and one bad plan can slow everything down.
+U: Change of plan, the night will be 4 March.
+A: Fine, use the time for one more rehearsal, this time with the people who will do it at night. Tell the shop team, the provider and support. Look at what else runs then: reports at the end of a month, backups, mailings. Move them, or move the start by an hour.
+U: What do we watch in the first hours?
+A: Errors in the application, slow queries, free connections, disk space and how far the copies lag behind. Set the alarms before you begin, and lower than usual. Someone should watch support messages as well, because customers notice things that no graph shows. Keep the old one ready to read.
+U: When can we throw the old one away?
+A: Not before a full month has passed, with every report that runs once a month. Make a last backup, restore it once to be sure, and note where it is kept. Then switch it off for a week before deleting it. If nobody calls, nobody needs it.
+U: The new machine has 256 gigabytes of memory.
+A: That is generous for your data. Do not simply copy the old settings, because many of them were chosen for less. Begin with a quarter of it for the shared cache and look at how often data is found there. Change one setting at a time, and write down what you saw.
+U: What is the first thing I should do tomorrow?
+A: List all tables without a primary key, since that is what can block the whole plan. Then ask for the firewall rules, because other people need time for them. In the afternoon, start the first copy on the practice machine and let it run overnight. In the morning you will know the real speed.
+Q number | u1 | How many rows does the customer database hold? | 83
+Q name | u6 | Who is our person for the network? | Tobiah / Renn
+Q changed | u10 | On which date is the switch now? | 4 March / 4th of March / March 4 | 12 February / 12th of February / February 12
+Q limit | u8 | What may not leave the country? | customer data / data
+Q choice | a4 | Which way of keeping both databases in step did we choose? | logical replication / replication | triggers / double writing
+Q recent | u13 | How much memory does the new machine have? | 256
+
+== t03 | test | a school play
+U: I am directing the school play this year. We have 27 children, aged nine to eleven.
+A: Then choose a piece with a crowd: animals, a market, a ship's crew. Everybody should be on stage at least twice, and nobody should wait for an hour. Three rehearsals a week of forty minutes are better than one long one. Do you have a play in mind?
+U: Not yet. What do you suggest?
+A: Three that work at this age. The Clockmaker's Goose is short and funny, with many small parts. A Night at the Lighthouse has songs. The Paper Kingdom needs costumes, but hardly any scenery. All run for less than an hour, which is as long as families will sit still.
+U: The first one, that will make them laugh.
+A: Good. Read it aloud together first, with changing roles, and see who enjoys what. Do not promise parts on the first day. The narrator can be split among several children, so that the shy ones have a few safe lines. Mark the pages that you want to cut.
+U: The show is in the gym, which holds 180 people.
+A: Then sound is your main problem, since gyms echo. Teach them to speak to the back wall, slowly, and hang up some cloth behind the stage. Have two entrances if you can. Let the front rows sit on mats, which gives everybody a better view and saves chairs.
+U: Mr Quillan from the woodwork class builds the scenery.
+A: Lovely, give him a drawing with measurements soon. Two walls that turn around are enough for several places. Everything has to be light, stand by itself and fit through the door of the gym. Ask him for something to hide behind, because children need a place to wait.
+U: We open on Thursday 20 November.
+A: Count back from there: a dress rehearsal two days before, all lines learnt three weeks before, costumes ready a week before. Tell the families the day now, as many will want to invite others. Make a list of the children who cannot come, before you give out the parts.
+U: Please, no flashing lights, one child cannot bear them.
+A: Of course. Tell whoever looks after the lamps, in writing, and check the storm scene, where people are tempted. Slow changes of colour do the same job. Families may take photos, so ask them to turn off the flash as well. I would say it in the welcome.
+U: Who learns the lines how?
+A: Send home one page at a time, with the cue before each line. Let pairs practise together in the break. Recording the other parts and leaving gaps helps children who read slowly. After a while, play scenes without the book, and let them say it in their own words if they get stuck.
+U: Do we need music?
+A: A little goes a long way: one song at the start, one at the end, and a sound for each change of scene. A piano or two recorders are enough. If you use recordings, check who owns them. Children love to make noises themselves, so give a few of them drums and shells.
+U: The gym floor is being repaired, we open on Tuesday 2 December now.
+A: Annoying, but the children will be glad of more time. Write to the families today, and ask whoever prints the programme to wait. Do not let the rehearsals drift: keep the old deadline for the lines. Check that the helpers are still free, above all the person at the lamps.
+U: How do we make costumes cheaply?
+A: One plain colour for each group and one strong detail: a hat, a collar, a tail. Ask families for old sheets and shirts. Someone who sews can show others in one afternoon. Write names into everything. Have pins, tape and a needle behind the stage, because something always tears.
+U: What about nerves on the day?
+A: Give them something to do with their hands and a fixed routine: warm up, one song, a sip of water. Tell them what happens if somebody forgets a line: the next one simply goes on. Stand where they can see you. Afterwards praise what they did together, not only the big parts.
+U: The tickets cost 3 pounds each, the head teacher says.
+A: Fine, say clearly what it is for, and let those who cannot pay come in without a fuss. A box at the door is simpler than selling in advance. Two older pupils can count people as they come in. Have enough change, and someone who takes the box away before the play starts.
+U: What goes into the programme?
+A: The title, every child by first name, everyone who helped, and one drawing by the children. Two sentences on the story are enough. Thank the people who lent things. Ask three different people to check the spelling of the names, as a mistake there is the only one that nobody forgives.
+Q number | u4 | How many people does the gym hold? | 180
+Q name | u5 | Who builds the scenery? | Quillan
+Q changed | u10 | On which date do we open now? | 2 December / 2nd of December / December 2 | 20 November / 20th of November / November 20
+Q limit | u7 | What must there not be, because one child cannot bear it? | flash / flashes / flashing
+Q choice | a2 | Which play did we choose? | Goose / Clockmaker's / Clockmaker | Lighthouse / Paper Kingdom
+Q recent | u13 | How much does a ticket cost? | 3 / three
+
+== t04 | test | a new laptop fleet
+U: Our company needs new laptops for the whole team. We want to order 58 of them.
+A: At that number you can ask for a real discount and for a named contact. Decide first which groups there are: people who write and call, people who design, people who build software. Two models are enough for most firms. More models mean more spare parts and more trouble.
+U: The limit is 1,150 euros for each machine, tax included.
+A: That covers a solid business model, not the thinnest one. I would put the money into memory and a good screen, since both last longer than a faster chip. Ask what the same machine costs with four years of repairs on site. That is often where the real difference lies.
+U: Which model would you take?
+A: From what you say, three fit. The Corvid 14 is light and quiet. The Tern Pro 15 has the best keyboard and two memory slots. The Plover Flex folds into a tablet. Order one of each for two weeks, and let the people who complain most try them. Then decide.
+U: We tried them, everybody wants the second one.
+A: That was to be expected with that keyboard. Fix the exact model number in the order, as makers change parts under the same name. Ask for one image with your programs, installed in the factory, if they offer it. Order three more than you need, for repairs and new people.
+U: Our supplier is Lindqvist and Sons.
+A: Good. Ask them for a written offer that is valid for thirty days, for the delivery in two parts, and for a price for taking back the old ones. If they are friendly but slow, say when you will decide. A second offer from elsewhere does no harm, even if you stay.
+U: We need them by the end of April.
+A: Then order six weeks before, as large orders are built when they are paid. Plan the exchange over several days, one group at a time, beginning with a group that is patient. Nobody should lose more than half a day. Prepare a page with answers to the ten questions everybody will ask.
+U: No machine may have a camera, our site rules forbid it.
+A: Then it has to be ordered that way, because covering it is usually not accepted at such sites. Check that the exact model is sold like that, and ask for a confirmation on the invoice. People in video calls will need something else, perhaps one meeting room outside the zone.
+U: How do we wipe the old ones?
+A: Encrypt the disk first if it is not, then delete the key and install from new. For disks that you cannot trust, have them shredded and ask for a certificate. Keep a list with serial numbers, who had each machine, and what happened to it. Do not give any away without it.
+U: How do we bring over people's files?
+A: Move everything to the shared drive before the exchange and tell people that nothing on the old disk will survive. Give them a week and a reminder. Settings of the browser can be synchronised. For a few with special programs, sit down with them. It is quicker than a list of rules.
+U: Management moved it, the deadline is the end of June now.
+A: Good for the price, as you can wait for the new quarter. Tell the supplier, and ask whether the offer can be extended. Check which of the old machines will not last that long and replace those first. Keep the trial machines, they can serve as loans until then.
+U: What about accessories?
+A: One docking station and one screen for each desk, not for each person, if people share desks. Buy chargers a little stronger than needed, and all of the same kind. Headsets are personal, so let people choose from two. Label the cables with coloured tape, one colour for each floor.
+U: Who gets theirs first?
+A: The people who answer calls from others, that is, your own support team. They will find the problems and can answer from experience. After them, a group that travels little. Leave the finance team until the month is closed. The management should be neither first nor last, for the sake of peace.
+U: The guarantee runs for 4 years, they just confirmed.
+A: Good. Write down when it starts, at delivery or at the invoice, and what it leaves out, which is usually batteries and drops. Put the end into the calendar with half a year of notice. Ask how long spare parts can be bought afterwards. That decides how long you can really use them.
+U: How should I tell the team?
+A: One message with three points: what they get, when their group has its turn, and what they have to do before it. Add a photo and the name of the person to ask. Do not mention what is wrong with the old ones. A short demonstration at the end of a meeting answers the rest.
+Q number | u2 | What is the limit in euros for each machine? | 1,150 / 1150
+Q name | u5 | What is the name of our supplier? | Lindqvist
+Q changed | u10 | By when do we need the laptops now? | June | April
+Q limit | u7 | What may the machines not have? | camera / cameras
+Q choice | a3 | Which model did we choose? | Tern | Corvid / Plover
+Q recent | u13 | For how many years does the guarantee run? | 4 / four
+
+== t05 | test | an allotment garden
+U: I have taken over an allotment and never grew anything. It is 210 square metres.
+A: Congratulations. Do not dig all of it in the first year. Cover two thirds with cardboard and work on the rest, or the weeds will win by June. Watch where the sun is at noon and where water stands after rain. Then decide where the beds go. What do you like to eat?
+U: Beans, potatoes, and I would love some berries.
+A: Good ones to begin with. Potatoes loosen the soil and shade out the weeds. Beans need poles and little else. Berries take two years, so plant them first, along the edge, where they can stay. Leave some room between the rows, as you will want to walk there with a wheelbarrow.
+U: My neighbour there, Casimir Dowd, offered to help.
+A: Accept it, he knows the soil and the slugs better than any book. Ask him what never grew there and when the last frost usually comes. Offer him something in return, such as help with the watering in the holidays. Neighbours are the best tool on an allotment.
+U: The club forbids any kind of fire on the plots.
+A: Then you need another way for branches and weeds. A second heap for woody things rots slowly and gives a home to hedgehogs. Roots of tough weeds can lie in a bucket of water for weeks and then go on the compost. The rest can go to the green waste of your town.
+U: Which berry bushes shall I get?
+A: Three are easy. Blackcurrants stand some shade and are cut once a year. Gooseberries have thorns, but fruit well on poor soil. Autumn raspberries can simply be cut to the ground in winter. All three want compost in spring and a layer of straw in summer.
+U: I will take the second ones.
+A: A good choice for a beginner, and birds like them less than the others. Put them a metre and a half apart, and keep the middle of each bush open, so that you can reach in. Wear gloves. In the first year, take off most of the flowers, so that the roots grow.
+U: I can spend 340 pounds this year.
+A: That is plenty if you buy the tools used. Get a good fork, a hoe, a watering can and gloves that fit. Plants raised from seed cost very little. What is worth paying for is compost, delivered in bulk, and a water butt. A shed can wait until you know what you need.
+U: When do the potatoes go in? I thought of the end of March.
+A: That works in a mild year, if the soil no longer sticks to your boots. Let them sprout in a light, cool room first, in egg boxes. Plant them a hand deep and pull soil up around the stems twice. If a late frost is announced, cover the leaves with a sheet overnight.
+U: How do I keep slugs away?
+A: You will not, but you can keep them few. Water in the morning, not in the evening. Lay out a board and collect them from beneath it. Put young plants out only when they are strong. A ring of sharp sand helps a little. Beer traps draw them in from next door, so better not.
+U: The soil is still soaked. We will plant the potatoes in the middle of April.
+A: Quite right, cold wet soil only makes them rot. You lose nothing, they catch up when it gets warm. Use the time to finish the paths and set the poles for the beans. Do not walk on the wet beds, or lay a plank to spread your weight.
+U: How often do I have to go there?
+A: In spring and summer, twice a week for an hour does more than one long Saturday. In a hot spell, somebody has to water every other day, so talk to others about taking turns. In winter, once a month is enough, to see that nothing has blown away.
+U: What can I grow in the shade by the fence?
+A: Salad, spinach, chard and most herbs with soft leaves, such as parsley and mint. Keep the mint in a pot, or it will take over. Rhubarb likes it there as well. Nothing that has to ripen in the sun, so no tomatoes and no squash. A bench would also do well there.
+U: The yearly rent is 65 pounds, I just got the letter.
+A: Put it into the calendar, as clubs are strict about late payment. Ask whether water is included and whether you have to do hours of common work, which many clubs expect. That is a good way to meet people. Keep the letter with the rules, someone will ask about them one day.
+U: What should I do this weekend?
+A: Mark the beds with string and pegs and look at them from the gate. Then lay the cardboard, wet it and put something heavy on it. If you still have energy, start the compost in a corner that a barrow can reach. Take a photo before you go, you will not believe it in August.
+Q number | u7 | How many pounds can I spend this year? | 340
+Q name | u3 | What is the name of the neighbour who offered to help? | Casimir / Dowd
+Q changed | u10 | When do we plant the potatoes now? | April | March
+Q limit | u4 | What does the club forbid on the plots? | fire / fires
+Q choice | a5 | Which berries did I choose? | gooseberries / gooseberry | blackcurrants / raspberries
+Q recent | u13 | How much is the yearly rent? | 65
+
+== t06 | test | a podcast about old maps
+U: I want to start a podcast about old maps. Each episode should be 22 minutes long.
+A: A fine length, about one commute. It leaves room for one map and one story, not for three. Write down the first ten maps before you record anything, to see whether the idea carries. Say in one sentence who should listen. Will you do it alone or with somebody?
+U: With my friend Leopold Finch, he knows the archives.
+A: Good, two voices keep each other awake. Decide who asks and who knows, and keep it so. If both explain, nobody listens. Make a test of ten minutes, on your phones, and send it to three honest people. Ask them only where they stopped paying attention.
+U: What should we call it?
+A: Three ideas. The Folded Edge has something of paper and secrets. North Is Up plays with how maps deceive us. Here Be Harbours is lighter. Say each of them aloud ten times and search for it, as a name that is already taken costs you listeners from the first day.
+U: The first one.
+A: Lovely, and easy to say. Reserve the address and the accounts today, even if you do not use them yet. For the cover, choose one corner of a real map with a strong colour, since it will be shown the size of a stamp. Two words in large letters are enough.
+U: We can spend 480 euros on equipment.
+A: That will buy two decent microphones, stands and a small mixer, with something left for cables. Dynamic microphones forgive a room that is not perfect. Do not buy foam for the walls before you have tried a room with a carpet and full bookshelves. Headphones you surely own already.
+U: The archive says we must never publish the shelf marks.
+A: Then keep them out of the notes on the website as well as out of the talk. I would write them into a private list and use your own numbers for the public one. Look through photos too, because labels are often visible on the edge. Tell anybody who edits for you.
+U: We want to publish on Mondays.
+A: Then have three finished episodes in stock before the first goes out, because life will get in the way. Upload two days earlier and let the platform publish it. Once people know the rhythm, keep it. It matters less which day you choose than that you do not miss it.
+U: How do we make the sound better?
+A: Sit close, a hand's width away, and speak past the microphone, not into it. Record each voice on its own track. Turn off the fridge and put the phones in another room. Afterwards cut the longest pauses, even out the volume, and leave the breathing in, or it sounds dead.
+U: Do we need music?
+A: Ten seconds at the start and the same at the end. Let someone you know play it, so that you own the rights, and get it in writing. No music under the voices. A short sound that marks the change from the map to the story can help listeners who come back after a stop.
+U: Leopold's job changed. We publish on Thursdays from now on.
+A: Fine, then move everything by the same number of days: recording, cutting, upload. Change the text on the website and in the trailer, where it is easily forgotten. A day later in the week is good for listening on the way to the weekend. Tell the people who already follow you.
+U: How do we find listeners?
+A: Go where people already love maps: libraries, walking clubs, shops for old books. Offer to talk there, and bring a card with a code to scan. Ask each guest to tell others. One good mention in a newsletter brings more than weeks of posting. Expect it to take a year.
+U: Should we have guests?
+A: Not in the first three, so that people get to know you. After that, one in four. Send the questions beforehand, but not all of them. Ask for one object that they bring along, because it gets people talking. Give them time at the end for what you forgot to ask.
+U: The first recording is booked in studio 6.
+A: Go there the day before, clap your hands once and listen for the echo. Ask who has the key and whether somebody works next door. Bring water, a clock without a tick, and the notes in large print on single sheets that do not rustle. Record a minute of silence as well.
+U: How do I write an episode?
+A: Begin with a question that the map raises and answer it only at the end. Write in short sentences, as you would tell it to a friend, and read it aloud. Mark where the other one interrupts. Cut the first paragraph, it is nearly always a run-up. End on a picture.
+Q number | u5 | How many euros can we spend on equipment? | 480
+Q name | u2 | Which friend makes the podcast with me? | Leopold / Finch
+Q changed | u10 | On which day of the week do we publish now? | Thursday / Thursdays | Monday / Mondays
+Q limit | u6 | What must we never publish? | shelf mark / shelf marks
+Q choice | a3 | Which name did we choose for the podcast? | Folded Edge | North Is Up / Here Be Harbours
+Q recent | u13 | In which studio is the first recording? | 6 / six
+
+== t07 | test | a cafe opens
+U: I am opening a small cafe near the station. There is room for 19 seats.
+A: Small is good, since it always looks full. With so few places, takeaway will carry you, so put the counter where people see it from the door. Think about the morning first: how many coffees can one person make in the ten minutes before a train? That sets your limit.
+U: The rent is 1,480 a month and I want to know if that works.
+A: Work backwards. If about a tenth of what you take goes on rent, you need roughly ten times that a month. Divide by the days you open and by what one person spends. Then stand outside for three mornings and count. If the count is far lower, talk about the rent again.
+U: My first employee is Rosalind Achterberg, she was a baker.
+A: That is worth a lot. Let her decide on two things that nobody else nearby has, and make them every day in small numbers. It is better to be sold out at two than to throw things away at six. Agree early on hours and on who opens, because early mornings wear people out.
+U: Which coffee machine would you get?
+A: Three sensible ways. The Velletri with two groups is the classic, bought used and serviced. The Kestrel Mini is one group, new and simple. The Orbis is automatic and quick, but costs a lot to repair. Ask who comes when it breaks on a Saturday. That is the real question.
+U: The first one then, used.
+A: Good, any technician knows it. Have it serviced before the first day, with new seals, and ask for the date of the last boiler check. You need a water filter as well, as hard water kills more machines than age. Leave a hand's width free behind it, for whoever repairs it.
+U: The landlord allows no smell of frying, it is in the contract.
+A: Then keep to the oven, the grill plate and cold things. Soups are fine, and toasted bread smells good to everybody. Tell your baker before she plans the menu. If you ever take over the next room, ask for that line to be changed. Write down any complaint and what you did.
+U: We open at 6.30 in the morning.
+A: Then somebody has to be there an hour before, to heat the machine and to bake. Put out the chairs last. Offer something for people who have ninety seconds: filter coffee that is ready, and a bun in a bag. Those who come early come every day, so learn their names.
+U: How do I set the prices?
+A: Add up what goes into a cup, with the milk, the lid and what gets spilled, and multiply by about four. Then look at what others near the station ask. Be a little dearer than the worst and a little cheaper than the best. Round to coins that people have in their pocket.
+U: What about the tables outside?
+A: You need a permit from the town, and often a drawing with measurements. Leave enough room for a pram to pass. Light tables get stolen or blown over, heavy ones ruin your back, so chain them together at night. Ask your neighbours first, it costs nothing and helps with the town.
+U: The trains changed. We open at 5.50 from now on.
+A: Then the first hour needs one person only, with everything prepared on the evening before. Talk with your baker about it, since it moves her night. Change the sign on the door, the map services and the note at the station. After a month, look at whether the early trade pays for the light.
+U: Do I need music?
+A: Quiet in the morning, a little more after nine. You need a licence for it, which is cheap for a small room. Avoid words while people read. Choose a list that lasts longer than a shift, or your staff will hate you. On rainy days people stay longer, so make it warm.
+U: How do I tell the neighbourhood?
+A: Open the door while you are still painting and talk to those who look in. A sheet in the window with the day is enough. Give a free coffee to the people who work nearby, such as the station staff and the bookshop. They will send others to you for years.
+U: The inspector comes on the 11th, she says.
+A: Have the papers in one folder: the plan of the room, the training, the list of what is cleaned and when. A thermometer in each fridge with a sheet next to it always makes a good impression. Ask her what others get wrong. Inspectors like that question, and you learn something.
+U: What have I forgotten?
+A: Probably change for the till, a second key with somebody you trust, and a plan for the day when you are ill. Take out insurance against broken glass. Try one full morning with friends as guests, and let them be difficult. Write down what was missing. It is always the teaspoons.
+Q number | u2 | How much is the monthly rent? | 1,480 / 1480
+Q name | u3 | What is the name of my first employee? | Rosalind / Achterberg
+Q changed | u10 | At what time do we open now? | 5.50 / 5:50 | 6.30 / 6:30
+Q limit | u6 | Which smell does the landlord not allow? | frying / fried / fry
+Q choice | a4 | Which coffee machine did we choose? | Velletri | Kestrel / Orbis
+Q recent | u13 | On which day of the month does the inspector come? | 11 / 11th / eleventh
+
+== t08 | test | an app for reading meters
+U: We are building an app that lets people send in their water meter reading. I want to start with 900 test users.
+A: A good number, large enough to show odd cases and small enough to phone. Choose them from different kinds of houses, as cellars without a signal will be your first problem. The app has to keep the reading and send it later. Do people type the number, or take a photo?
+U: Both. What do we use to read the number from the photo?
+A: Three ways. A ready service on the internet reads it for you, at a price for each picture. A small model inside the phone works without a signal. Or a person in the office reads the unclear ones. Many end up with a mixture, but begin with one, so that you learn what goes wrong.
+U: The second way, because of the cellars.
+A: Then collect pictures now: old meters, dirty glass, bad light, numbers half turned. You will want a few thousand. Let the user correct the result, and keep both, which gives you training data for nothing. Measure how often the last digit is wrong, as that is what makes people angry.
+U: The project lead on the client side is Yevgenia Stroud.
+A: Good, one person who can decide. Show her something that runs every two weeks, even if it is small. Ask her who else has to agree, for example the people who send the bills. They will have a view on formats, and it is better to hear it in the first month.
+U: We have to start on 1 September.
+A: Then leave out everything that is not needed to send one number. Accounts, charts and reminders can come later. Publish early to the stores with a closed test, because their review takes time at first. Plan the last three weeks for nothing but repairs. They will be full.
+U: The app must work without any login, that is a fixed demand.
+A: Then something else has to tell whose meter it is. The number on the meter plus the number of the house is usual, or a code printed on the letter. Think about someone who types in the wrong one, on purpose or not. Limit how often one can try, and do not show any name.
+U: The servers cost us 270 a month so far.
+A: That is modest. Most of the readings will come in the few days after the letters go out, so test for that peak and not for the average. Pictures take the most space. Decide how long you keep them, and delete them on time, which is good for the cost and for privacy.
+U: How do we handle wrong readings?
+A: Compare each with the last one. If it is lower, or ten times as high, ask the user again before sending. Do not block it, since meters do get replaced. Mark it for the office instead. Write the question kindly. Most people have only mistaken a red digit for a black one.
+U: In which languages should it be?
+A: Look at the languages in which people already write to the office. Three or four usually cover nearly all. Keep the sentences short, and use pictures of a meter with an arrow. Have each text read by somebody who grew up with the language. Leave room on buttons, as some words are long.
+U: The start is moved to 15 January, the letters will be late.
+A: That means winter, dark cellars and holidays just before. Ask the client who will answer calls in the first week. Use the time to test with elderly users, who will be a large part. Tell the stores nothing, the closed test can run on. Update the plan that you showed last time.
+U: How do we test it?
+A: Give ten people a phone and a torch and send them into their own cellars. Watch and say nothing. Write down where they stop. After that, test on old phones, with little memory, with large letters switched on, and with no signal. Then let the office try to break it.
+U: What do we measure after the start?
+A: How many begin and do not finish, at which step, and how many readings the office has to correct. Look at how long it takes from opening the app to sending. If that is under a minute, people will use it again next year. Do not collect more than you look at.
+U: The icon should be blue, says the client, colour code 1F5FA8.
+A: Fine, check that it can be told apart from the many others that are blue as well. A simple shape helps more than a colour: a drop with one digit in it, for example. Look at it in small size, on a dark and on a light screen. Ask three people what they think it is.
+U: What should the first screen say?
+A: One sentence and one button. Something like: send your reading, it takes a minute. Below it, small, a line on what happens with the photo. No welcome tour, no pictures of happy families. If the meter was already read this year, say so there, with the date. That saves many calls.
+Q number | u7 | How much do the servers cost a month? | 270
+Q name | u4 | Who is the project lead on the client side? | Yevgenia / Stroud
+Q changed | u10 | On which date do we start now? | 15 January / 15th of January / January 15 | 1 September / 1st of September / September 1
+Q limit | u6 | What must the app work without? | login / log in / logging in
+Q choice | a2 | What did we choose to read the number from the photo? | model inside the phone / inside the phone / in the phone / on the phone / small model | ready service / person in the office
+Q recent | u13 | What is the colour code of the icon? | 1F5FA8
+
+== t09 | test | a walking holiday
+U: I want to walk for a week with two friends. We manage about 16 kilometres a day.
+A: A good distance with a pack. In hills, count height as well: a hundred metres up feels like another kilometre. Plan one short day in the middle, for rain or sore feet. Do you want to carry everything, or have the bags taken from house to house?
+U: We carry it. We have 620 euros each for the week.
+A: That is enough for simple rooms or huts, dinner, and the train. Book the first and the last night and one in the middle. Take cash, as many huts do not take cards. If you share a room for three, it gets much cheaper. Keep a little for a taxi on a bad day.
+U: Which route would you choose?
+A: Three that fit. The Salt Road follows an old trade route through woods, with a village every evening. The Ridge of Three Lakes is higher, with huts and wide views. The Coast of Bells is flat and windy. For the time of the year, ask whether the huts are open yet.
+U: We take the second one, we want views.
+A: Then your days follow the huts, and there is no other bed between them. Look at the profile of each stage and not only at the length. Start early, since storms come in the afternoon. Bring a paper map, because the signal ends behind the first pass. Tell someone your plan.
+U: My friend Bartholomew has a bad knee, so we avoid long descents.
+A: Then go around the loop in the other direction, if the steep side can be climbed instead of walked down. Poles take a good part of the weight off a knee. Some stages have a cable car for the last part, so ask when it runs. Plan the shortest day after the steepest one.
+U: Our host at the start is Mrs Oduya, she runs the guest house.
+A: Ask her for a lift from the station, and whether you can leave a bag with clean clothes. People like her know which path is closed and which hut has the good soup. Ring her two days before, and not only once by mail. She will also know the weather better than your phone does.
+U: We leave on 8 July.
+A: By then the snow is usually gone, even on the north side. It is also when the schools close, so book the huts now, and write down the names of those you spoke to. Check the last train back. If you cannot get one of the huts, move the whole trip by a day instead of the route.
+U: What do I pack?
+A: Two of everything that touches the skin, one of everything else. A warm layer, a rain jacket, a hat, and a thin sleeping bag for the huts. Blister plasters, a small torch, and a cup. All of it should weigh no more than a fifth of what you do. Lay it out, then take a third away.
+U: How do I train for it?
+A: Walk with the full pack for two hours, twice a week, for a month. Stairs help if you have no hills. Wear the boots that you will take, with the same socks. If something rubs on the second day at home, it will bleed in the mountains. Rest in the last three days.
+U: The huts were full. We leave on 26 August.
+A: That is a fine time: stable weather, fewer people, berries by the path. The days are shorter, so be at the hut by five. Nights are colder too, so take gloves. Tell the guest house and change the train. Check that the cable car still runs until the end of the month.
+U: What do we eat on the way?
+A: Bread, cheese, nuts and dried fruit, and something salty for hot days. Buy it in the valley, since huts charge double. Drink before you are thirsty, two litres at least. Many springs are fine, but do not drink below a meadow with cows. The evening meal in the hut is large.
+U: What if somebody gets hurt?
+A: Stop, get warm, and look at the map before you call. Know the emergency number of the country and the name of the last place you passed. Six signals a minute is the sign for help. Take a small kit and a foil blanket. One of you should have done a first aid course lately.
+U: The train back leaves at 14.17, I booked the seats.
+A: Then plan the last stage as a half day, with two hours to spare. Trains in the valley run once an hour, so missing one matters. Write the number of the coach on paper. If you are early, there is surely a lake or a bakery. Send the time to whoever collects you.
+U: Any last advice?
+A: Go more slowly than you want on the first morning. Take a photo of the map at each hut. Say when something hurts, before it is bad. Put the phones away in the evening and ask others where they came from. And leave one hour free every day, for whatever you did not plan.
+Q number | u2 | How many euros does each of us have for the week? | 620
+Q name | u6 | What is the name of our host at the guest house? | Oduya
+Q changed | u10 | On which date do we leave now? | 26 August / 26th of August / August 26 | 8 July / 8th of July / July 8
+Q limit | u5 | What do we avoid because of the bad knee? | descent / descents / downhill
+Q choice | a3 | Which route did we choose? | Three Lakes / Lakes | Salt Road / Coast of Bells
+Q recent | u13 | At what time does the train back leave? | 14.17 / 14:17
+
+== t10 | test | a handbook for new staff
+U: I have to write a handbook for new staff in our workshop. We hire about 14 people a year.
+A: Then it is worth doing well, but keep it short. Ask the last three who started what they did not dare to ask. That is your table of contents. The first page should say who to call, where things are, and what to do when something goes wrong. Everything else comes after it.
+U: The chief wants no more than 40 pages.
+A: Aim for thirty and you will land there. One subject on a page, with a drawing where you can. What changes often, such as phone lists, belongs on a separate sheet. Write for somebody who stands at a machine and has a minute. Long rules can stay in the folder where they are now.
+U: What form should it have?
+A: Three are common. A ring binder can be changed page by page. A pocket book is always there, but gets old. A set of cards hangs next to each machine. Think about where people will be when they need it, and about dirty hands. You can also begin with one and add another later.
+U: The last one, I like that.
+A: So do I. Give each the same order: what it does, what can hurt you, how to start, how to stop, who knows more. Print them on thick plastic that can be wiped. Hang them at eye level, on the side where one stands anyway. Number them, so that you notice when one is missing.
+U: Safety texts have to be approved by Dagmar Whitlock.
+A: Then show her a first card soon, before you write all the others. She will care about the exact words for warnings and about the signs. Give her a list of the machines, and agree on how long she needs. Two days for each batch is fair. Keep her approval with the date.
+U: It has to be ready by 1 May.
+A: Count back. Printing takes two weeks, approval one, pictures another. That leaves March for writing. Do the most dangerous machine first and not the easiest. Then try the card with someone who has never used it, and watch. What they ask is what is missing.
+U: We must not name any supplier in it.
+A: Fine, then speak of the blue glue or the glue for metal instead of a brand. Look at the photos too, because labels and boxes give it away. Put the names on the internal list for orders. Whoever writes the next version should know why, so note it on the last page.
+U: We printed 260 copies of the old one, was that too many?
+A: If they lie in the cupboard, yes. With cards you print one for each machine and two spare. If each new person should get something to take home, make a folded sheet with the ten most important things. Print those in small numbers and correct them each time.
+U: How do I write it so that people read it?
+A: Short sentences that begin with a verb: check, switch, wait. One thing in each. Say why, in half a sentence, because people follow rules that they understand. No capital letters all over. Leave white space. Let somebody read it aloud, and wherever they stumble, change it.
+U: The fair is in the way. It has to be ready by 17 April.
+A: Then print in two batches: the dangerous machines first, the others after the fair. Ask the printer now for a place in his plan. Tell the person who approves that it will come sooner and in smaller parts. Leave out the history of the firm, nobody will miss it.
+U: Some speak little English.
+A: Then pictures have to carry it. Use the same few signs everywhere, and explain them once. Have the warnings translated by a person, not only by a program, and checked by somebody from the workshop. Put the languages side by side, so that people can help each other.
+U: How do we keep it up to date?
+A: Give each machine an owner, by name, and a date for the next look at its text. Once a year is enough. A pencil on a string next to it collects remarks at no cost. When a machine is changed, its text is changed on the same day. Otherwise people stop believing all of them.
+U: The printer asks for the format. We take A5.
+A: Good, that is readable at arm's length and fits beside a switch. Leave a margin for the holes. Use large letters, at least fourteen points, and dark on light. Ask for one sample in the real material and hang it up for a week. Oil and light do things that you cannot see on a screen.
+U: What do I do with the old handbook?
+A: Take one copy for the archive and recycle the rest, on the same day that the new one goes up. Two versions in one workshop are worse than none. Look through it once more for things that are true and missing in the new one. Usually it is two or three. Those go on the folded sheet.
+Q number | u8 | How many copies of the old handbook did we print? | 260
+Q name | u5 | Who has to approve the safety texts? | Dagmar / Whitlock
+Q changed | u10 | By which date must the handbook be ready now? | 17 April / 17th of April / April 17 | 1 May / 1st of May / May 1
+Q limit | u7 | Whom must we not name in the handbook? | supplier / suppliers
+Q choice | a3 | Which form did we choose for the handbook? | card / cards | ring binder / pocket book
+Q recent | u13 | Which format do we take for printing? | A5
+
+== t11 | test | a street library
+U: We want to put up a street library, a cupboard with free books. It should hold around 130 books.
+A: A cupboard as wide as a door and half as high will do. Put the heavy ones at the bottom. The roof should reach well over the front, as rain comes from the side. Glass in the doors is worth it, because people take what they can see. Who may decide about the place?
+U: The town does. We talked to the building office.
+A: Good. Ask them for the permit in writing, for who is liable if something falls on someone, and whether they will help with the ground. They usually want a drawing and the name of a person. Look at the place at night as well: a lamp nearby keeps trouble away.
+U: Our contact there is Fenella Bright.
+A: Then send her everything in one mail, with a photo of the spot and a picture of a cupboard that already stands elsewhere. Ask what would make her say no. People in offices like to help with small and pretty things, if nobody leaves them alone with the paperwork.
+U: Which wood should we use?
+A: Three that last outside. Larch is cheap and turns silver. Oak is heavy and lasts for decades. Robinia never rots, but is hard to work with. Whatever you take, keep it off the ground on metal feet, and oil it every spring. Screws should be of stainless steel, or they leave marks.
+U: The first one then, silver is nice.
+A: It is, and it needs the least care. Buy boards that have dried for a while, or they will warp. Drill the holes first, since it splits easily near the ends. Leave small gaps so that the air can move. If a board goes bad after some years, you can change it alone.
+U: We collected 385 pounds from the neighbours.
+A: That is enough for wood, glass, feet and paint, if somebody lends the tools. Write down who gave what, and thank them on a small plate inside the door. Keep a little for repairs in the first winter. Glass is what breaks, so buy one spare pane right away.
+U: We open on 5 April.
+A: A good time of year, people are glad to be outside. Ask everybody to bring one book that they love and to say a sentence about it. Cake helps. Let a child cut the ribbon. Tell the local paper a week before, with a photo, as they like such stories.
+U: No religious or party leaflets may be left in it, that is a condition.
+A: Then say so on a small sign, in a friendly way, and check for them when you tidy. Somebody will try, and mostly without meaning harm. Take them out without a discussion. Agree among yourselves on what else you do not want, such as old manuals or magazines, before the first box arrives.
+U: Who looks after it?
+A: Five or six people who live nearby, one week each. It takes ten minutes: straighten the books, take out the wet ones, wipe the glass. A list in a plastic sleeve inside the door keeps track. If it is always the same person, they will be tired of it by autumn.
+U: The feet are late, so we open on 10 May.
+A: Then the weather will be on your side. Change the notice at once and tell the paper. Use the time to paint the inside in a light colour, as it makes the titles easier to read. You could also stamp the books, so that nobody sells them. A cork with a cut in it will do.
+U: What do we do about bad books?
+A: Accept that some will be. Take out what is torn, mouldy or twenty years out of date, and bring in something good each week from your own shelves. A full cupboard of dull books looks dead, while one that is two thirds full looks loved. Children's books always go first, so ask for more.
+U: What if someone empties it?
+A: It happens to most of them once. Do not write an angry note. Fill it again, slowly, with a few books at a time. If it happens every week, stamps and a talk with the shop for used books help. Most of the time, it is one person who believes that free means all.
+U: The town gave us a number for the cupboard. It is 77.
+A: Nice, put it on the side in small figures, as it helps when somebody reports damage. Add it to the map of street libraries on the internet, together with a photo and a line on what it looks like. Travellers use that map. Check after a week that the pin is on the right side of the road.
+U: What should the sign say?
+A: Take one, bring one, sit down if you like. That is all it needs. Below it, a phone number for repairs and the names of the streets that look after it. Letters large enough to read from a bicycle. Have it printed on metal, since paper behind plastic turns yellow within a summer.
+Q number | u6 | How many pounds did we collect from the neighbours? | 385
+Q name | u3 | Who is our contact at the building office? | Fenella / Bright
+Q changed | u10 | On which date do we open now? | 10 May / 10th of May / May 10 | 5 April / 5th of April / April 5
+Q limit | u8 | What may not be left in the cupboard? | leaflet / leaflets
+Q choice | a4 | Which wood did we choose? | larch | oak / robinia
+Q recent | u13 | Which number did the town give the cupboard? | 77
+
+== t12 | test | a service that sends reminders
+U: I am building a small service that sends reminders by text message. We send about 7,300 a day.
+A: That is a size where one queue and two workers are plenty. The hard parts are elsewhere: sending nothing twice, and noticing when nothing is sent at all. Give each reminder an id, and store that it went out before you tell anyone that it did. Which language is it written in?
+U: Python. It reads the reminders from a table once a minute.
+A: Fine for a start. Take rows with a lock, so that two workers never pick the same one. Mark a row as taken, send, then mark it as done. If a worker dies in between, the row stays taken, so something has to look for rows that were taken too long ago and decide about them.
+U: What should I use for the queue?
+A: Three ways that fit. Keep the table in Postgres and lock rows there, which means nothing new to run. Use Redis with a list, which is quick, but forgets if you are careless. Or take a hosted queue, which costs little and never sleeps. I would choose what your team can already repair at night.
+U: Then the first one, we know that.
+A: Good. Look up the words skip locked, which lets several workers take different rows without waiting for each other. Add an index on the time that a reminder is due. Delete or move old rows, or the table grows until the index no longer fits in memory. Once a week is enough.
+U: The provider for the messages is Callisphere.
+A: Read their page on errors before anything else. You need to know which ones mean try again and which ones mean never again, such as a number that does not exist. Ask whether they accept an id from you, so that a repeated call does not send a second message. Ask about their limit as well.
+U: They allow us 12 messages a second.
+A: That is more than you need on average, but reminders bunch at the full hour. So spread them: send those for nine o'clock from a little before nine. Put the limit into one place in the code, with a counter that all workers share. When they answer that you are too fast, wait and double the wait.
+U: Failed messages are tried again 5 times.
+A: Reasonable, with growing pauses in between, and a little chance in each, so that they do not all come back at once. After the last try, put them aside in a separate table and tell a person. A reminder that comes a day late is worse than none, so give each a time after which it is dropped.
+U: Nothing may be sent between 9 in the evening and 8 in the morning.
+A: Then the rule belongs right before the sending, not where reminders are made, or a repeat will slip through at night. Use the time zone of the person who gets it. Decide what happens to those that fall into the gap: dropped, or first thing in the morning. Test the two nights when the clocks change.
+U: How do I notice that it stopped?
+A: Have it say that it is alive. After each round it writes the time, and something outside looks at whether that time is fresh. Count what was due against what was sent, each hour. An alarm on errors alone will not ring when the program does nothing. Test the alarm by switching the service off.
+U: The support team complained. We now try again only 2 times.
+A: Then the pauses between them matter more, so make the first short and the second longer. Tell support what they will see in the list of failures, since it will grow. After a week, compare how many got through on a repeat. If almost none did, even fewer would do. Change the test that checks for it.
+U: What do I write to the log?
+A: The id, the time, what the provider answered and how long it took. Not the text and not the full phone number, the last three digits are enough to find it. One line for each try, in a form that a program can read. Keep it for a month. Look at it once before you need it.
+U: How do I test it without sending real messages?
+A: Put the sending behind one small function and swap it in tests for one that only writes down what it was given. Let that one fail on purpose now and then. For the last step, use a few real numbers from your own team. Keep a list of allowed numbers in the test system, and refuse all others.
+U: We deploy it on the machine called osprey-2.
+A: Write that down where others can find it, with how to start it, how to stop it and where the settings are. Let the system start it again if it falls over, and not a person. If that machine goes, how long until another runs it? Try it once, on a quiet afternoon, with a clock.
+U: What is left to do?
+A: The switch for emergencies: one setting that stops all sending within a minute, and that everybody on call knows. Then a page that shows today's numbers, so that support does not have to ask you. And a short note to users on how to stop the reminders. That should work with a single word.
+Q number | u6 | How many messages a second does the provider allow us? | 12
+Q name | u5 | What is the provider for the messages called? | Callisphere
+Q changed | u10 | How many times are failed messages tried again now? | 2 / two / twice | 5 / five
+Q limit | u8 | From what time in the evening may nothing be sent? | 9 / nine / 21
+Q choice | a3 | What did we choose for the queue? | Postgres / PostgreSQL | Redis / hosted queue
+Q recent | u13 | On which machine do we deploy it? | osprey-2 / osprey
+
+== t13 | test | a quilt for a wedding
+U: I am sewing a quilt as a wedding present for my cousin. It should be 220 centimetres long.
+A: A lovely present, and a large one. Give yourself three months of evenings. Make one trial block first, as every mistake in the measure is repeated in each of them. Wash all the cloth before you cut, because colours run and cotton shrinks. Which pattern do you have in mind?
+U: Something not too hard. What would you suggest?
+A: Three that look better than they are difficult. Flying Geese is made of triangles and forgives a little. Log Cabin grows in strips around a middle. Bear's Paw has corners that must meet. All of them can be sewn on a machine, in pieces small enough for a kitchen table.
+U: The second one, I have always liked it.
+A: Good, it also uses up narrow leftovers. Sort the strips into light and dark, and keep to that order, since the pattern lives from it. Press each seam to the outside before the next strip. Lay out the blocks on the floor before you join them, take a photo, and look at it in black and white.
+U: Her favourite colour is green, and the shop is Threadgold's.
+A: Ask them for three greens that differ clearly in how light they are, not only in tone. A little rust or dark red between them keeps it from looking flat. Take a scrap of each with you and look at them by the window. Buy all the cloth for the border at once, from the same roll.
+U: I have 95 pounds for the material.
+A: That works if the back is one wide piece of plain cotton. The filling costs more than people think, so choose that first. Cotton filling lies flat and gets softer with each wash. Look for offers on thread, but do not take the cheapest, as it leaves fluff in the machine and breaks.
+U: Please keep in mind that she is allergic to wool.
+A: Thank you for telling me. Then the filling has to be cotton, bamboo or polyester, and you should read the label, as many blends hide some of it. Thread is usually fine. Do not borrow scraps from an old basket without knowing what they are. Write it on the note for the shop as well.
+U: The wedding is on 21 June.
+A: Then the top should be finished six weeks before. The quilting itself takes longer than sewing the blocks, and the edge takes two evenings by hand. Leave one week in which nothing is planned. If time gets short, a simple pattern of straight lines is quick and looks fine.
+U: How do I put the three layers together?
+A: Tape the back to the floor, face down and flat, but not stretched. Lay the filling on it, then the top. Smooth it from the middle to the edges and pin it every hand's width. It is hard on the knees, so ask someone to help. Then quilt from the middle outwards, never the other way.
+U: What do I do about the corners?
+A: Fold the edging at each corner into a small triangle before you turn, and it will lie flat on both sides. Try it once on a scrap. Sew the front by machine and the back by hand, with small slanted stitches. Good light helps more than good eyes. Take a new needle for it.
+U: They moved the wedding. It will be on 13 September.
+A: That gives you the whole summer, though it is hot under a quilt. Use it for quilting by hand, at least around the middle, because that is what people see. Do not start anything larger. Tell the rest of the family, if they are giving something that belongs to it, such as cushions.
+U: Should I put a label on it?
+A: Yes, on the back, in a corner: who made it, for whom, and the year. Write it with a pen for cloth, or stitch it. Add how to wash it. In fifty years, someone will be glad of it. Some people sew a small pocket there for a letter, which is a nice secret to give away at the party.
+U: How do I wash it before I give it away?
+A: Once, cool, with a cloth that catches colour, and a mild soap. Do not wring it. Dry it flat over two lines or on a clean sheet in the shade. It will wrinkle a little, and that is what makes it look like a quilt and not like a blanket. Do it a week before, not on the day before.
+U: The block needs strips of 38 millimetres.
+A: Cut them a little wider at first and check after sewing one block, because each machine and each hand takes a different seam. A ruler and a rolling cutter are faster and more exact than scissors. Cut across the cloth, several layers at once. Change the blade when it starts to skip threads.
+U: How do I wrap it?
+A: Roll it, do not fold it, so that there are no hard lines. Use a plain sheet or a large scarf in place of paper, with a ribbon in one of the greens. Put a photo of the work in progress into the card. It is heavy, so give it to them at home if you can, and not among all the other parcels.
+Q number | u5 | How many pounds do I have for the material? | 95
+Q name | u4 | What is the name of the shop? | Threadgold / Threadgold's / Threadgolds
+Q changed | u10 | On which date is the wedding now? | 13 September / 13th of September / September 13 | 21 June / 21st of June / June 21
+Q limit | u6 | What is my cousin allergic to? | wool
+Q choice | a2 | Which pattern did we choose for the quilt? | Log Cabin | Flying Geese / Bear's Paw
+Q recent | u13 | How wide are the strips for the block? | 38
+
+== t14 | test | a survey among members
+U: Our sports club wants to ask its members what they need. We have 1,720 members.
+A: You will not hear from all of them, and you do not need to. If a third answers, and from every age group, you know enough. Keep it to ten questions. Decide beforehand what you will do with each answer. If a question changes nothing, leave it out. Who is in charge of it?
+U: Me, with Anselm Groves from the board.
+A: Good, then settle between you who writes and who decides. Two people who both correct the text will still be at it in autumn. Show the questions to five members of different ages, and ask them to think aloud. You will be surprised at how often a clear question is misread.
+U: How do we send it out?
+A: Three ways. A link in a mail is quick and free. A sheet of paper at the training reaches those who never read mails. A phone call to a small, random group gets the most honest answers. You can combine them, but then ask how each person got it, because the answers will differ.
+U: The second way, then.
+A: Good, you will get many answers in one week. Have the trainers hand it out at the start and collect it at the end, face down, in a box. Put pens there. Somebody then has to type it all in, so use boxes to tick instead of open lines, with one free line at the end.
+U: The answers must stay anonymous, we promised that.
+A: Then do not ask for the age and the team and the street together, as that points to one person. Use broad groups. Do not number the sheets. Whoever types them in should not know the handwriting of half the club. Say on top what happens to the sheets afterwards, and then do it.
+U: There is a prize, a voucher of 75 pounds.
+A: A prize helps a little, but it needs a name. Let people put a separate slip into a second box, so that the two are never together. Draw the winner in public, at the summer party. Say when. Keep it modest, or some will fill in three. One sheet for each person, from the trainer's hand.
+U: We want to do it in the week of 6 October.
+A: Avoid a week with matches away from home, as half of them would be missing. Tell the trainers two weeks before and give them the sheets in packs, already counted. Remind them on the day itself. One week is enough, since those who are not reached by then will not be reached in the second.
+U: What do we ask about the courts?
+A: Not whether they are good, but what kept people from playing in the last month: no free time, too far, too dark, too dear, nobody to play with. Let them tick as many as they like. That tells you what to repair. Ask when they would come if the hours were longer, with fixed times to choose from.
+U: How do I ask about money?
+A: Carefully, and near the end. Do not ask whether the fee is too high, because everybody says yes. Give two choices that cost the same: longer hours, or a new floor. Or ask what they would give up first. Say that nothing is decided yet. Leave a box for people who would rather not say.
+U: There is a tournament. We do it in the week of 24 November.
+A: Fine, just look at the holidays and the dark evenings, when some of the older members stay at home. Perhaps ask those by phone. Tell the printer and the trainers. If the sheets are already printed, check that no date is on them. The party has to wait then, or you draw the prize at another event.
+U: How do we count the answers?
+A: One table, one line for each person, one column for each question. Two people type in the same twenty, and you compare, to see how many mistakes there are. Show shares by age group next to each other. Do not make much of a difference of two or three people. Say how many answered.
+U: What do we tell the members afterwards?
+A: Three things that you heard, one thing that you will do at once, and one that you will not do, with the reason. Hang it up where people change their shoes, on one page. Do it within a month. If they hear nothing, the next survey will come back empty, and they will be right.
+U: The printer needs 3 working days.
+A: That is short, so use the time for one last look. Ask for a sample, and try whether a pencil and a pen both work on it. Order a tenth more than you need. Print on one side only, as many people never turn a page over. Keep the file where the next person can find it.
+U: What is the first question?
+A: An easy one that everybody can answer without thinking: how often did you come last month? With four boxes. It wakes people up and it is useful in every table later. Leave questions about age for the end. And begin with one friendly line that says how long it takes. Four minutes is a good promise.
+Q number | u1 | How many members does the club have? | 1,720 / 1720
+Q name | u2 | Who from the board does the survey with me? | Anselm / Groves
+Q changed | u10 | In which week do we do the survey now? | 24 November / 24th of November / November 24 | 6 October / 6th of October / October 6
+Q limit | u5 | What did we promise about the answers? | anonymous / anonymity / anonymously
+Q choice | a3 | Which way of sending out the survey did we choose? | sheet / paper / training | link in a mail / phone call
+Q recent | u13 | How many working days does the printer need? | 3 / three
+
+== t15 | test | a weather station on a roof
+U: I want to build a weather station for the roof of our school. It should report every 10 minutes.
+A: A good rhythm, often enough for a storm and easy on the battery. Decide first what it should measure. Temperature, rain and wind cover most of what pupils ask. Each needs its own place: the thermometer in the shade, the rain gauge level, the wind up high and free. Who will look after it?
+U: The physics club does, led by Hildegard Noakes.
+A: Wonderful, then make her the owner of the plan as well. Let the pupils build two of them, one for the roof and one for the desk, as you will want to try things without a ladder. A notebook next to it, with each change and its date, is worth more than any program.
+U: Which board should we use for it?
+A: Three that pupils can manage. The Pico with wireless is cheap and sips power. An ESP32 has more examples on the internet. A Raspberry Pi is a full computer, easy to program and hungry. For a roof with a battery, look at the power first and at comfort second.
+U: Let us use the second one, there is so much help for it.
+A: Good. Let it sleep between two readings, and it will live for weeks on one charge. Switch the sensors off as well, not only the board. Write the program so that it goes on if the network is gone, and keeps the last readings until it is back. Test that by pulling the plug.
+U: The school gives us 165 pounds.
+A: That covers the board, sensors, a box and a small solar panel, if you make the shade for the thermometer yourselves, from white plates. The wind sensor will be the largest item, so perhaps begin without it. Buy one spare of each cheap part. Something will fall off the roof during the work.
+U: Pupils may not go on the roof, only the caretaker.
+A: Then build it so that he can put it up in one go and in ten minutes. One pole, one plug, nothing to adjust. Agree on hand signs, or phone him from the yard. Everything that needs care should be reachable from below or by radio. Thank him with cake, he will be needed again.
+U: We put it up on 14 March.
+A: Then test it in the yard for two weeks before, day and night. Compare it with a good thermometer and write down the difference. Wrap the plugs well, as water finds every gap. Choose a calm day, and have a second day in reserve. Take a photo of all the cables before the box is closed.
+U: Where do the readings go?
+A: Into a small table on a computer at the school: time, value, sensor. Show it on a screen in the hall, with today, this week and the record. Pupils love records. Make a copy each week. If you want to publish it, there are networks that collect such stations, and they are strict about the place.
+U: How do we check whether it is right?
+A: Look up the nearest official station and compare a whole month, not one day. A steady difference is fine and can be taken off. One that changes with the sun means bad shade. For the rain, pour in a measured glass of water. Write on the screen how exact it is, as that is part of physics.
+U: The caretaker is on leave, so we put it up on 9 May.
+A: That is all right, and the weather is kinder. Use the time to let it run on the desk, as faults like to show up after three weeks. Tell the class that wanted to present it. Check the battery again just before. You could also paint the box white, it makes more difference than you would think.
+U: What if lightning strikes?
+A: It is rare, but a pole on a roof is a good target. Do not make it the highest point, and do not run a cable from it into the building. With radio and a battery there is nothing to lead it inside. Ask the person who looks after the school's lightning rod for a word on it, before it goes up.
+U: What can the younger ones do with it?
+A: Guess first, then look. Each morning a class writes down what it expects for noon, and compares. After a month, they see who guesses better, they or the rule that tomorrow is like today. Let them draw it by hand. A record of clouds, by eye, goes well with it, as the station is blind to them.
+U: It will send on channel 11.
+A: Check what the school's own network uses, because two on the same one get in each other's way. Try it from the roof with a phone before you fix anything. If the signal is weak, move the receiver to a window and not the station. Write the channel on the box, inside the lid, for whoever comes after you.
+U: What do we do in winter?
+A: Look at the battery more often, as it holds less in the cold, and the panel is under snow just then. The rain gauge will freeze, so mark those days as missing and not as zero. That is a lesson of its own. Ask the caretaker to clear the panel when he is up there anyway, not specially.
+Q number | u5 | How many pounds does the school give us? | 165
+Q name | u2 | Who leads the physics club? | Hildegard / Noakes
+Q changed | u10 | On which date do we put the station up now? | 9 May / 9th of May / May 9 | 14 March / 14th of March / March 14
+Q limit | u6 | Who is the only one allowed on the roof? | caretaker
+Q choice | a3 | Which board did we choose? | ESP32 | Pico / Raspberry Pi
+Q recent | u13 | On which channel will it send? | 11 / eleven
+
+== t16 | test | translating a cookbook
+U: I am translating a cookbook from Portuguese. It has 112 recipes.
+A: Then a system matters more than talent. Do five very different ones first and make a list of words from them: every cut, every pot, every verb. After that, the rest goes faster and sounds like one voice. Do you have the cook to ask, or only the book? Some things cannot be guessed.
+U: I can write to the author, Benedita Falcone.
+A: That is a gift. Collect the questions and send them once a week, not one by one. Ask her what she does with her hands, because recipes leave out what everybody at home knows. Ask for photos of the dough. And ask her which three dishes must not go wrong. Test those yourself.
+U: The publisher pays 2,900 euros for all of it.
+A: Divide that by the recipes and then by an honest guess of the hours. If it comes to too little, ask for the cooking tests to be paid on top, or for a share of a second edition. Settle when it is paid: a third at the start is usual. Get it in writing before you do the first page.
+U: How do I treat ingredients that you cannot get here?
+A: There are three ways. Replace them silently with something from the shop here. Keep the original and give a substitute in brackets. Or keep the original and explain all of them in a list at the back. The choice sets the tone of the whole book, so agree on it with the publisher.
+U: The second way, I think.
+A: That serves both kinds of reader, those who hunt for the real thing and those who are hungry. Keep the brackets short and always in the same form. Try each substitute at least once, as some of them ruin a dish. If there is none that works, say so honestly. Readers forgive that.
+U: The deadline is 31 August.
+A: Count how many you can do in a week when nothing goes wrong, and take two thirds of it. Leave the last month for reading it through and for the index. The short texts between the recipes take longest, because they have jokes in them. Do not leave those until the end, when you are tired.
+U: No alcohol in any recipe, the publisher insists.
+A: Then you need a rule for wine and port, as there will be plenty. Grape juice with a little vinegar works in stews, orange juice in cakes. Do not simply cross it out, because the liquid is missing then. Let the author see those changes, as they touch her name. Look for extracts too, some contain it.
+U: How do I convert the measures?
+A: Weigh everything in grams, and give spoons only for small amounts. A cup is not the same everywhere, so find out which one the book means by weighing flour in it. Round to numbers that a kitchen scale can show. Oven heat depends on the fan, so give both. Make one table, and stick to it.
+U: What about the titles of the dishes?
+A: Keep the original name large and put a plain description below it. Names of places and grandmothers stay. If a title is a pun that dies on the way, do not explain it, write a new one that smiles in the same place. Read all the titles in a row at the end, to see whether they sound alike.
+U: Good news, the deadline is 15 November now.
+A: That gives you the autumn, when the vegetables in it are really in season, so cook them. Tell the author and whoever takes the photos. Do not slow down, though, the extra weeks are for the second reading. Put the finished parts away for a month and then look at them with fresh eyes.
+U: How do I check my own work?
+A: Read the recipe to someone who stands in the kitchen and does exactly what you say. Say nothing else. Everything that they ask is a hole in the text. Check that each ingredient in the list is used and that each one that is used is in the list. A search for figures finds most of the slips.
+U: Should I use a machine translation?
+A: For a first draft of the steps, perhaps, if the contract allows it. It will be wrong exactly where it matters: verbs for cutting, names of fish, how long is a while. Never for the stories. Ask the publisher before, and say so if you did. Correcting a poor draft can take longer than writing.
+U: The photos are numbered, the last one is 208.
+A: Then make a list that joins each number to a recipe, today, while you still remember. Mark those that show something you changed, like a glass of wine on the table. Ask who has the rights to them for this edition. Say left and right in captions only after you have seen the page.
+U: What do I send to the publisher first?
+A: Three recipes of different kinds, one of the stories, the table of measures and your list of words. With them, one page on the decisions you took and why. Ask for remarks within two weeks. It is much easier to change a rule now than after a hundred pages. Then go on without waiting.
+Q number | u3 | How many euros does the publisher pay? | 2,900 / 2900
+Q name | u2 | What is the name of the author? | Benedita / Falcone
+Q changed | u10 | What is the deadline now? | 15 November / 15th of November / November 15 | 31 August / 31st of August / August 31
+Q limit | u7 | What may be in none of the recipes? | alcohol
+Q choice | a4 | How did we choose to treat ingredients that you cannot get here? | substitute / brackets | silently / at the back
+Q recent | u13 | What is the number of the last photo? | 208

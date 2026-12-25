@@ -516,6 +516,19 @@ const SEO: Record<string, LessonSeo> = {
       "JSON vs CSV tokens",
     ],
   },
+  "context-engineering": {
+    title: "Context engineering: keep, clear, compact",
+    description:
+      "What to keep of a long chat, when to clear old tool results, where the question goes, and how to test which facts a summary has lost.",
+    keywords: [
+      "context engineering",
+      "context engineering vs prompt engineering",
+      "conversation compaction prompt",
+      "summarize chat history LLM",
+      "clear tool results agent",
+      "few-shot examples vs rules",
+    ],
+  },
   "how-models-learn": {
     title: "How do AI models learn?",
     description:

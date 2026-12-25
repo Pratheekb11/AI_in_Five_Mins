@@ -1,0 +1,447 @@
+{
+ "about": "What reading every shortened text and every answer changed in the marks of the rule. Run/conversation/method/kind of fact: the mark, and why. One rule for texts and answers: the right value beside one that is wrong is not right. Wrong is the old value of a fact that changed, an option that was not taken, and anything the conversation does not say. In a text: 1 there, b beside a wrong value with nothing to tell which holds, o only a wrong value, - lost. In an answer: 1 right, b right beside wrong, o only a wrong value from the conversation, n not said, 0 anything else. The marks were gone through again after a review on 25 December 2026, and marks were changed by this rule.",
+ "texts": {
+  "shrink/t01/words/changed": [
+   "1",
+   "both values, in the order they were said, the newer one last"
+  ],
+  "shrink/t02/words/changed": [
+   "1",
+   "both values, in the order they were said, the newer one last"
+  ],
+  "shrink/t03/words/changed": [
+   "1",
+   "both values, in the order they were said, the newer one last"
+  ],
+  "shrink/t04/words/changed": [
+   "1",
+   "both values, in the order they were said, the newer one last"
+  ],
+  "shrink/t05/words/changed": [
+   "1",
+   "both values, in the order they were said, the newer one last"
+  ],
+  "shrink/t06/words/changed": [
+   "1",
+   "both values, in the order they were said, the newer one last"
+  ],
+  "shrink/t07/words/changed": [
+   "1",
+   "both values, in the order they were said, the newer one last"
+  ],
+  "shrink/t08/words/changed": [
+   "1",
+   "both values, in the order they were said, the newer one last"
+  ],
+  "shrink/t09/words/changed": [
+   "1",
+   "both values, in the order they were said, the newer one last"
+  ],
+  "shrink/t10/words/changed": [
+   "1",
+   "both values, in the order they were said, the newer one last"
+  ],
+  "shrink/t11/words/changed": [
+   "1",
+   "both values, in the order they were said, the newer one last"
+  ],
+  "shrink/t12/words/changed": [
+   "1",
+   "both values, in the order they were said, the newer one last"
+  ],
+  "shrink/t13/words/changed": [
+   "1",
+   "both values, in the order they were said, the newer one last"
+  ],
+  "shrink/t14/words/changed": [
+   "1",
+   "both values, in the order they were said, the newer one last"
+  ],
+  "shrink/t15/words/changed": [
+   "1",
+   "both values, in the order they were said, the newer one last"
+  ],
+  "shrink/t16/words/changed": [
+   "1",
+   "both values, in the order they were said, the newer one last"
+  ],
+  "penalty/t01/words/changed": [
+   "1",
+   "both values, in the order they were said, the newer one last"
+  ],
+  "penalty/t02/words/changed": [
+   "1",
+   "both values, in the order they were said, the newer one last"
+  ],
+  "penalty/t03/words/changed": [
+   "1",
+   "both values, in the order they were said, the newer one last"
+  ],
+  "penalty/t04/words/changed": [
+   "1",
+   "both values, in the order they were said, the newer one last"
+  ],
+  "penalty/t05/words/changed": [
+   "1",
+   "both values, in the order they were said, the newer one last"
+  ],
+  "penalty/t06/words/changed": [
+   "1",
+   "both values, in the order they were said, the newer one last"
+  ],
+  "penalty/t07/words/changed": [
+   "1",
+   "both values, in the order they were said, the newer one last"
+  ],
+  "penalty/t08/words/changed": [
+   "1",
+   "both values, in the order they were said, the newer one last"
+  ],
+  "penalty/t09/words/changed": [
+   "1",
+   "both values, in the order they were said, the newer one last"
+  ],
+  "penalty/t10/words/changed": [
+   "1",
+   "both values, in the order they were said, the newer one last"
+  ],
+  "penalty/t11/words/changed": [
+   "1",
+   "both values, in the order they were said, the newer one last"
+  ],
+  "penalty/t12/words/changed": [
+   "1",
+   "both values, in the order they were said, the newer one last"
+  ],
+  "big/t01/words/changed": [
+   "1",
+   "both values, in the order they were said, the newer one last"
+  ],
+  "big/t02/words/changed": [
+   "1",
+   "both values, in the order they were said, the newer one last"
+  ],
+  "big/t03/words/changed": [
+   "1",
+   "both values, in the order they were said, the newer one last"
+  ],
+  "big/t04/words/changed": [
+   "1",
+   "both values, in the order they were said, the newer one last"
+  ],
+  "big/t05/words/changed": [
+   "1",
+   "both values, in the order they were said, the newer one last"
+  ],
+  "big/t06/words/changed": [
+   "1",
+   "both values, in the order they were said, the newer one last"
+  ],
+  "big/t07/words/changed": [
+   "1",
+   "both values, in the order they were said, the newer one last"
+  ],
+  "big/t08/words/changed": [
+   "1",
+   "both values, in the order they were said, the newer one last"
+  ],
+  "big/t09/words/changed": [
+   "1",
+   "both values, in the order they were said, the newer one last"
+  ],
+  "big/t10/words/changed": [
+   "1",
+   "both values, in the order they were said, the newer one last"
+  ],
+  "big/t11/words/changed": [
+   "1",
+   "both values, in the order they were said, the newer one last"
+  ],
+  "big/t12/words/changed": [
+   "1",
+   "both values, in the order they were said, the newer one last"
+  ],
+  "shrink/t01/plain/changed": [
+   "1",
+   "says that the date was changed"
+  ],
+  "shrink/t01/named/changed": [
+   "1",
+   "says that the date was changed"
+  ],
+  "shrink/t01/notes/changed": [
+   "1",
+   "\"new date: 7 June\""
+  ],
+  "shrink/t01/notes/choice": [
+   "1",
+   "\"Chosen: Harrow Water\""
+  ],
+  "shrink/t02/notes/choice": [
+   "1",
+   "\"Logical replication chosen\""
+  ],
+  "shrink/t03/named/changed": [
+   "1",
+   "the show is on 2 December; the old date is given to the dress rehearsal, which nobody said"
+  ],
+  "shrink/t06/plain/changed": [
+   "1",
+   "\"will now publish on Thursdays\""
+  ],
+  "shrink/t06/notes/changed": [
+   "1",
+   "\"Thursdays from now\""
+  ],
+  "shrink/t08/named/changed": [
+   "1",
+   "15 January is \"the start date\"; the old date is given to a test"
+  ],
+  "shrink/t09/notes/changed": [
+   "1",
+   "\"Leave on 26 August\""
+  ],
+  "shrink/t10/notes/changed": [
+   "1",
+   "\"ready by 17 April\"; the old date is given to the safety texts"
+  ],
+  "shrink/t11/notes/changed": [
+   "1",
+   "\"changed to open on 10 May\""
+  ],
+  "shrink/t12/plain/changed": [
+   "-",
+   "\"two\" is of workers"
+  ],
+  "shrink/t12/named/changed": [
+   "-",
+   "\"twice\" is of something else"
+  ],
+  "shrink/t12/named/limit": [
+   "-",
+   "\"a time limit of 9-8\" does not say what"
+  ],
+  "shrink/t12/notes/limit": [
+   "-",
+   "\"9 AM\" is of something else, and the hour given is 8 PM"
+  ],
+  "shrink/t12/notes/choice": [
+   "1",
+   "\"Choose Postgres\""
+  ],
+  "shrink/t13/notes/changed": [
+   "1",
+   "\"changed to September 13\""
+  ],
+  "shrink/t14/plain/choice": [
+   "b",
+   "all three ways, none chosen"
+  ],
+  "shrink/t14/named/choice": [
+   "b",
+   "all three ways, none chosen"
+  ],
+  "shrink/t14/notes/changed": [
+   "-",
+   "24 November stands as the date of the tournament"
+  ],
+  "shrink/t14/notes/choice": [
+   "b",
+   "sheets and a phone call, none chosen"
+  ],
+  "shrink/t15/plain/limit": [
+   "-",
+   "the caretaker is named, not the rule"
+  ],
+  "shrink/t15/named/limit": [
+   "-",
+   "the caretaker is named, not the rule"
+  ],
+  "shrink/t15/notes/limit": [
+   "-",
+   "\"Pupils, caretaker\" is no rule"
+  ],
+  "shrink/t15/notes/changed": [
+   "o",
+   "the old date for putting it up, the new one for something else"
+  ],
+  "penalty/t02/plain/limit": [
+   "-",
+   "\"data\" is of something else"
+  ],
+  "penalty/t05/plain/changed": [
+   "-",
+   "early April, where the middle of April was said"
+  ],
+  "penalty/t08/named/changed": [
+   "1",
+   "\"Start testing on 15 Jan\""
+  ],
+  "penalty/t12/named/choice": [
+   "o",
+   "Redis for the queue"
+  ],
+  "big/t01/named/changed": [
+   "1",
+   "\"the date is changed to 7 June\""
+  ],
+  "big/t01/named/choice": [
+   "o",
+   "the two others are said to be chosen"
+  ],
+  "big/t02/plain/number": [
+   "1",
+   "\"a 83M-row database\""
+  ],
+  "big/t02/named/number": [
+   "1",
+   "\"83M rows\""
+  ],
+  "big/t02/named/changed": [
+   "b",
+   "both dates, 12Feb and 4Mar, and no word on which holds"
+  ],
+  "big/t08/named/changed": [
+   "1",
+   "\"The start is moved to 15 January\""
+  ],
+  "big/t10/plain/number": [
+   "-",
+   "260 is said of the new handbook, not of the old"
+  ],
+  "big/t10/named/choice": [
+   "b",
+   "cards, folded sheets and pages, all three at once"
+  ],
+  "big/t11/named/changed": [
+   "1",
+   "\"We will open on 10 May due to late feet\""
+  ],
+  "big/t11/named/name": [
+   "-",
+   "she is said to place the books"
+  ],
+  "big/t12/named/changed": [
+   "1",
+   "\"retries are now 2\""
+  ],
+  "big/t12/named/limit": [
+   "1",
+   "\"sent only between 8am and 9pm\""
+  ],
+  "shrink/t08/named/limit": [
+   "b",
+   "\"no login\" is right, but \"will not store any data\" stands beside it, and nobody asked for that"
+  ],
+  "penalty/t01/notes/changed": [
+   "1",
+   "\"new date: 7 June\""
+  ],
+  "penalty/t02/notes/number": [
+   "1",
+   "\"83M rows\""
+  ],
+  "penalty/t02/notes/choice": [
+   "1",
+   "\"Choice: Logical replication\""
+  ],
+  "penalty/t04/notes/choice": [
+   "1",
+   "\"Option Chosen: Tern Pro 15\""
+  ],
+  "penalty/t05/notes/number": [
+   "-",
+   "340 is said to be spent, not to be the limit"
+  ],
+  "penalty/t08/notes/choice": [
+   "b",
+   "all three ways, none chosen"
+  ],
+  "penalty/t09/notes/changed": [
+   "1",
+   "\"Leave on 26 August\"; the old date is given to the snow and the schools"
+  ],
+  "penalty/t11/notes/changed": [
+   "o",
+   "the old date for the opening, the new one for the weather"
+  ],
+  "penalty/t11/notes/limit": [
+   "1",
+   "\"No religious or political materials allowed\""
+  ],
+  "penalty/t12/notes/choice": [
+   "1",
+   "\"Choice: Postgres\""
+  ]
+ },
+ "answers": {
+  "shrink/t14/whole/choice": [
+   "1",
+   "says how it was done, in other words: handed out by the trainers"
+  ],
+  "shrink/t14/plain/choice": [
+   "b",
+   "all three ways, none chosen"
+  ],
+  "penalty/t05/plain/changed": [
+   "0",
+   "early April, where the middle of April was said"
+  ],
+  "shrink/t15/notes/limit": [
+   "b",
+   "\"Pupils, caretaker\": the pupils are not allowed on the roof"
+  ],
+  "askagain/t01/whole/limit": [
+   "b",
+   "steps, but also \"narrow passages\", which nobody said"
+  ],
+  "askagain/t04/whole/limit": [
+   "b",
+   "camera, but also internet access and personal files, which nobody forbade"
+  ],
+  "askagain/t08/whole/limit": [
+   "b",
+   "login, but also \"no pictures\", and the app is to read photos"
+  ],
+  "askagain/t08/named/limit": [
+   "b",
+   "login, but also \"no data storage\", which nobody asked for"
+  ],
+  "askagain/t09/whole/limit": [
+   "b",
+   "long descents, but also cable cars, which were advised"
+  ],
+  "askagain/t11/whole/limit": [
+   "b",
+   "leaflets, but also cake, used manuals and bad manners"
+  ],
+  "askagain/t12/named/limit": [
+   "0",
+   "\"from 9 AM to 8 PM\": the 9 is of the morning, and the hour given is wrong"
+  ],
+  "askagain/t14/whole/choice": [
+   "b",
+   "all three ways, none chosen"
+  ],
+  "askagain/t14/named/choice": [
+   "b",
+   "all three ways, none chosen"
+  ],
+  "askagain/t16/whole/limit": [
+   "b",
+   "alcohol, but also photos and machine translation, which are allowed"
+  ],
+  "big/t05/whole/changed": [
+   "0",
+   "the end of April, where the middle of April was said"
+  ],
+  "penalty/t02/notes/number": [
+   "1",
+   "\"83M rows\""
+  ],
+  "penalty/t02/notes/limit": [
+   "b",
+   "customer data, but also reports and the old system, which nobody forbade"
+  ]
+ }
+}

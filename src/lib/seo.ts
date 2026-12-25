@@ -503,6 +503,19 @@ const SEO: Record<string, LessonSeo> = {
       "chat template mismatch",
     ],
   },
+  "context-window": {
+    title: "Context window: budget, cost, lost facts",
+    description:
+      "How many tokens real text takes, how to budget a context window, why a long chat costs more each turn, and how to test whether a model loses facts.",
+    keywords: [
+      "context window explained",
+      "lost in the middle LLM",
+      "how many tokens is my text",
+      "token budget LLM",
+      "context length cost",
+      "JSON vs CSV tokens",
+    ],
+  },
   "how-models-learn": {
     title: "How do AI models learn?",
     description:

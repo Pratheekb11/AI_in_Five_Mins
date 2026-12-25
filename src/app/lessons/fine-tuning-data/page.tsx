@@ -399,7 +399,7 @@ export default function FineTuningDataLesson() {
         ))}
       </dl>
       <p className="border-ink/20 border-t pt-3 text-[0.9375rem] leading-snug">
-        <strong>Next: building with it.</strong> That is the end of changing a model. You can train one, tune it, shrink it and feed it well. From here the model stays as it is, and the work is what you put in front of it: how much text fits, what each token costs, and why a fact in the middle of a long prompt can get lost. The context window, as an engineer sees it.
+        <strong>Next: building with it.</strong> That is the end of changing a model. You can train one, tune it, shrink it and feed it well. From here the model stays as it is, and the work is what you put in front of it: how much text fits, what each token costs, and whether the model finds what is in there. The context window, as an engineer sees it.
       </p>
     </section>
   );

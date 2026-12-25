@@ -6,7 +6,7 @@ have evaluated, in 32 chapters across six parts.
 Working rule: one chapter at a time, shipped whole. When a chapter is live,
 tick its box and strike its title, like this: `- [x] ~~Chapter title~~`.
 
-Last updated: 2026-12-24.
+Last updated: 2026-12-25.
 
 ---
 
@@ -426,9 +426,23 @@ Karpathy's *Zero to Hero* path, made playable.
 
 ## Part 4. Building with LLMs
 
-- [ ] **19. The context window, as an engineer**: budget, cost, lost in the middle
-  - Builds on `context-is-everything`. Study: Liu et al. 2023 (2307.03172);
-    IBM, *Context Window* (`-QVoIxEpFkM`).
+- [x] ~~**19. The context window, as an engineer**~~ `context-window` *(shipped 2026-12-25)*
+  - Idea: tokens in 17 real texts with three tokenizers; Liu's two tasks, a list
+    of keys and questions over passages, on Qwen2.5-0.5B with the wanted fact at five
+    places and two lengths, part of it again on the 1.5B; what length costs in
+    seconds and bytes; a 15-turn chat, sent whole and cut.
+  - Reel: one window, what shares it, room for the answer, and the next call.
+  - Game: *Pack the Window.* A table takes 2.7 times the tokens in indented JSON.
+    In a list of 60 the model finds the first key always, the middle one 57 times in
+    100. Asking first as well cures the list, and with 15 passages did not
+    help in the middle in any check. A chat of 8,287 tokens sends 60,142.
+  - In the folds: 5 passages against 15 with the right one in the same place, the orders
+    a real search gives, the second model, timings, what programs do when the window
+    is full, answers cut short, and why a fact gets lost, measured and proposed.
+  - Monday takeaway: write the budget down, count, leave out what does not help, move
+    one fact and see.
+  - Study: Liu et al. 2023 (2307.03172); RULER (2404.06654); NoLiMa (2502.05167);
+    IBM, *Context Window* (`-QVoIxEpFkM`, not watched).
 - [ ] **20. Context engineering**: what goes in, in what order, and what gets
   compacted
   - Study: Anthropic, *Effective context engineering for AI agents*; Lamis

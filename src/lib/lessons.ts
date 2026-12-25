@@ -754,6 +754,26 @@ export const LESSONS: Lesson[] = [
       try: "Run the script from this chapter on your own file. Look at how many held-out rows have a relative in training, and score those apart from the rest. Then train on a quarter, half and all of your good rows, with a few seeds each: if the loss is still falling at the last step, more rows of the same kind will probably help.",
     },
   },
+  {
+    slug: "context-window",
+    track: "engineer",
+    number: 19,
+    title: "The context window, as an engineer",
+    standfirst:
+      "Everything a model knows about your task has to fit into one block of text, paid for by the token, on every call. Pack it: what form the facts take, where they stand, and what a chat adds up to.",
+    nugget: "The window holds all of it: instructions, history, documents, question and answer. Count it with the model’s own tokenizer, send it again on every call, and do not assume that what is in there gets used.",
+    machine: "Pack the Window",
+    minutes: 7,
+    ink: "blue",
+    status: "ready",
+    feynman: "Your assistant works well in short chats and goes wrong in long ones with many documents. What shares its window, what does each call send, and how would you find out whether it loses facts?",
+    habit: {
+      kicker: "Next time you send a long prompt",
+      line: "Before you add another document: count the tokens, keep room for the answer, and ask whether the document helps. Then move one fact to the start, the middle and the end, with the same questions each time, and see whether your model still finds it.",
+      instead: "The window is a million tokens, so paste everything in.",
+      try: "Collect 60 to 100 questions whose answers you know, with the passages your search returns for each. The script from this chapter asks them with few passages and with all, the right one at different places. Keep the setting that costs less, unless another is better by more than luck.",
+    },
+  },
 
 
   // --------------------------------------------------------- down the rabbit hole --

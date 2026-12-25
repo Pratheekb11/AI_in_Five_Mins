@@ -1840,3 +1840,103 @@ script).
   - Twelve minutes into the first round, before any spoilt set was seen, for time: what the
     script's header lists.
   No other threshold is in use beyond the plans'.
+
+## window.json (chapter 19, The context window, as an engineer)
+
+`node data/scripts/build-window.mjs`, after `data/scripts/context-window.py`
+(its header holds the plan, written before any run that counts, a follow-up
+planned later, and the commands). Every run is cached in
+`data/raw/cache/window/` (gitignored) and was made once. The page and the tests
+read only this file. It ships token counts, one mark a question and arm,
+timings, and words of one chat that we wrote and a model answered. No question,
+passage or answer from the passage test is shipped; the page tells one of them
+(the neutron) in its own words.
+
+- **Time.** Speed tests and pilots about 50 minutes, the planned runs about 2 hours
+  10 (screen 11, documents 47, lookup 17, second model 24, chat 26, clock 7), five
+  follow-ups about 65 minutes, and after a review a sixth of 19 minutes: some four and a half
+  hours, against about two planned. The chat's answers were
+  four times as long as expected, and the follow-ups were not in the plan.
+- **Cuts made for time, before any answer was read.** The plan went from 100
+  questions, 80 objects and 50 of each for the second model to 80, 60 and 40, then
+  each part got a time limit. The limits stopped the documents at 66 questions, and the
+  second model at 37 questions and 32 objects. Every place has the same ones.
+- **Pilot** (8 questions, 10 objects, never reported): changed the lengths from
+  10 and 20 passages to 5 and 15; brought in the screen; raised the room for a
+  lookup from 24 to 60 tokens, because longer sentences were cut before the value
+  and right answers counted as misses.
+- **Sources of the texts.** Liu and others' file of questions with 30
+  passages each (github.com/nelson-liu/lost-in-the-middle, MIT);
+  WMT24++ (google/wmt24pp, Apache 2.0) for news in nine languages; Palmer
+  Penguins (CC0); Alice (public domain); `textwrap.py` from Python; tokenizers of
+  Qwen2.5, Mistral 7B v0.3, and GPT-4o through `gpt-tokenizer` (o200k_base).
+  FLORES-200 needs an account's agreement on Hugging Face and was not used.
+- **Models.** Qwen2.5-0.5B-Instruct and 1.5B-Instruct as published, bfloat16,
+  likeliest next token, their own chat template with its default system line.
+- **Screen.** Questions the 0.5B gets right with the right passage alone (115 of
+  154 tried) and wrong with none (16 were right with none): 100, the first 66 used. So the
+  shares are not Liu's shares; the second model gets questions picked for the first.
+- **Lookup**, found of 60, by place. 20 pairs (1, 5, 10, 15, 20): 60, 52, 46, 34,
+  52. 60 pairs (1, 15, 30, 45, 60): 60, 33, 34, 40, 45. Asked before as well: 60, 59, 60 and 59,
+  59, 56 (first, middle, last). Shape by the plan's rule: start-heavy at 20, U at 60.
+- **Documents**, right of 66. 5 passages: 36, 34, 32, 33, 33. 15 (1, 3, 8, 13, 15): 24,
+  18, 18, 10, 24. Shape by the plan's rule, which looks at first, middle and last
+  only: flat at both. That is not "no difference": with 15 the place matters by one test over all five
+  places (next line). Asked before as well: 40, 10, 15. Place 3 of 5
+  against 3, 8 and 13 of 15: +21, +21, +33 points, all clear.
+- **Does the place matter at all**, added after a review: each question's marks dealt to its places at
+  random, 100,000 deals, seed 19, the statistic the sum of squares of right answers a place. The share of
+  deals at least as uneven: 15 passages 0.0029 (wider count 0.0016), 5 passages 0.94 (0.91). Place 13
+  against 1 is -21 points (-33 to -9), against 15 -21 (-32 to -10): picked out after seeing the data.
+- **Orders by all-MiniLM-L6-v2** (right passage first for 23 of 66, in the best
+  five for 46): 15 best first 18, best last 21; 5 best first 25, best last 29. The one clear
+  difference among them, 5 best last against 15 best first (+17, 2 to 30), changes two things at
+  once and is not clear by the wider count below (+14, -1 to 27); the page says so. Asking first
+  as well did not split neatly by where the search put the right passage: with 15, 11 to 13 of 23 where it came
+  first and 7 to 9 of 43 elsewhere; with 5, 14 to 17 and 11 to 8. An explanation built on that was taken out.
+- **Follow-up**, planned after the documents had been read: asked first as well,
+  15 best first 22 (+6, -4 to 16), 5 best first 25 (0, -10 to 10).
+- **Checks of the settings**, planned one by one after our own download script disagreed with
+  the page (plans and hours in the header). List of 60, asked after, first, middle, last of 60: Liu's
+  layout 60, 34, 45; one pair a line 60, 31, 44; repetition penalty 1.1 (the model's own published
+  setting) 60, 46, 52; both 60, 46, 52. First beats middle clearly in all four, last beats
+  middle only without the penalty. Asked before as well, one pair a line: 59, 59, 55, and with the
+  penalty 60, 55, 59. Documents with the penalty, of 66: 5/3 29, 15/3 14 (+23, 9 to 35); 15/8 18,
+  asked before as well 12 (-9, -20 to 2). Asked before as well on the 1.5B, 34 questions: 20, 12, 14
+  against asked after: 0, -6, -12 points, all could be luck. The rule for keeping mission 3 was
+  that the fall in the middle goes the same way in both checks. After a review its options were
+  reworded: "it hardly moves" could be defended where the fall may be luck, so the right one now says that asking
+  first finds no more than before, which holds in all four checks.
+- **Batches.** Prompts of the same length were answered together, and in bfloat16 that changes some
+  answers. A first comparison found 1 of 20; a reviewer found more, so the sixth follow-up ran the list of 60 one
+  prompt at a time, of 60: first 60, middle 26 (34 together), last 45; asked before as well 58, 57, 55. The middle
+  one at a time in float32: 32. 15 passages, middle, of 66: 17 (18 together), asked before as well 11 (10):
+  -9 points (-18 to -0.3). Every conclusion holds; the height of the middle does not, so the page
+  gives its range over all settings, 43% to 77%, next to 57%.
+- **Second model.** 15 passages, of 37: 21, 15, 19; first against middle +16 (1 to 30), and with
+  the wider count +11 (-6 to 27), so the page calls it a leaning.
+  60 pairs, of 32: 32, 26, 29; +19 (4 to 35).
+- **Score.** Liu's: the first line, tidied, contains an accepted answer. We read
+  about 50 misses. About one in eight was right in another form ("1952 to 1953").
+  A wider count (every word and figure of an accepted answer is there, small
+  words left out) was then added: 0 to 3 more an arm. Every "clear" on the page
+  stays clear, except the second model's with passages. The lookup's misses were read too: none was cut off.
+- **Intervals.** Newcombe's method 10 for paired shares, 95%, no correction for the
+  number of comparisons (the page counts them in its code). Newcombe's
+  paper itself was not opened. The intervals speak for other questions
+  of the kind, not for other models or wordings. One wording of each prompt was used, Liu's.
+- **Chat.** 15 questions of ours. Room for 700 tokens; 5 answers ran into it, with
+  no repetition penalty. With the model's own 1.1, turn 1 was still cut at 700 and turn 5 ended by itself at 366. The cut
+  history follows Ollama's `chatPrompt` (server/prompt.go, read December 2026); we ran the rule,
+  not Ollama. One chat, five questions about it.
+- **Facts in the instructions.** Run last (plan in the header), to test the page's own advice: the same cut chat with the
+  facts of turn 1 in one sentence of the system message, 5 of 5 right against 0 of 5.
+- **Clock.** One rented 4-core machine; five rounds, median and range. The slowest round took up
+  to 2.3 times as long as the fastest, the median up to 2.3 times too.
+- **Set after seeing results.** The bands for the right answers of missions 1
+  (1.75 and 2.5 times) and 4 (5 and 10 times); which contrasts became missions; the wider
+  count; the six follow-ups; the wording of mission 3; the test over all five places. The page says so for the
+  missions, and marks the comparisons with place 13 as picked out afterwards.
+- **Not opened or not reached.** Newcombe's paper, the IBM video, and the pages of Google, OpenAI's platform and
+  Ollama on window sizes (blocked here); the window sizes on the page come from the two models' own config
+  files and Anthropic's model page, read 25 December 2026.

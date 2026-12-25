@@ -81,4 +81,13 @@ describe("game data", () => {
     expect(texts).toHaveLength(16);
     expect(texts.filter((t) => BLOCKED.test(t) || INFIX.test(t) || SENSITIVE.test(t))).toEqual([]);
   });
+
+  it("window.json: nothing shown is offensive or names a religion, a people or worse", () => {
+    /* Chapter 19 ships marks and counts, and words of one chat about a day out that we wrote and a model answered. */
+    const SENSITIVE = /\b(zionis|jew|juda|muslim|islam|christian|catholic|hindu|buddhis|sikh|hitler|holocaust|genocide|terror|jihad|isis\b|anal\b|erotic|swastika|racis|negro|kkk|slave|suicid|lesbian|gay|sex|naked|nude|drug|cocaine|heroin|murder|putin|trump|biden|israel|palestin|gaza|arab|mexican|african|chinese|indian|russian)\w*/i;
+    const d = JSON.parse(readFileSync("public/data/window.json", "utf8")) as { chat: { first: { q: string; a: string }[]; third: string; recall: { q: string; full: string; cut: string; pinned: string }[]; room: { asked: string; text: string } } };
+    const texts = [...d.chat.first.flatMap((t) => [t.q, t.a]), d.chat.third, ...d.chat.recall.flatMap((r) => [r.q, r.full, r.cut, r.pinned]), d.chat.room.asked, d.chat.room.text];
+    expect(texts.length).toBeGreaterThan(20);
+    expect(texts.filter((t) => BLOCKED.test(t) || INFIX.test(t) || SENSITIVE.test(t))).toEqual([]);
+  });
 });

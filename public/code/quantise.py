@@ -104,7 +104,10 @@ def loss(w, ids):
 from tokenizers import Tokenizer
 text = open(book, encoding="utf-8").read().replace("\r", "")
 text = text[text.index("\n", text.index("*** START")):text.index("*** END")]
-tokens = np.array(Tokenizer.from_file(vocab).encode(re.sub(r"\s+", " ", text).strip()).ids)
+tokenizer = Tokenizer.from_file(vocab)
+if hasattr(tokenizer, "compile"):  # version 1 of the library wants this, earlier ones do not know it
+    tokenizer = tokenizer.compile()
+tokens = np.array(tokenizer.encode(re.sub(r"\s+", " ", text).strip()).ids)
 gap = (len(tokens) - 257) // 23
 chunks = [tokens[i * gap:i * gap + 257] for i in np.linspace(0, 23, args.chunks).round().astype(int)]
 before = np.array([loss({}, c) for c in chunks])

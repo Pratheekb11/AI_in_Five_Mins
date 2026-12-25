@@ -307,8 +307,9 @@ export function GameShell({
     else if (mood === "wince") setTimeout(() => showReaction("fooled"));
     // A quick reader can be right again inside the 4.5 seconds a "not that one"
     // stays up, and it must not sit beside a right answer.
+    // Nor beside the next question, which is what "think" brings.
     // Only that line goes: a streak remark arrives on a right answer too.
-    else if (mood === "cheer") setTimeout(() => setReaction((r) => (r === missLine.current ? null : r)));
+    else if (mood === "cheer" || mood === "think") setTimeout(() => setReaction((r) => (r === missLine.current ? null : r)));
   }, [phase, mood, beatenBest, showReaction]);
 
   // A streak is a run across several rounds, not a single mood change, so it

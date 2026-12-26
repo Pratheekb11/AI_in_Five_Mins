@@ -854,6 +854,26 @@ export const LESSONS: Lesson[] = [
       try: "Put 50 questions about your own notes in a file, each with its answer. The script from this chapter runs them four ways: from memory, one search, two searches, and as an agent. Read ten of the agent's runs where it was wrong.",
     },
   },
+  {
+    slug: "first-agent",
+    track: "engineer",
+    number: 24,
+    title: "Build your first agent, and read what it did",
+    standfirst:
+      "Under a hundred lines of plain Python: a library, a search, a call to a model, a loop and two reasons to stop. We ran it on a folder of made-up notes, read each run, changed one thing at a time, and measured the knobs on a hundred questions.",
+    nugget: "An agent is a short loop you can read. Record every message it sends and gets, read the runs that went wrong, change one thing, and measure the change on many questions, not on the one you watched.",
+    machine: "Tune the Loop",
+    minutes: 8,
+    ink: "blue",
+    status: "ready",
+    feynman: "Your agent gave a confident wrong date in a demo. What would you look at in its record of the run, and what would you need before you believed a fix worked?",
+    habit: {
+      kicker: "Next time your agent gets one wrong",
+      line: "Open its record of the run before you touch the prompt: what did it search for, what came back, and where did it stop? Change one thing, then run the change on fifty questions, not only on the one that failed.",
+      instead: "Add another sentence to the prompt and try the same question again.",
+      try: "Run the script from this chapter on a folder of your own notes with --trace, on five questions you know the answers to. Read every message of the runs it got wrong, and write down, for each, where it went wrong.",
+    },
+  },
 
 
   // --------------------------------------------------------- down the rabbit hole --

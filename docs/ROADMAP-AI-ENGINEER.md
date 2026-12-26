@@ -503,7 +503,13 @@ Karpathy's *Zero to Hero* path, made playable.
     got 26 against 37 with one search (2 paragraphs a search against 3).
   - Study: Anthropic, *Building effective agents*; *Building more effective AI
     agents* (`uhJJgc-0iTQ`); ReAct (2210.03629).
-- [ ] **24. Build your first agent**: about 50 lines, with a real recorded trace
+- [x] ~~**24. Build your first agent**~~ `first-agent` *(shipped 2026-12-26, after a brutal review)*: under a hundred lines, with real recorded traces
+  - Four real runs of the script with Qwen2.5-3B on made-up notes, one change
+    each, read message by message: every run searched once, and none found the
+    lease's length. On 100 HotpotQA questions, limits of 2 or 12 searches, no
+    error message, no titles, or 3 paragraphs a search changed no right answer
+    clearly (26 to 30 of 100); 3 paragraphs doubled the runs that saw both facts
+    (16 to 31) without more right answers.
 - [ ] **25. Memory**: short-term, long-term, summaries; why memory makes answers
   better, and when it makes them worse
 - [ ] **26. Skills, MCP, and progressive disclosure**

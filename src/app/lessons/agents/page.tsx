@@ -209,7 +209,7 @@ export default function AgentsLesson() {
         </li>
       </ol>
       <p className="border-ink/20 border-t pt-3 text-[0.9375rem] leading-snug">
-        <strong>Next: build one.</strong> The whole loop in about fifty lines of your own, with a real run read line by line.
+        <strong>Next: build one.</strong> The whole loop in under a hundred lines of your own, with real runs read message by message.
       </p>
     </section>
   );

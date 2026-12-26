@@ -91,6 +91,15 @@ describe("game data", () => {
     expect(texts.filter((t) => BLOCKED.test(t) || INFIX.test(t) || SENSITIVE.test(t))).toEqual([]);
   });
 
+  it("agent-parts.json: nothing shown is offensive or names a religion, a people or worse", () => {
+    /* Chapter 24 ships four recorded runs over three made-up notes files, and the notes. */
+    const SENSITIVE = /\b(zionis|jew|juda|muslim|islam|christian|catholic|hindu|buddhis|sikh|hitler|holocaust|genocide|terror|jihad|isis\b|anal\b|erotic|swastika|racis|negro|kkk|slave|suicid|lesbian|gay|sex|naked|nude|drug|cocaine|heroin|murder|putin|trump|biden|israel|palestin|gaza|arab|mexican|african|chinese|indian|russian)\w*/i;
+    const d = JSON.parse(readFileSync("public/data/agent-parts.json", "utf8")) as { runs: { content: string; call?: string }[][]; notes: string[] };
+    const texts = [...d.runs.flat().flatMap((m) => [m.content, m.call ?? ""]), ...d.notes];
+    expect(texts.length).toBeGreaterThan(20);
+    expect(texts.filter((t) => BLOCKED.test(t) || INFIX.test(t) || SENSITIVE.test(t))).toEqual([]);
+  });
+
   it("agents.json: nothing shown is offensive or names a religion, a people or worse", () => {
     /* Chapter 23 ships one agent run (a question, a search, a paragraph cut short, the answer) and six questions with what each way answered. */
     const SENSITIVE = /\b(zionis|jew|juda|muslim|islam|christian|catholic|hindu|buddhis|sikh|hitler|holocaust|genocide|terror|jihad|isis\b|anal\b|erotic|swastika|racis|negro|kkk|slave|suicid|lesbian|gay|sex|naked|nude|drug|cocaine|heroin|murder|putin|trump|biden|israel|palestin|gaza|arab|mexican|african|chinese|indian|russian)\w*/i;

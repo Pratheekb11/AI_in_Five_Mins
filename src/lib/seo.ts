@@ -568,6 +568,19 @@ const SEO: Record<string, LessonSeo> = {
       "when to use an AI agent",
     ],
   },
+  "first-agent": {
+    title: "Build your first AI agent in Python",
+    description:
+      "A working agent in under a hundred lines of Python: a search tool, a loop and two reasons to stop. Real recorded runs, read message by message, and what fixes did.",
+    keywords: [
+      "build an AI agent in Python",
+      "simple LLM agent loop",
+      "agent tool calling example",
+      "debug an AI agent trace",
+      "agent max iterations",
+      "agent from scratch",
+    ],
+  },
   "how-models-learn": {
     title: "How do AI models learn?",
     description:

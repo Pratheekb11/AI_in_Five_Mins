@@ -3,7 +3,8 @@ What an agent is: a model, tools, a loop and a reason to stop, against fixed wor
 questions. Also the runs behind chapter 24 (the agent's parts, one at a time).
 
 AI engineer, chapters 23 and 24. Writes small files to data/raw/cache/agents/;
-data/scripts/build-agents.mjs gathers them into public/data/agents.json (and agent-parts.json).
+data/scripts/build-agents.mjs gathers them into public/data/agents.json, and
+data/scripts/build-agent-parts.mjs into public/data/agent-parts.json.
 
 THE PLAN, written on 26 December 2026 before any run that counts. Before it: no run; the speed of
 the 1.5B on tool calls was measured for chapter 22 (about 5 seconds a call with a 260-token prompt).
@@ -50,14 +51,16 @@ the 1.5B on tool calls was measured for chapter 22 (about 5 seconds a call with 
   on it. The 3B searched in each of its first 20. Chapter 24's parts therefore run on the 3B, on the
   same first 100 questions, each against the 3B agent arm. Nothing else changes.
 
-  ADDED on 26 December 2026 at 12:40 UTC, after a review of chapter 23 and before any result of the
-  parts was read: each agent search returns 2 paragraphs where the "one search" workflow shows 3, so
+  ADDED on 26 December 2026 at 12:28 UTC (first written as 12:40; the file's time shows 12:28), after
+  a review of chapter 23, while the first part (limit 2) was running and before it finished; its log
+  prints running counts, which may have been on screen: each agent search returns 2 paragraphs where the "one search" workflow shows 3, so
   part of the gap between them may be the paragraph count. One more part for chapter 24, "three":
   the 3B agent with 3 paragraphs a search, on the same 100. Also noted: a search call written as
   bare JSON without Qwen's tags counts as an answer (once, question 12 of the 1.5B agent run);
   several calls in one turn all run, so the limit can be passed by a few; the normalisation turns
   punctuation into spaces where SQuAD's deletes it; the agent's answer request reads "When you know,
-  answer with a few words only."
+  answer with a few words only." The search tool's description still says "Returns the 2 best paragraphs,
+  each with its title" in the "three" and "no names" parts.
 
 Run (HF_HOME set, models and data downloaded):
   python3 data/scripts/agents.py arms 1.5b          # chapter 23

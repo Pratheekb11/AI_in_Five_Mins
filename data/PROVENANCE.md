@@ -2138,3 +2138,29 @@ site's word lists (for the reel's run it stops with an error instead).
   twice 1); right 16 of 62 when it searched, 15 of 138 when it did not; every run ended with an answer; no unreadable call, but once a search call written without the tags counted as the answer.
 - **3B on the first 100:** one search 37, agent 26 (6 / 17, p 0.035, clear); it searched in all 100 (once 96, twice 3, four times
   1); both paragraphs seen 29 with one search, 16 as an agent. The 1.5B on the same 100: 29 and 15.
+
+## agent-parts.json (chapter 24, Build your first agent)
+
+`node data/scripts/build-agent-parts.mjs`, after `data/scripts/agents.py parts` (its header holds the plan and two amendments
+that moved the parts to the 3B and added the 3-paragraph part, with their times) and four runs of `public/code/first-agent.py`.
+It ships answer marks, search counts, stops, calls and tokens for each part, the four recorded runs message by message, and the
+made-up notes.
+
+- **Parts.** Qwen2.5-3B-Instruct (Qwen Research licence) as chapter 23's agent, its first 100 questions, one change at a time,
+  against its agent arm (26 right, both needed paragraphs seen 16, searched more than once in 4, 2.04 calls and 814 tokens a
+  question): at most 2 searches 26 (4 runs hit the limit; the same 100 answers); at most 12 26 (no run reached it); no error
+  message 26 (no unreadable call to act on); paragraphs without titles 30 (6 against 2, p 0.29, luck); 3 paragraphs a search 26
+  (4 against 4), both paragraphs seen 31, 950 tokens.
+- **Recorded runs.** `data/scripts/serve-qwen.py` served Qwen2.5-3B on this computer (likeliest token, at most 256 new tokens)
+  while the parts ran, so each run took minutes. One question about the notes in `public/code/first-agent-notes/` (made up),
+  four runs, a change before each after the first: (1) the script as first written (headings as paragraphs, 2 paragraphs a
+  search); (2) headings kept with the paragraph after; (3) instructions to check every part of the question and search again;
+  (4) 3 paragraphs a search, the change then being measured on 100 questions, not one read from run 3. Each searched once. Run 1
+  took about 4 minutes with the script's fixed wait of 300 s; the first try at run 2 hit that wait, so `--wait` was added and run 2
+  ran with 1,200 s, runs 3 and 4 with 1,500 (model name "qwen", limit 6). The versions run as (1) to (3) are kept as
+  `data/raw/cache/agents/first-agent-v1.py` to `-v3.py`, saved after `--wait` was added to them. The published script is (4) with
+  its record now written as it goes (with a first line of settings), a required `--model`, the server's error shown, redirects
+  refused, a longer default wait, and headings matched only as "# ". For the agent's query, the paragraph with the lease's length
+  ranked sixth of 11.
+- **Not planned:** the 3-paragraph agent against chapter 23's one-search workflow on the 3B, same 100: 26 against 37 (7 against 18).
+  The search tool's description said "2 best paragraphs, each with its title" in the 3-paragraph and no-titles parts.

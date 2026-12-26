@@ -493,8 +493,14 @@ Karpathy's *Zero to Hero* path, made playable.
     calls was fixed by sending the error back: most replies apologised.
   - Study: BFCL (Patil et al.); Willard & Louf 2023 (2307.09702); Gorilla
     (2305.15334); Toolformer (2302.04761); StructuredRAG (2408.11061).
-- [ ] **23. What an agent is**: model + tools + loop + a reason to stop.
+- [x] ~~**23. What an agent is**~~ `agents` *(shipped 2026-12-26, after a brutal review)*: model + tools + loop + a reason to stop.
   Workflows vs agents.
+  - Built on 200 HotpotQA bridge questions and a library of 1,986 paragraphs.
+    Qwen2.5-1.5B from memory got 15 right, after one search our code ran 71,
+    after a second search for a follow-up it wrote 84; as an agent with the
+    same search tool, 31, mostly because it searched in only 62 runs. Qwen2.5-3B
+    searched in all 100 of its runs, but nearly always once, and as an agent
+    got 26 against 37 with one search (2 paragraphs a search against 3).
   - Study: Anthropic, *Building effective agents*; *Building more effective AI
     agents* (`uhJJgc-0iTQ`); ReAct (2210.03629).
 - [ ] **24. Build your first agent**: about 50 lines, with a real recorded trace

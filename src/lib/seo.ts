@@ -555,6 +555,19 @@ const SEO: Record<string, LessonSeo> = {
       "Berkeley function calling leaderboard",
     ],
   },
+  agents: {
+    title: "What an AI agent is: workflow or agent?",
+    description:
+      "An agent is a model calling tools in a loop until it decides to stop. We raced one against fixed workflows on 200 questions that need two facts each.",
+    keywords: [
+      "what is an AI agent",
+      "workflow vs agent",
+      "agentic loop",
+      "LLM agent tools loop",
+      "multi-hop question answering",
+      "when to use an AI agent",
+    ],
+  },
   "how-models-learn": {
     title: "How do AI models learn?",
     description:

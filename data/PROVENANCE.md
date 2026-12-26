@@ -2112,3 +2112,29 @@ text that hits the site's word lists.
   corrected): every own-format call that failed the check, from parts 1 and 2 on the 1.5B (11) and part 1 on the 0.5B (4), 15 calls
   from 12 questions. The error went back once as the function's result (a tool message). Fixed on the second try: 0 and 0; answered in
   words instead: 9 and 4; called again and broke again: 2 and 0. A count, no pair.
+
+## agents.json (chapter 23, What an agent is)
+
+`node data/scripts/build-agents.mjs`, after `data/scripts/agents.py arms 1.5b` and `arms 3b` (its header holds the plan, written
+before any run that counts, one amendment about chapter 24 with its time, and the commands). Runs are cached in
+`data/raw/cache/agents/` (gitignored), each made once. It ships answer marks (right, right by the wider count, both needed
+paragraphs seen), mean calls, tokens and seconds, how often and how many times the agent searched, one agent run (the reel, picked
+as a run that searched and was right), and six questions with each way's answer; the build drops shown model text that hits the
+site's word lists (for the reel's run it stops with an error instead).
+
+- **Data.** HotpotQA (CC BY-SA 4.0), distractor validation set, 200 "bridge" questions drawn with seed 23. The library: every
+  paragraph that comes with them (two needed and eight near misses each), pooled and de-duplicated, 1,986 paragraphs cut at 120
+  words. Search: BM25 (k1 1.2, b 0.75), 3 paragraphs for one search, 2 a search otherwise, each with its title.
+- **Models.** Qwen2.5-1.5B-Instruct (Apache 2.0); check: Qwen2.5-3B-Instruct (Qwen Research licence) on the first 100. bfloat16,
+  likeliest token, one prompt at a time, the model's own tool format. The agent's limit: 6 searches.
+- **Right** = the answer contains an accepted answer as whole words (lower case, articles dropped, punctuation turned into spaces:
+  close to SQuAD's normalisation, which deletes punctuation); the shared-words count is token F1 at least 0.5. "Contains" credits
+  long answers and F1 punishes them; the agent's were the longest (23 of its 31 right answers run past 8 words).
+- **Fairness.** Each agent search returns 2 paragraphs; one search shows 3 and two searches 4. With the bare question as the query,
+  the top 2 hold both needed paragraphs in 35 of 200, the top 3 in 56. One prompt, untuned, no examples or thinking step.
+- **1.5B, of 200 (wider, both paragraphs seen, model calls, tokens a question):** from memory 15 (23, -, 1, 63); one search 71 (77,
+  56, 1, 410); two searches 84 (90, 93, 2, 849); agent 31 (9, 5, 1.31, 412). Pairs as planned (only one right): one - memory 59 /
+  3; two - one 16 / 3, p 0.004; agent - one 6 / 46; agent - two 6 / 59; all clear. The agent searched in 62 of 200 runs (once 61,
+  twice 1); right 16 of 62 when it searched, 15 of 138 when it did not; every run ended with an answer; no unreadable call, but once a search call written without the tags counted as the answer.
+- **3B on the first 100:** one search 37, agent 26 (6 / 17, p 0.035, clear); it searched in all 100 (once 96, twice 3, four times
+  1); both paragraphs seen 29 with one search, 16 as an agent. The 1.5B on the same 100: 29 and 15.

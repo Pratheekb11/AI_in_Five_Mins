@@ -91,6 +91,15 @@ describe("game data", () => {
     expect(texts.filter((t) => BLOCKED.test(t) || INFIX.test(t) || SENSITIVE.test(t))).toEqual([]);
   });
 
+  it("agents.json: nothing shown is offensive or names a religion, a people or worse", () => {
+    /* Chapter 23 ships one agent run (a question, a search, a paragraph cut short, the answer) and six questions with what each way answered. */
+    const SENSITIVE = /\b(zionis|jew|juda|muslim|islam|christian|catholic|hindu|buddhis|sikh|hitler|holocaust|genocide|terror|jihad|isis\b|anal\b|erotic|swastika|racis|negro|kkk|slave|suicid|lesbian|gay|sex|naked|nude|drug|cocaine|heroin|murder|putin|trump|biden|israel|palestin|gaza|arab|mexican|african|chinese|indian|russian)\w*/i;
+    const d = JSON.parse(readFileSync("public/data/agents.json", "utf8")) as { show: Record<string, string>; examples: Record<string, unknown>[] };
+    const texts = [...Object.values(d.show), ...d.examples.flatMap((e) => Object.values(e).filter((x): x is string => typeof x === "string"))];
+    expect(texts.length).toBeGreaterThan(30);
+    expect(texts.filter((t) => BLOCKED.test(t) || INFIX.test(t) || SENSITIVE.test(t))).toEqual([]);
+  });
+
   it("tool-calling.json: nothing shown is offensive or names a religion, a people or worse", () => {
     /* Chapter 22 ships one question about a common divisor with the call a model wrote for it, and one broken call with its second try. */
     const SENSITIVE = /\b(zionis|jew|juda|muslim|islam|christian|catholic|hindu|buddhis|sikh|hitler|holocaust|genocide|terror|jihad|isis\b|anal\b|erotic|swastika|racis|negro|kkk|slave|suicid|lesbian|gay|sex|naked|nude|drug|cocaine|heroin|murder|putin|trump|biden|israel|palestin|gaza|arab|mexican|african|chinese|indian|russian)\w*/i;

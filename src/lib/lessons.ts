@@ -834,6 +834,26 @@ export const LESSONS: Lesson[] = [
       try: "Write 100 requests in your users' words with the call each should give, or none. The script from this chapter asks your model and counts right calls, wrong calls and skipped ones; run it again with --none-fits and with --retry.",
     },
   },
+  {
+    slug: "agents",
+    track: "engineer",
+    number: 23,
+    title: "What an agent is: a model, a tool, a loop, a reason to stop",
+    standfirst:
+      "An agent is the tool call of the last chapter in a loop that the model steers, with a rule for when to stop. A workflow is the same parts in steps your code sets. We ran both on the same questions to see when each one wins.",
+    nugget: "A workflow runs the steps your code sets; an agent lets the model pick its steps in a loop until it stops. Write the steps down where you can, and measure any agent against them on the same questions.",
+    machine: "Loop or Line",
+    minutes: 7,
+    ink: "teal",
+    status: "ready",
+    feynman: "Your colleague wants to turn your three-step support pipeline into an agent that can call the same tools in any order. What would you measure before agreeing, and what would you want the agent's logs to show?",
+    habit: {
+      kicker: "Next time someone proposes an agent",
+      line: "Before you build it: write down the steps a person would take. If you can, build those as a workflow first, then run any agent against it on the same questions, counting right answers, model calls and tokens.",
+      instead: "Give the model every tool and let it work out the rest.",
+      try: "Put 50 questions about your own notes in a file, each with its answer. The script from this chapter runs them four ways: from memory, one search, two searches, and as an agent. Read ten of the agent's runs where it was wrong.",
+    },
+  },
 
 
   // --------------------------------------------------------- down the rabbit hole --

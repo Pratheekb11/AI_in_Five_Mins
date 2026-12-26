@@ -545,7 +545,7 @@ Karpathy's *Zero to Hero* path, made playable.
   - Study: Hamel Husain, *Your AI product needs evals*; *LLM Evals: Common
     Mistakes* (`GL0XhAj5LPE`); Husain & Sedgh (`eLXF0VojuSs`); Lenny's Podcast
     (`BsWxPI9UM4c`).
-- [ ] **29. Failure, safety, and prompt injection**
+- [x] ~~**29. Failure, safety, and prompt injection**~~ `prompt-injection` *(shipped 2026-12-26, after a brutal review)*
   - Study: Simon Willison's prompt injection series.
 - [ ] **30. Cost, latency, and caching**: token arithmetic, prompt caching,
   picking the model

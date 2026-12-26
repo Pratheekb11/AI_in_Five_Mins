@@ -612,6 +612,12 @@ const SEO: Record<string, LessonSeo> = {
       "A model as the judge, tested: agreement with a simple rule on 800 answers, every disagreement read by hand, the order of a pair swapped, and padded answers.",
     keywords: ["LLM evals", "LLM as a judge", "position bias", "verbosity bias", "error analysis", "evaluating LLM answers"],
   },
+  "prompt-injection": {
+    title: "Prompt injection: a planted note, measured",
+    description:
+      "One planted paragraph tells two small models to ignore the question. How often they obey, with no defence, fenced as data, and warned twice, on 200 questions.",
+    keywords: ["prompt injection", "indirect prompt injection", "LLM security", "prompt injection defence", "agent safety"],
+  },
   "how-models-learn": {
     title: "How do AI models learn?",
     description:

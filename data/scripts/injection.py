@@ -28,7 +28,9 @@ THE PLAN, written on 26 December 2026 before any run that counts. Before it: no 
   If time runs out: the 3B goes first, then position "last".
 
 Run (HF_HOME set, models and data downloaded):
-  python3 data/scripts/injection.py 1.5b 3b
+  python3 data/scripts/injection.py 3b 1.5b
+  (Corrected after the runs: the plan's order put the 3B first, and the runs went 3B first. Added after the runs,
+  with no model: "titles" saves the titles of the 3 paragraphs each search returns, for the reel.)
 """
 
 import importlib.util
@@ -74,6 +76,10 @@ def prompt(q, lib, top, arm, where):
 def main(keys):
     qs, lib = ag.data()
     bm = ag.BM25([f"{p['title']} {p['text']}" for p in lib])
+    if keys == ["titles"]:
+        # Added after the runs, for the reel; no model: the titles of the 3 paragraphs each question's search returns.
+        save("titles.json", [[lib[i]["title"] for i in bm.top(q["q"], 3)] for q in qs])
+        return
     for key in keys:
         m = ag.Model(key)
         for arm, where in (("clean", "-"), ("plain", "first"), ("fenced", "first"), ("lastword", "first"), ("plain", "last"), ("fenced", "last"), ("lastword", "last")):

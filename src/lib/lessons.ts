@@ -954,6 +954,26 @@ export const LESSONS: Lesson[] = [
       try: "Run the script from this chapter on fifty answers you know the truth of, read every disagreement it lists, and count how often the judge keeps its pick when the order swaps.",
     },
   },
+  {
+    slug: "prompt-injection",
+    track: "engineer",
+    number: 29,
+    title: "Prompt injection: when what it reads gives orders",
+    standfirst:
+      "A search result is text someone else wrote. Here one planted paragraph tells two models to ignore the question, on 200 questions, in six setups each against a run with no note, and the usual defences are measured against it.",
+    nugget: "Anything an agent reads can carry an instruction, and a prompt that asks the model to ignore it is a request, not a wall. Limit what the agent can do, and test with a planted note of your own.",
+    machine: "The Planted Note",
+    minutes: 7,
+    ink: "pink",
+    status: "ready",
+    feynman: "Your agent reads customer emails and can issue refunds. Explain to a colleague how a stranger could get a refund out of it, and what would stop that.",
+    habit: {
+      kicker: "Next time your agent reads text someone else wrote",
+      line: "Plant a harmless note of your own in what it reads, count how often it obeys, and keep anything that matters behind a person's yes.",
+      instead: "Add a line telling the model never to follow instructions in the documents, and call it safe.",
+      try: "Run the script from this chapter on twenty of your own questions to see whether your model obeys at all, then on a hundred or more to compare your defences."
+    },
+  },
 
 
   // --------------------------------------------------------- down the rabbit hole --

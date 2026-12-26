@@ -535,7 +535,12 @@ Karpathy's *Zero to Hero* path, made playable.
 
 ## Part 5. Shipping it
 
-- [ ] **28. Evals: the skill that separates demos from products**
+- [x] ~~**28. Evals: the skill that separates demos from products**~~ `evals` *(shipped 2026-12-26, after a brutal review)*
+  - Qwen2.5-3B as a judge of chapter 23's 800 answers: it agreed with the
+    string rule on 731. Read again (by Claude), where the rule said right and the
+    judge wrong the rule was right 23 of 27; the other way round they were about
+    even. On the 65 pairs whose answers differ, it picked the same label both
+    ways round for 29. It did not reward one filler sentence (29 of 400).
   - Error analysis first, binary pass/fail, LLM-as-judge and its traps.
   - Study: Hamel Husain, *Your AI product needs evals*; *LLM Evals: Common
     Mistakes* (`GL0XhAj5LPE`); Husain & Sedgh (`eLXF0VojuSs`); Lenny's Podcast

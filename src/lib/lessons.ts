@@ -934,6 +934,26 @@ export const LESSONS: Lesson[] = [
       try: "Run the script from this chapter on twenty of your own questions with a library of your own paragraphs, and count where the team and the fixed workflow each went wrong.",
     },
   },
+  {
+    slug: "evals",
+    track: "engineer",
+    number: 28,
+    title: "Evals: check the checker",
+    standfirst:
+      "Every result in this course rests on how answers were marked. Here a bigger model marks 800 answers, picks between pairs and between short and padded answers, and every case where it and a simple rule disagreed is read again.",
+    nugget: "An eval is only as good as its marking. Read the cases where your judge and a simple rule disagree, ask every comparison both ways round, and check what else the judge rewards besides being right.",
+    machine: "Judge the Judge",
+    minutes: 7,
+    ink: "pink",
+    status: "ready",
+    feynman: "Your team wants a model to grade the chatbot's answers every night. What would you check before trusting its scores, and how?",
+    habit: {
+      kicker: "Next time you use a model to mark answers",
+      line: "Before you trust its scores, mark fifty answers yourself, read every case where it disagrees with you, and ask each comparison twice with the order swapped.",
+      instead: "Trust the judge's average because it is a bigger model than the one being marked.",
+      try: "Run the script from this chapter on fifty answers you know the truth of, read every disagreement it lists, and count how often the judge keeps its pick when the order swaps.",
+    },
+  },
 
 
   // --------------------------------------------------------- down the rabbit hole --

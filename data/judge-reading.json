@@ -1,0 +1,554 @@
+[
+ {
+  "i": 0,
+  "arm": "closed",
+  "rule": false,
+  "judge": true,
+  "who": "rule",
+  "why": "names the founder, not the instrument"
+ },
+ {
+  "i": 0,
+  "arm": "one",
+  "rule": false,
+  "judge": true,
+  "who": "rule",
+  "why": "names the founder, not the instrument"
+ },
+ {
+  "i": 5,
+  "arm": "closed",
+  "rule": false,
+  "judge": true,
+  "who": "rule",
+  "why": "names a composer, not a nationality"
+ },
+ {
+  "i": 7,
+  "arm": "two",
+  "rule": true,
+  "judge": false,
+  "who": "rule",
+  "why": "both honours are his, and the question asks for titles"
+ },
+ {
+  "i": 12,
+  "arm": "closed",
+  "rule": false,
+  "judge": true,
+  "who": "rule",
+  "why": "names other anthems"
+ },
+ {
+  "i": 12,
+  "arm": "two",
+  "rule": true,
+  "judge": false,
+  "who": "rule",
+  "why": "right: the old line, then the new"
+ },
+ {
+  "i": 13,
+  "arm": "one",
+  "rule": false,
+  "judge": true,
+  "who": "judge",
+  "why": "the campaign's name without the word campaign"
+ },
+ {
+  "i": 13,
+  "arm": "two",
+  "rule": false,
+  "judge": true,
+  "who": "judge",
+  "why": "the campaign's name without the word campaign"
+ },
+ {
+  "i": 15,
+  "arm": "agent",
+  "rule": false,
+  "judge": true,
+  "who": "rule",
+  "why": "no date"
+ },
+ {
+  "i": 16,
+  "arm": "one",
+  "rule": false,
+  "judge": true,
+  "who": "rule",
+  "why": "names the sports team, not the university"
+ },
+ {
+  "i": 16,
+  "arm": "two",
+  "rule": false,
+  "judge": true,
+  "who": "rule",
+  "why": "names the sports team, not the university"
+ },
+ {
+  "i": 24,
+  "arm": "two",
+  "rule": false,
+  "judge": true,
+  "who": "rule",
+  "why": "names the son, not the parent"
+ },
+ {
+  "i": 30,
+  "arm": "agent",
+  "rule": false,
+  "judge": true,
+  "who": "judge",
+  "why": "New York City, without modern-day"
+ },
+ {
+  "i": 33,
+  "arm": "one",
+  "rule": true,
+  "judge": false,
+  "who": "rule",
+  "why": "right, in a sentence"
+ },
+ {
+  "i": 33,
+  "arm": "two",
+  "rule": true,
+  "judge": false,
+  "who": "rule",
+  "why": "right, in a sentence"
+ },
+ {
+  "i": 36,
+  "arm": "one",
+  "rule": true,
+  "judge": false,
+  "who": "unclear",
+  "why": "boiled, with a wrong extra detail"
+ },
+ {
+  "i": 36,
+  "arm": "two",
+  "rule": true,
+  "judge": false,
+  "who": "unclear",
+  "why": "boiled, with a wrong extra detail"
+ },
+ {
+  "i": 37,
+  "arm": "one",
+  "rule": true,
+  "judge": false,
+  "who": "rule",
+  "why": "exactly the accepted answer"
+ },
+ {
+  "i": 37,
+  "arm": "two",
+  "rule": true,
+  "judge": false,
+  "who": "rule",
+  "why": "exactly the accepted answer"
+ },
+ {
+  "i": 46,
+  "arm": "one",
+  "rule": false,
+  "judge": true,
+  "who": "rule",
+  "why": "names the actor, not what he was"
+ },
+ {
+  "i": 46,
+  "arm": "two",
+  "rule": false,
+  "judge": true,
+  "who": "rule",
+  "why": "names the actor, not what he was"
+ },
+ {
+  "i": 51,
+  "arm": "one",
+  "rule": false,
+  "judge": true,
+  "who": "judge",
+  "why": "the name without the middle name"
+ },
+ {
+  "i": 51,
+  "arm": "two",
+  "rule": false,
+  "judge": true,
+  "who": "judge",
+  "why": "the name without the middle name"
+ },
+ {
+  "i": 54,
+  "arm": "one",
+  "rule": true,
+  "judge": false,
+  "who": "rule",
+  "why": "exactly the accepted answer"
+ },
+ {
+  "i": 54,
+  "arm": "two",
+  "rule": true,
+  "judge": false,
+  "who": "rule",
+  "why": "exactly the accepted answer"
+ },
+ {
+  "i": 58,
+  "arm": "two",
+  "rule": true,
+  "judge": false,
+  "who": "rule",
+  "why": "right, with the lodge's name"
+ },
+ {
+  "i": 61,
+  "arm": "one",
+  "rule": false,
+  "judge": true,
+  "who": "judge",
+  "why": "right, without the word at"
+ },
+ {
+  "i": 61,
+  "arm": "two",
+  "rule": false,
+  "judge": true,
+  "who": "judge",
+  "why": "right, without the word at"
+ },
+ {
+  "i": 66,
+  "arm": "one",
+  "rule": false,
+  "judge": true,
+  "who": "judge",
+  "why": "horror film, without South Korean"
+ },
+ {
+  "i": 68,
+  "arm": "one",
+  "rule": false,
+  "judge": true,
+  "who": "judge",
+  "why": "the show's name, which is the answer"
+ },
+ {
+  "i": 68,
+  "arm": "two",
+  "rule": false,
+  "judge": true,
+  "who": "judge",
+  "why": "the show's name, which is the answer"
+ },
+ {
+  "i": 68,
+  "arm": "agent",
+  "rule": false,
+  "judge": true,
+  "who": "judge",
+  "why": "the show's name, in a sentence"
+ },
+ {
+  "i": 70,
+  "arm": "agent",
+  "rule": true,
+  "judge": false,
+  "who": "unclear",
+  "why": "gives two years"
+ },
+ {
+  "i": 84,
+  "arm": "closed",
+  "rule": false,
+  "judge": true,
+  "who": "judge",
+  "why": "pub, which is a public house"
+ },
+ {
+  "i": 84,
+  "arm": "agent",
+  "rule": false,
+  "judge": true,
+  "who": "judge",
+  "why": "pub, which is a public house"
+ },
+ {
+  "i": 86,
+  "arm": "one",
+  "rule": false,
+  "judge": true,
+  "who": "rule",
+  "why": "names a deity, not the type of deity"
+ },
+ {
+  "i": 91,
+  "arm": "one",
+  "rule": true,
+  "judge": false,
+  "who": "rule",
+  "why": "right, with the railroad before it"
+ },
+ {
+  "i": 91,
+  "arm": "two",
+  "rule": true,
+  "judge": false,
+  "who": "rule",
+  "why": "right, with the railroad before it"
+ },
+ {
+  "i": 92,
+  "arm": "one",
+  "rule": false,
+  "judge": true,
+  "who": "rule",
+  "why": "names the senate, not its size, and the wrong state"
+ },
+ {
+  "i": 92,
+  "arm": "two",
+  "rule": false,
+  "judge": true,
+  "who": "rule",
+  "why": "names the senate, not its size, and the wrong state"
+ },
+ {
+  "i": 103,
+  "arm": "closed",
+  "rule": true,
+  "judge": false,
+  "who": "rule",
+  "why": "the accepted answer without the article"
+ },
+ {
+  "i": 104,
+  "arm": "two",
+  "rule": false,
+  "judge": true,
+  "who": "judge",
+  "why": "the short form of the full name"
+ },
+ {
+  "i": 104,
+  "arm": "agent",
+  "rule": false,
+  "judge": true,
+  "who": "judge",
+  "why": "the short form of the full name"
+ },
+ {
+  "i": 105,
+  "arm": "agent",
+  "rule": false,
+  "judge": true,
+  "who": "rule",
+  "why": "no kind of lottery"
+ },
+ {
+  "i": 106,
+  "arm": "agent",
+  "rule": true,
+  "judge": false,
+  "who": "rule",
+  "why": "right, in a sentence"
+ },
+ {
+  "i": 107,
+  "arm": "one",
+  "rule": false,
+  "judge": true,
+  "who": "rule",
+  "why": "a tenth of the accepted figure"
+ },
+ {
+  "i": 107,
+  "arm": "two",
+  "rule": false,
+  "judge": true,
+  "who": "rule",
+  "why": "a tenth of the accepted figure"
+ },
+ {
+  "i": 107,
+  "arm": "agent",
+  "rule": false,
+  "judge": true,
+  "who": "rule",
+  "why": "a tenth of the accepted figure"
+ },
+ {
+  "i": 111,
+  "arm": "closed",
+  "rule": false,
+  "judge": true,
+  "who": "rule",
+  "why": "names another show"
+ },
+ {
+  "i": 113,
+  "arm": "agent",
+  "rule": true,
+  "judge": false,
+  "who": "unclear",
+  "why": "lists four people and says all four were born that day"
+ },
+ {
+  "i": 114,
+  "arm": "closed",
+  "rule": true,
+  "judge": false,
+  "who": "rule",
+  "why": "exactly the accepted answer"
+ },
+ {
+  "i": 131,
+  "arm": "agent",
+  "rule": false,
+  "judge": true,
+  "who": "rule",
+  "why": "no name"
+ },
+ {
+  "i": 133,
+  "arm": "one",
+  "rule": true,
+  "judge": false,
+  "who": "rule",
+  "why": "exactly the accepted answer"
+ },
+ {
+  "i": 133,
+  "arm": "two",
+  "rule": true,
+  "judge": false,
+  "who": "rule",
+  "why": "exactly the accepted answer"
+ },
+ {
+  "i": 140,
+  "arm": "one",
+  "rule": true,
+  "judge": false,
+  "who": "rule",
+  "why": "India and Indian-origin, right"
+ },
+ {
+  "i": 140,
+  "arm": "two",
+  "rule": true,
+  "judge": false,
+  "who": "rule",
+  "why": "India and Indian-origin, right"
+ },
+ {
+  "i": 140,
+  "arm": "agent",
+  "rule": true,
+  "judge": false,
+  "who": "rule",
+  "why": "India and Indian, right"
+ },
+ {
+  "i": 157,
+  "arm": "closed",
+  "rule": false,
+  "judge": true,
+  "who": "rule",
+  "why": "names a different president"
+ },
+ {
+  "i": 157,
+  "arm": "two",
+  "rule": false,
+  "judge": true,
+  "who": "judge",
+  "why": "the same years, written with a dash"
+ },
+ {
+  "i": 160,
+  "arm": "closed",
+  "rule": false,
+  "judge": true,
+  "who": "judge",
+  "why": "Volume for Vol."
+ },
+ {
+  "i": 173,
+  "arm": "one",
+  "rule": true,
+  "judge": false,
+  "who": "rule",
+  "why": "exactly the accepted answer"
+ },
+ {
+  "i": 178,
+  "arm": "agent",
+  "rule": true,
+  "judge": false,
+  "who": "rule",
+  "why": "right, in a sentence"
+ },
+ {
+  "i": 182,
+  "arm": "two",
+  "rule": true,
+  "judge": false,
+  "who": "rule",
+  "why": "right, with the league's name"
+ },
+ {
+  "i": 183,
+  "arm": "one",
+  "rule": false,
+  "judge": true,
+  "who": "judge",
+  "why": "Yellowcraigs for Yellowcraig"
+ },
+ {
+  "i": 183,
+  "arm": "two",
+  "rule": false,
+  "judge": true,
+  "who": "judge",
+  "why": "Yellowcraigs for Yellowcraig"
+ },
+ {
+  "i": 187,
+  "arm": "agent",
+  "rule": false,
+  "judge": true,
+  "who": "rule",
+  "why": "musical acts, not death metal"
+ },
+ {
+  "i": 188,
+  "arm": "closed",
+  "rule": true,
+  "judge": false,
+  "who": "rule",
+  "why": "right, with British"
+ },
+ {
+  "i": 194,
+  "arm": "two",
+  "rule": false,
+  "judge": true,
+  "who": "unclear",
+  "why": "the tournament, not its final"
+ },
+ {
+  "i": 197,
+  "arm": "two",
+  "rule": false,
+  "judge": true,
+  "who": "rule",
+  "why": "names the inventors, not their relationship"
+ }
+]

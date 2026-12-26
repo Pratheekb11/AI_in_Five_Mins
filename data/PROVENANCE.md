@@ -2261,3 +2261,36 @@ calls and tokens read and written, median seconds, and one question with what th
 - **Reel.** Picked after the runs to show a real split: the first question the team got right whose first smaller question repeats
   under half of the question's words, whose second repeats under four in five and carries helper 1's answer, with text that
   passes the lists (Abbe error, Ernst Abbe, Carl Zeiss AG).
+
+## judge.json (chapter 28, Evals: check the checker)
+
+`node data/scripts/build-judge.mjs`, after `data/scripts/judge.py grade pairwise length` (its header holds the plan, committed in
+4272ecb at 14:53 UTC; the runs started after chapter 27's, from that code), with chapter 23's answers and questions read from
+`data/raw/cache/agents/` and our reading of every disagreement in `data/judge-reading.json`. It ships the rule's and the judge's
+mark for each of the 800 answers, the tallies of our reading, the pair and padding counts, two reel questions, and the
+disagreements whose text passes the site's word lists (62 of 69).
+
+- **Judge.** Qwen2.5-3B-Instruct (Qwen Research licence), likeliest token, at most 8 new tokens, one prompt at a time. Every reply
+  began with yes or no (or A or B).
+- **Part 1, marking.** On chapter 23's 800 answers (Qwen2.5-1.5B, four ways, 200 HotpotQA questions, CC BY-SA 4.0), the judge
+  agreed with chapter 23's rule (the accepted answer as whole words) on 731; rule right and judge wrong 27, rule wrong and judge
+  right 42.
+- **The reading.** As planned, every disagreement (69, fewer than 120), in question order, read by one reader, Claude (the AI
+  model that wrote the course), after all the runs and with both verdicts in view, and labelled rule right, judge right or unclear,
+  with a reason: where the rule said right, rule right 23, judge right 0, unclear 4; where the rule said wrong, judge right 19,
+  rule right 22, unclear 1. Right meant giving what the question asks, in other words or in a sentence; naming something other
+  than what was asked counted wrong; a list holding the right item among wrong ones, or a right answer with a wrong detail, counted
+  unclear. These lines were written after the runs, and nine labels were changed after an independent review found them
+  inconsistent with them. The 731 agreements were not read one by one; some are wrong together (Dum Dum Motijheel College).
+- **Part 2, pairs.** Chapter 23's one-search and two-search answers to each question, with the accepted answer, both orders: the
+  same label both times for 164 of 200 (A 148, B 16), the same answer both times 36. **Not planned:** the plan took the two
+  answers to differ, but for 135 questions they were the same text (A both times 125, B both times 10); on the 65 that differ,
+  the same label both times 29 (A 23, B 6; exact 95% range 32% to 58%), the same answer both times 36. On the 19 questions where
+  the rule marked exactly one right, the judge kept to that one both times for 11, and to one label for 8.
+- **Part 3, padding.** The accepted answer alone against "The answer to your question, after looking at all the information
+  available, is ..." with the same answer, both orders, no accepted answer shown: the padded one 29 of 400 picks (exact 95% range
+  4.9% to 10.2%); padded both times 2, short both times 173, label A both times 18, label B both times 7. Agreement in part 1:
+  731 of 800, 89.2% to 93.2%.
+- **Reel.** Picked after the runs: the first answer word for word the accepted one that the judge marked wrong (ice hockey), and
+  the first question where the judge picked label A both times and the rule marked exactly one answer right (the sarod). The reel
+  shows the prompts, not the verdicts.

@@ -606,6 +606,12 @@ const SEO: Record<string, LessonSeo> = {
       "A lead and helpers in fixed steps against one agent, one search and a two-search workflow, on 100 two-fact questions: right answers, calls and tokens.",
     keywords: ["multi-agent system", "lead agent subagents", "orchestrator worker", "agent hand-off", "multi-agent vs single agent", "agent workflow"],
   },
+  evals: {
+    title: "LLM evals: check the model that marks",
+    description:
+      "A model as the judge, tested: agreement with a simple rule on 800 answers, every disagreement read by hand, the order of a pair swapped, and padded answers.",
+    keywords: ["LLM evals", "LLM as a judge", "position bias", "verbosity bias", "error analysis", "evaluating LLM answers"],
+  },
   "how-models-learn": {
     title: "How do AI models learn?",
     description:

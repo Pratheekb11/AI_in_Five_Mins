@@ -612,6 +612,12 @@ const SEO: Record<string, LessonSeo> = {
       "A model as the judge, tested: agreement with a simple rule on 800 answers, every disagreement read by hand, the order of a pair swapped, and padded answers.",
     keywords: ["LLM evals", "LLM as a judge", "position bias", "verbosity bias", "error analysis", "evaluating LLM answers"],
   },
+  "ship-it": {
+    title: "Ship a small AI agent: the checklist",
+    description:
+      "Seven steps to build, test and ship a small agent for your own work, most backed by a measurement from this course, and a script to test two versions.",
+    keywords: ["build an AI agent", "ship an LLM agent", "agent evaluation", "agent checklist", "LLM baseline", "least privilege agents"],
+  },
   latency: {
     title: "LLM latency and prompt caching, timed",
     description:

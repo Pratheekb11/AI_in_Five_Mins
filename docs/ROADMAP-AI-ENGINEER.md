@@ -554,7 +554,7 @@ Karpathy's *Zero to Hero* path, made playable.
 
 ## Part 6. Capstone
 
-- [ ] **32. Build, evaluate and ship a small agent for your own job**
+- [x] ~~**32. Build, evaluate and ship a small agent for your own job**~~ `ship-it` *(shipped 2026-12-26, after a brutal review)*
 
 ---
 

@@ -2384,3 +2384,29 @@ answers that differed first part.
   whole call writing one token took 0.796 s). `latency.py lean` timed them again scoring only the last position: reading 0.454,
   0.926, 1.79, 3.651 and 7.194 s for 250 to 4,000 tokens (16 times as long for 16 times the tokens); reuse 3.77 s against 0.206 s.
   No game answer changes.
+
+## capstone.json (chapter 32, Ship it: an agent for your own job)
+
+`node data/scripts/build-capstone.mjs`. No new runs: it restates numbers from the published data of earlier chapters
+(`public/data/agents.json`, `disclosure.json`, `judge.json`, `injection.json` and `memory.json`), and the game's four calls are
+answered by them.
+
+- **Simplest first (chapter 23).** Qwen2.5-1.5B on 200 HotpotQA questions: one search 71 right, the agent in a loop 31; the
+  paired marks ship so the game can say whether the gap is clear.
+- **Tool menus (chapter 26).** 200 requests with 32 tools: right calls with every tool in full 153, with a menu first 166.
+- **Judge (chapter 28).** Of the answers the rule passed and the judge failed, read one by one: the rule right 23, the judge 0.
+- **Planted note (chapter 29).** Qwen2.5-3B, note planted first: obeyed 148 with no defence, 88 fenced, 75 with the warning
+  repeated (of 200).
+- **Memory (chapter 25).** 111 LongMemEval questions: whole history 75 right, keyword search over past messages 75 (no proof
+  they are equal; the easy setting of one or two chats). The prompt tokens, 4,812 against 415 a question, are from
+  `memory.json`'s arms; the page states the ratio as under a tenth.
+- **What ships.** The counts above; the paired marks for one search against the agent and for the two tool setups (so the game
+  can say whether each gap is clear: 46 against 6, and 23 against 10, p 0.035, just clear); the tool setups' prompt tokens; the
+  reading of the judge's disagreements both ways (by Claude, the AI model that wrote the course, with both verdicts in view, as
+  chapter 28 says).
+- **The game's thresholds.** The first two calls use the paired test; the judge call counts the rule "mostly" right when its count
+  is more than twice the judge's; the note call counts "obeys less, but often" when the fenced count is at most 0.8 of the
+  undefended one and above 5 in a hundred. Chapter 29's caveat (the fence did nothing with the note planted last) is in the
+  call's rule and on the page.
+- **The script.** `public/code/ship-check.py` runs a reader's own agent command; its example tests are written for chapter 24's
+  made-up notes, and its planted note is written into the folder the agent reads for each test, then removed.

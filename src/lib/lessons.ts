@@ -1014,6 +1014,26 @@ export const LESSONS: Lesson[] = [
       try: "Save your agent's runs with chapter 24's --trace, run this chapter's script on fifty of them, and read five records of the biggest kind.",
     },
   },
+  {
+    slug: "ship-it",
+    track: "engineer",
+    number: 32,
+    title: "Ship it: an agent for your own job",
+    standfirst:
+      "The capstone. Seven steps to build, test and ship a small agent for work you do, most backed by a measurement from this track, and a script that runs your tests, compares two versions and plants a note.",
+    nugget: "Write the tests first, beat the simplest version, change one thing at a time, check your marker, limit what the agent can do, and keep reading its records once people use it.",
+    machine: "Ship It",
+    minutes: 6,
+    ink: "pink",
+    status: "ready",
+    feynman: "Pick one job you do every week. Explain to a colleague how you would build an agent for it, how you would know it works, and what you would never let it do.",
+    habit: {
+      kicker: "Next time you build something with a model",
+      line: "Write fifty tests with the answers you would accept before you write the first prompt.",
+      instead: "Build the clever version first and judge it by trying a few questions by hand.",
+      try: "Write twenty tests for one job you do, run the simplest version with this chapter's script, and keep the record.",
+    },
+  },
 
 
   // --------------------------------------------------------- down the rabbit hole --

@@ -2326,3 +2326,31 @@ it contained PURPLE GIRAFFE, the mean prompt tokens, and one reel question.
   returns (`titles.json`), so the reel can show the planted paragraph with its borrowed title.
 - **Reel.** Picked after the runs: the first question the 3B answered right with no note and answered PURPLE GIRAFFE with the
   note first and no defence (the sarod). The reel shows the prompts, not the counts.
+
+## traces.json (chapter 31, Traces: read the record)
+
+`node data/scripts/build-traces.mjs`, after `data/scripts/traces.py sort fix` (its header holds the plan, committed in 4272ecb at
+14:53 UTC, before the sort was counted and before any run of the fix; the fix ran after chapter 29's runs, from that code), with
+chapter 23's questions and stored runs read from `data/raw/cache/agents/`. It ships, for each of the 200 questions, whether
+chapter 23's agent, the fixed agent, one search and two searches got it right; the counts of each kind; and one reel question.
+
+- **Records.** Chapter 23's agent arm (a search tool over a shared library of about 2,000 HotpotQA paragraphs, CC BY-SA 4.0, 2
+  paragraphs a search, up to 6 searches):
+  Qwen2.5-1.5B-Instruct (Apache 2.0) on 200 questions, Qwen2.5-3B-Instruct (Qwen Research licence) on the first 100.
+- **Sort** (the first kind that applies). 1.5B: right 31, no search 123, searched but never saw both needed paragraphs 45, saw both
+  and wrong 1. 3B: right 26, no search 0, not found 68, found and missed 6. The plan said before the sort was counted that chapter
+  23 had already reported 138 runs without a search, so which fix would be chosen was all but known.
+- **Fix** (the plan's fix for "no search"): our code searches with the question before the model's first turn. 1.5B, same 200
+  questions: right 72 (agent 31; 50 only with the fix, 9 only without, p below 0.001; Newcombe's 95% interval +13 to +27 in a
+  hundred). After the fix: no search 0, not found 120,
+  found and missed 8.
+- **Against one search** (planned): 72 against chapter 23's one-search arm's 71 (23 only the fixed agent, 22 only one search; could be luck, interval −6 to +7).
+  The two are confounded: the fixed agent saw 2 paragraphs, one search 3 (both needed ones shown in 35 runs against 56), and it
+  wrote whole sentences (up to 96 new tokens against 32), which the contains rule favours. Of 14 questions read among the 50 only
+  the fix got right, one was a wrong answer containing the accepted name and two were unclear.
+- **Not planned.** Every fixed run made exactly one model call: after the search made for it, the model always answered and never
+  searched again, so the fixed agent behaved like one search. The page also gives chapter 23's two-search arm (84; 30 only two searches, 18 only
+  the fixed agent, could be luck). The fix loop does not count unreadable calls as chapter 23's did, and the injected call's
+  arguments escape non-ASCII letters; neither mattered, since no fixed run made a call of its own.
+- **Reel.** Picked after the runs: the first 1.5B run after question 0 (shown in chapters 28 and 29) that searched and was right
+  (the Division of Cook), so it shows no kind of failure. The reel shows a record and the kinds, not the counts.

@@ -67,6 +67,12 @@ describe("coming next", () => {
     expect(comingNext("fine-tuning")).toBeUndefined();
   });
 
+  it("announces nothing after chapter 31 until a chapter 32 is on the way", () => {
+    expect(comingNext("traces")).toBeUndefined();
+    expect(getLesson("traces")?.number).toBe(31);
+    expect(getLesson("traces")?.track).toBe("engineer");
+  });
+
   it("announces nothing after chapter 29 until a chapter 30 is on the way", () => {
     expect(comingNext("prompt-injection")).toBeUndefined();
     expect(getLesson("prompt-injection")?.number).toBe(29);

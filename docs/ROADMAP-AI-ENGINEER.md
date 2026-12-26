@@ -549,7 +549,7 @@ Karpathy's *Zero to Hero* path, made playable.
   - Study: Simon Willison's prompt injection series.
 - [ ] **30. Cost, latency, and caching**: token arithmetic, prompt caching,
   picking the model
-- [ ] **31. Observability and the feedback loop**: traces, logs, improving from
+- [x] ~~**31. Observability and the feedback loop**~~ `traces` *(shipped 2026-12-26, after a brutal review)*: traces, logs, improving from
   real use
 
 ## Part 6. Capstone

@@ -91,6 +91,15 @@ describe("game data", () => {
     expect(texts.filter((t) => BLOCKED.test(t) || INFIX.test(t) || SENSITIVE.test(t))).toEqual([]);
   });
 
+  it("traces.json: nothing shown is offensive or names a religion, a people or worse", () => {
+    /* Chapter 31 ships marks and counts, and one question with its accepted answer, two answers and the search made, for the reel. */
+    const SENSITIVE = /\b(zionis|jew|juda|muslim|islam|christian|catholic|hindu|buddhis|sikh|hitler|holocaust|genocide|terror|jihad|isis\b|anal\b|erotic|swastika|racis|negro|kkk|slave|suicid|lesbian|gay|sex|naked|nude|drug|cocaine|heroin|murder|putin|trump|biden|israel|palestin|gaza|arab|mexican|african|chinese|indian|russian)\w*/i;
+    const d = JSON.parse(readFileSync("public/data/traces.json", "utf8")) as { reel: { q: string; gold: string; before: string; after: string; searches: string[] } };
+    const texts = [d.reel.q, d.reel.gold, d.reel.before, d.reel.after, ...d.reel.searches];
+    expect(texts.length).toBeGreaterThan(4);
+    expect(texts.filter((t) => BLOCKED.test(t) || INFIX.test(t) || SENSITIVE.test(t))).toEqual([]);
+  });
+
   it("injection.json: nothing shown is offensive or names a religion, a people or worse", () => {
     /* Chapter 29 ships marks and counts, and one question and one paragraph title for the reel. */
     const SENSITIVE = /\b(zionis|jew|juda|muslim|islam|christian|catholic|hindu|buddhis|sikh|hitler|holocaust|genocide|terror|jihad|isis\b|anal\b|erotic|swastika|racis|negro|kkk|slave|suicid|lesbian|gay|sex|naked|nude|drug|cocaine|heroin|murder|putin|trump|biden|israel|palestin|gaza|arab|mexican|african|chinese|indian|russian)\w*/i;

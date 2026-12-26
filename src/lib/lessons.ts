@@ -974,6 +974,26 @@ export const LESSONS: Lesson[] = [
       try: "Run the script from this chapter on twenty of your own questions to see whether your model obeys at all, then on a hundred or more to compare your defences."
     },
   },
+  {
+    slug: "traces",
+    track: "engineer",
+    number: 31,
+    title: "Traces: read the record",
+    standfirst:
+      "Chapter 23 kept a record of every run of its agent. Here the wrong runs are sorted by where they went wrong, the biggest kind is fixed as planned, and the fix is run on the same 200 questions.",
+    nugget: "A score says how often an agent is wrong; only its record says where. Keep every message and tool result, sort the failures before you fix anything, and measure each fix on the same questions.",
+    machine: "Read the Record",
+    minutes: 6,
+    ink: "pink",
+    status: "ready",
+    feynman: "Your agent's score dropped after a change. Explain to a colleague how its records would tell you where it now goes wrong, and what you would do first.",
+    habit: {
+      kicker: "Next time your agent gets something wrong",
+      line: "Open the record of that run before you change the prompt, and sort a batch of wrong runs by where they went wrong.",
+      instead: "Change the prompt, try a few questions by hand, and keep the change because they looked better.",
+      try: "Save your agent's runs with chapter 24's --trace, run this chapter's script on fifty of them, and read five records of the biggest kind.",
+    },
+  },
 
 
   // --------------------------------------------------------- down the rabbit hole --

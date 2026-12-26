@@ -612,6 +612,12 @@ const SEO: Record<string, LessonSeo> = {
       "A model as the judge, tested: agreement with a simple rule on 800 answers, every disagreement read by hand, the order of a pair swapped, and padded answers.",
     keywords: ["LLM evals", "LLM as a judge", "position bias", "verbosity bias", "error analysis", "evaluating LLM answers"],
   },
+  traces: {
+    title: "Agent traces: sort the failures, then fix",
+    description:
+      "Every run of a small agent sorted by where it went wrong, the biggest kind fixed as planned, and the fix measured on the same 200 questions.",
+    keywords: ["agent traces", "LLM observability", "error analysis", "agent debugging", "tracing LLM calls", "regression testing"],
+  },
   "prompt-injection": {
     title: "Prompt injection: a planted note, measured",
     description:

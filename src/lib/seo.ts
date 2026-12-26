@@ -542,6 +542,19 @@ const SEO: Record<string, LessonSeo> = {
       "why is my RAG wrong",
     ],
   },
+  "tool-calling": {
+    title: "Tool calling: structured output, checked",
+    description:
+      "How to ask a model for a function call your code can run, what strict JSON decoding fixes and what it does not, how many tools to list, and calls nobody needed.",
+    keywords: [
+      "LLM function calling",
+      "tool calling JSON schema",
+      "structured output constrained decoding",
+      "validate tool calls",
+      "too many tools LLM",
+      "Berkeley function calling leaderboard",
+    ],
+  },
   "how-models-learn": {
     title: "How do AI models learn?",
     description:

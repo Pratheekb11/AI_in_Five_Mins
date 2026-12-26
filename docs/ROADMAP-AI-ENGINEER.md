@@ -482,7 +482,17 @@ Karpathy's *Zero to Hero* path, made playable.
   - Study: Rajpurkar et al. 2016 (1606.05250); Lewis et al. 2020 (2005.11401); Thakur et al. 2021
     (2104.08663); Nogueira and Cho 2019 (1901.04085); Reimers and Gurevych 2019 (1908.10084);
     Anthropic, *Introducing Contextual Retrieval*; IBM (`T-D1OfcDW1M`, not watched).
-- [ ] **22. Structured output and tool calling**: the model asks, your code acts
+- [x] ~~**22. Structured output and tool calling**~~ `tool-calling` *(shipped 2026-12-26, after a brutal review)*
+  - Built on 600 requests of the Berkeley Function Calling Leaderboard, two Qwen
+    models. Asked in plain words, in the model's own format or held to the
+    schema, the 1.5B got 183, 182 and 183 of 200 right: most wrong calls had a
+    value the strict answer list rejects. With 32 functions listed, 154 against
+    175 with their own few. One line ("call nothing if none fits") cut wrong
+    calls from 73 to 54 (1.5B) and 122 to 90 (0.5B); written in place of the
+    template's default system sentence, it gave the 0.5B 132. None of 15 broken
+    calls was fixed by sending the error back: most replies apologised.
+  - Study: BFCL (Patil et al.); Willard & Louf 2023 (2307.09702); Gorilla
+    (2305.15334); Toolformer (2302.04761); StructuredRAG (2408.11061).
 - [ ] **23. What an agent is**: model + tools + loop + a reason to stop.
   Workflows vs agents.
   - Study: Anthropic, *Building effective agents*; *Building more effective AI

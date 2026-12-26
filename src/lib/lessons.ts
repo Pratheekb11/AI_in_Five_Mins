@@ -814,6 +814,26 @@ export const LESSONS: Lesson[] = [
       try: "Write 100 questions in your users' words, each with a short quote from your documents that answers it. The script from this chapter counts how often each piece size and search finds the quote within your budget. Then read ten of the misses.",
     },
   },
+  {
+    slug: "tool-calling",
+    track: "engineer",
+    number: 22,
+    title: "Tool calling: the model asks, your code acts",
+    standfirst:
+      "A model cannot look anything up or book anything. It writes a request for a function, and your code decides whether to run it. How to ask for that request, how many functions to offer, and what to do when it is broken or not needed.",
+    nugget: "The model only writes a call. Your code checks every call before anything runs, and decides what happens when one is broken or nobody needed it.",
+    machine: "Ask and Act",
+    minutes: 7,
+    ink: "blue",
+    status: "ready",
+    feynman: "Your assistant can call twenty functions, including one that issues refunds. What would you check before running any call it writes, and how would you find out how often it calls a function nobody asked for?",
+    habit: {
+      kicker: "Next time you give a model a tool",
+      line: "Before it goes live: put a checker between the model and the function, and test it on requests that need the tool, requests that need another one, and requests that need none. Count right calls, refused calls and calls nobody needed.",
+      instead: "Turn on strict mode and trust the calls.",
+      try: "Write 100 requests in your users' words with the call each should give, or none. The script from this chapter asks your model and counts right calls, wrong calls and skipped ones; run it again with --none-fits and with --retry.",
+    },
+  },
 
 
   // --------------------------------------------------------- down the rabbit hole --

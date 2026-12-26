@@ -2076,3 +2076,39 @@ questions written again, and one near miss; the build drops shown text that hits
   graphics card, a vector database.
 - **Sources.** Opened on 26 December 2026. arXiv and YouTube were blocked by this computer's network; the papers were read
   as abstracts on Hugging Face's paper pages, which the page links to. No video is cited.
+
+## tool-calling.json (chapter 22, Tool calling: the model asks, your code acts)
+
+`node data/scripts/build-tool-calling.mjs`, after `data/scripts/tool-calling.py form`, `tools`, `call`, `retry` and `call2` (its
+header holds the plan, written before any run that counts, three amendments with their times, and the commands). Runs are cached
+in `data/raw/cache/tools/` (gitignored), each made once. The page and the tests read only the JSON. It ships marks (one character a
+request: right, called, parsed, fitted), counts, mean tokens and seconds (not shown: they mix batched and single runs), one question
+with the call the main model wrote for it, one broken call with its second try, and the line we added; the build drops shown model
+text that hits the site's word lists.
+
+- **Data.** Berkeley Function Calling Leaderboard v3 (Apache 2.0), as published on Hugging Face: 200 of "simple" drawn with seed 22,
+  all 200 of "multiple", 200 of "irrelevance". Right = the leaderboard's rule, simplified (in the script's header). The schema
+  check (jsonschema) covers names, required arguments and types, not unknown arguments; the right-call rule rejects those (none of
+  the calls that fitted had one). In the own format only a call inside `<tool_call>` counts; a JSON call inside a reply in words is
+  no call (3 times on the 1.5B's irrelevance requests as asked, none in the other arms of part 3).
+- **Models.** Qwen2.5-1.5B-Instruct (main) and Qwen2.5-0.5B-Instruct, bfloat16, likeliest token, at most 160 new tokens. Held
+  decoding: lm-format-enforcer with each function's JSON schema, from the first token, so a held call has no tag and cannot decline.
+  Batched (amendment at 07:58 UTC): part 1 on the 0.5B except its held arm, part 2 (8 at a time; 4 for 32 functions), part 3 (8).
+  One at a time: part 1 on the 1.5B, both held arms, part 4.
+- **Part 1, right of 200 (parsed, fitted):** 1.5B prose 183 (198, 197), own format 182 (199, 198), held 183 (200, 200); 0.5B 158,
+  156, 151 (one held call cut off by the token limit). Planned pairs: own - prose -0.5 (-4.5 to 3.4) and -1.0 (-5.4 to 3.4); held -
+  own +0.5 (-2.6 to 3.7) and -2.5 (-7.7 to 2.7); all luck. Not planned: held - prose 0.0 and -3.5, luck. Wrong calls of the 1.5B:
+  prose 14 wrong value, 2 not JSON, 1 wrong function; own 16 value, 1 not JSON, 1 missing argument; held 17 value. Of the own
+  format's 16, about 4 are reasonable calls the strict list rejects and several leave out an argument the request asked for.
+- **Part 2, 1.5B, of 200:** own functions (2.8 on average) 175 right, the right one named 200, 504 prompt tokens; 8 functions 170,
+  196, 1,215; 32 functions 154, 186, 4,432. Own - 32 +10.5 (5.4 to 15.9), clear; own - 8 +2.5, luck. A few drawn functions did the
+  same job under another name, and calls to them count as wrong.
+- **Part 3, as run again** (amendment at 10:55 UTC, after a review found that the first run's line replaced Qwen's default system
+  sentence instead of following it). Calls made when none fits, of 200: 1.5B 73 as asked, 54 with the line (-9.5, -14.5 to -4.5,
+  clear); 0.5B 122 and 90 (-16.0, -21.2 to -10.6, clear). Needed calls skipped on the 200 simple requests: 1.5B 0 and 0, 0.5B 0 and
+  2 (luck). The as-asked irrelevance arm is the first run's (the first 72 came out word for word the same). **The first run, the
+  swap:** 1.5B 49 (-12.0 against as asked), 0.5B 132 (+5.0, 0.6 to 9.4, p 0.041); swap - added line on the 0.5B +21.0 (15.0 to 26.7).
+- **Part 4, widened before it ran** (amendment at 09:49 UTC, when part 2's count of broken calls was known; first written as 09:55,
+  corrected): every own-format call that failed the check, from parts 1 and 2 on the 1.5B (11) and part 1 on the 0.5B (4), 15 calls
+  from 12 questions. The error went back once as the function's result (a tool message). Fixed on the second try: 0 and 0; answered in
+  words instead: 9 and 4; called again and broke again: 2 and 0. A count, no pair.

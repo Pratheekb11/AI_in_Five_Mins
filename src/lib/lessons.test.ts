@@ -67,10 +67,14 @@ describe("coming next", () => {
     expect(comingNext("fine-tuning")).toBeUndefined();
   });
 
-  it("announces nothing after chapter 21 until a chapter 22 is on the way", () => {
+  it("announces nothing after chapter 22 until a chapter 23 is on the way", () => {
+    expect(comingNext("tool-calling")).toBeUndefined();
+    expect(getLesson("tool-calling")?.number).toBe(22);
+    expect(getLesson("tool-calling")?.track).toBe("engineer");
+  });
+
+  it("lets chapter 21 hand over to chapter 22 like any other lesson", () => {
     expect(comingNext("retrieval")).toBeUndefined();
-    expect(getLesson("retrieval")?.number).toBe(21);
-    expect(getLesson("retrieval")?.track).toBe("engineer");
   });
 
   it("lets chapter 20 hand over to chapter 21 like any other lesson", () => {

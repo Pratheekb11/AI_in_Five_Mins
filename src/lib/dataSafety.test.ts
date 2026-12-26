@@ -91,6 +91,15 @@ describe("game data", () => {
     expect(texts.filter((t) => BLOCKED.test(t) || INFIX.test(t) || SENSITIVE.test(t))).toEqual([]);
   });
 
+  it("tool-calling.json: nothing shown is offensive or names a religion, a people or worse", () => {
+    /* Chapter 22 ships one question about a common divisor with the call a model wrote for it, and one broken call with its second try. */
+    const SENSITIVE = /\b(zionis|jew|juda|muslim|islam|christian|catholic|hindu|buddhis|sikh|hitler|holocaust|genocide|terror|jihad|isis\b|anal\b|erotic|swastika|racis|negro|kkk|slave|suicid|lesbian|gay|sex|naked|nude|drug|cocaine|heroin|murder|putin|trump|biden|israel|palestin|gaza|arab|mexican|african|chinese|indian|russian)\w*/i;
+    const d = JSON.parse(readFileSync("public/data/tool-calling.json", "utf8")) as { show: { q: string; call: string; result: string }; retry: { show: { first: string; error: string; again: string }[] }; line: string };
+    const texts = [d.show.q, d.show.call, d.show.result, d.line, ...d.retry.show.flatMap((r) => [r.first, r.error, r.again])];
+    expect(texts.length).toBeGreaterThan(4);
+    expect(texts.filter((t) => BLOCKED.test(t) || INFIX.test(t) || SENSITIVE.test(t))).toEqual([]);
+  });
+
   it("retrieval.json: nothing shown is offensive or names a religion, a people or worse", () => {
     /* Chapter 21 ships one stretch of one Wikipedia article, six questions with every answer the model gave, six questions written again, and one near miss. */
     const SENSITIVE = /\b(zionis|jew|juda|muslim|islam|christian|catholic|hindu|buddhis|sikh|hitler|holocaust|genocide|terror|jihad|isis\b|anal\b|erotic|swastika|racis|negro|kkk|slave|suicid|lesbian|gay|sex|naked|nude|drug|cocaine|heroin|murder|putin|trump|biden|israel|palestin|gaza|arab|mexican|african|chinese|indian|russian)\w*/i;

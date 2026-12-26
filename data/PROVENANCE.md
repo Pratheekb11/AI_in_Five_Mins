@@ -2164,3 +2164,38 @@ made-up notes.
   ranked sixth of 11.
 - **Not planned:** the 3-paragraph agent against chapter 23's one-search workflow on the 3B, same 100: 26 against 37 (7 against 18).
   The search tool's description said "2 best paragraphs, each with its title" in the 3-paragraph and no-titles parts.
+
+## memory.json (chapter 25, Memory: what an assistant carries to the next chat)
+
+`node data/scripts/build-memory.mjs`, after `data/scripts/memory.py none search full notes` (its header holds the plan),
+`memory.py reel` (picks the reel's question after the runs) and `memory.py questions` (no model; adds to `questions.json` the
+count of the user's messages and whether the search's best 4 held a marked message from the last chat, and writes how many
+questions the length rule left out). It ships one mark a question for each arm, mean tokens and seconds, six questions with every
+arm's answer, the notes written for one question, and the reel's lines.
+
+- **When the plan was committed.** The plan was written before any run but committed (4272ecb, 14:53 UTC) after the none and
+  search arms had finished (14:37 and 14:40) and before full and notes. The raw files are not in git, so none and search were run
+  again from the committed file afterwards: the same 111 answers, word for word, in each. One line of the plan was corrected after the runs, with its time: a few
+  knowledge-update questions ask for the earlier value.
+- **Data.** LongMemEval's cleaned "oracle" file (MIT; Wu and others, 2024): every single-session-user and knowledge-update
+  question whose accepted answer is three words or fewer, 52 and 59 (111); 37 with longer answers were left out. Each comes with
+  only the one or two chats that hold its answer, about 3,482 words and 9 messages from the user a question (6 for a fact said
+  once). The harder LongMemEval files hide the same questions among about 50 or 500 chats.
+- **Arms.** Qwen2.5-1.5B-Instruct (Apache 2.0), likeliest token, "Today is <date>. ... Answer with a few words only.", every chat
+  dated: no memory 2 right; the whole history 75 (42 said once, 33 changed later), 4,812 tokens; notes the model wrote after each
+  chat, only the notes in the prompt, 36 (17, 19), 240 tokens to answer and 4,779 to write the notes; BM25 over the user's own
+  messages, best 4, 75 (48, 27), 415 tokens. Token counts include the chat template's default system line in every arm. The
+  search's best 4 held a marked message in 50 of 52 said once, and the newer chat's marked message in 51 of 59 changed later.
+  BM25 ties keep the older message first.
+- **Pairs as planned** (exact McNemar, Newcombe's interval): whole history against none, 73 right only with the history, 0 only
+  without (by type, 41 against 0 and 32 against 0); notes against the whole history 7 against 46; search against the whole
+  history 18 against 18 (−11 to +11 in a hundred). **Not planned:** search against the whole history by type, 8 against 2
+  (p 0.11) said once, 10 against 16 (p 0.33) changed later.
+- **Read after the runs.** Of the 46 questions the whole history got right and the notes wrong, 37 had the accepted answer nowhere
+  in the notes, word for word (the marking's normalising, with list numbers taken out first; paraphrases count as missing). The
+  notes example is the first said-once question of that kind. The reel is Rachel's move, chosen by its text: the user's messages
+  that the dataset marks as holding the answer, whole, from two chats. Several of the whole history's wrong answers to changed
+  facts give the earlier value (Chicago for Rachel); we did not count them by a fixed rule. The six examples are the first three
+  questions of each kind in the file; on them notes and search do better than over all 111.
+- **Right.** The normalised answer contains the normalised accepted answer (lower case, no punctuation or articles, number words
+  as digits). It misses some fair answers ("Under the bed." for "under my bed") and credits some lists and guesses.

@@ -874,6 +874,26 @@ export const LESSONS: Lesson[] = [
       try: "Run the script from this chapter on a folder of your own notes with --trace, on five questions you know the answers to. Read every message of the runs it got wrong, and write down, for each, where it went wrong.",
     },
   },
+  {
+    slug: "memory",
+    track: "engineer",
+    number: 25,
+    title: "Memory: what an assistant carries to the next chat",
+    standfirst:
+      "A model forgets everything when a conversation ends. Whatever it seems to remember, your code put back into the prompt. We tried three ways of doing that on questions about earlier chats, including facts the user later changed.",
+    nugget: "Memory is a choice your code makes about what to put back into the prompt. Measure each way on questions about earlier chats, cost included, and watch for facts that changed since they were said.",
+    machine: "What It Remembers",
+    minutes: 7,
+    ink: "pink",
+    status: "ready",
+    feynman: "Your assistant should remember that a customer moved house last month, but not the old address. How would you store what customers say, and how would you test that it answers with the newest fact?",
+    habit: {
+      kicker: "Next time you add memory to an assistant",
+      line: "Before you choose a design: write twenty questions about things said in earlier chats, some about facts that changed later. Run each way of remembering on them and count right answers and prompt length.",
+      instead: "Paste the whole history into every prompt and hope it reads to the end.",
+      try: "Take two of your own chats with an assistant, a week apart, write five questions about them, and ask a model with the whole history, with your notes, and with a keyword search over what you said.",
+    },
+  },
 
 
   // --------------------------------------------------------- down the rabbit hole --

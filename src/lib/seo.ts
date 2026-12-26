@@ -581,6 +581,19 @@ const SEO: Record<string, LessonSeo> = {
       "agent from scratch",
     ],
   },
+  memory: {
+    title: "LLM memory: what to carry between chats",
+    description:
+      "A model forgets between chats; memory is what your code puts back. Whole history, notes or search, measured on 111 questions about earlier chats.",
+    keywords: [
+      "LLM memory",
+      "chatbot long-term memory",
+      "conversation history in the prompt",
+      "memory summaries vs retrieval",
+      "LongMemEval",
+      "agent memory design",
+    ],
+  },
   "how-models-learn": {
     title: "How do AI models learn?",
     description:

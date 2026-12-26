@@ -510,8 +510,12 @@ Karpathy's *Zero to Hero* path, made playable.
     error message, no titles, or 3 paragraphs a search changed no right answer
     clearly (26 to 30 of 100); 3 paragraphs doubled the runs that saw both facts
     (16 to 31) without more right answers.
-- [ ] **25. Memory**: short-term, long-term, summaries; why memory makes answers
+- [x] ~~**25. Memory**~~ `memory` *(shipped 2026-12-26, after a brutal review)*: short-term, long-term, summaries; why memory makes answers
   better, and when it makes them worse
+  - Qwen2.5-1.5B on 111 LongMemEval questions about earlier chats: no memory 2
+    right, the whole history 75, a keyword search over what the user said 75 at
+    a tenth of the tokens, notes the model wrote after each chat 36. In 34 of the
+    46 questions the notes lost, the answer was nowhere in the notes.
 - [ ] **26. Skills, MCP, and progressive disclosure**
   - Study: Anthropic, *Equipping agents for the real world with Agent Skills*;
     *Claude Agent Skills Explained* (`fOxC44g8vig`); *The Model Context

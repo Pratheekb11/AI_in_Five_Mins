@@ -91,6 +91,15 @@ describe("game data", () => {
     expect(texts.filter((t) => BLOCKED.test(t) || INFIX.test(t) || SENSITIVE.test(t))).toEqual([]);
   });
 
+  it("memory.json: nothing shown is offensive or names a religion, a people or worse", () => {
+    /* Chapter 25 ships one user's two lines about a friend's move, six questions with each way's answer, and the notes the model wrote for one question. */
+    const SENSITIVE = /\b(zionis|jew|juda|muslim|islam|christian|catholic|hindu|buddhis|sikh|hitler|holocaust|genocide|terror|jihad|isis\b|anal\b|erotic|swastika|racis|negro|kkk|slave|suicid|lesbian|gay|sex|naked|nude|drug|cocaine|heroin|murder|putin|trump|biden|israel|palestin|gaza|arab|mexican|african|chinese|indian|russian)\w*/i;
+    const d = JSON.parse(readFileSync("public/data/memory.json", "utf8")) as { reel: { q: string; said: { text: string }[]; answers: Record<string, string> }; examples: Record<string, unknown>[]; notesShow: { q: string; notes: string[]; answer: string; full: string } };
+    const texts = [d.reel.q, ...d.reel.said.map((x) => x.text), ...Object.values(d.reel.answers), ...d.examples.flatMap((e) => Object.values(e).filter((x): x is string => typeof x === "string")), d.notesShow.q, ...d.notesShow.notes, d.notesShow.answer, d.notesShow.full];
+    expect(texts.length).toBeGreaterThan(30);
+    expect(texts.filter((t) => BLOCKED.test(t) || INFIX.test(t) || SENSITIVE.test(t))).toEqual([]);
+  });
+
   it("agent-parts.json: nothing shown is offensive or names a religion, a people or worse", () => {
     /* Chapter 24 ships four recorded runs over three made-up notes files, and the notes. */
     const SENSITIVE = /\b(zionis|jew|juda|muslim|islam|christian|catholic|hindu|buddhis|sikh|hitler|holocaust|genocide|terror|jihad|isis\b|anal\b|erotic|swastika|racis|negro|kkk|slave|suicid|lesbian|gay|sex|naked|nude|drug|cocaine|heroin|murder|putin|trump|biden|israel|palestin|gaza|arab|mexican|african|chinese|indian|russian)\w*/i;

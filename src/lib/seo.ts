@@ -612,6 +612,12 @@ const SEO: Record<string, LessonSeo> = {
       "A model as the judge, tested: agreement with a simple rule on 800 answers, every disagreement read by hand, the order of a pair swapped, and padded answers.",
     keywords: ["LLM evals", "LLM as a judge", "position bias", "verbosity bias", "error analysis", "evaluating LLM answers"],
   },
+  latency: {
+    title: "LLM latency and prompt caching, timed",
+    description:
+      "One small model timed on one processor: reading prompts of 250 to 4,000 tokens, writing 1 to 256, and reusing a 2,000-token start, with the answers compared.",
+    keywords: ["LLM latency", "prompt caching", "time to first token", "KV cache", "prefill and decode", "LLM cost"],
+  },
   traces: {
     title: "Agent traces: sort the failures, then fix",
     description:

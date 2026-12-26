@@ -26,6 +26,9 @@ THE PLAN, written on 26 December 2026 before any run that counts. Before it: no 
 
 Run (HF_HOME set, model downloaded, chapter 21's book in its cache):
   python3 data/scripts/latency.py read write cache
+  (Added after the runs, not part of the plan and not timed: "answers" saves both answers to each cached-start
+  question as text, and the token where they first differ; "lean" times parts 1 and 3 again scoring only the last
+  position, as generate does, which the plan's timings did not.)
 """
 
 import copy
@@ -66,7 +69,8 @@ def main(parts):
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
-    wait_alone()
+    if parts != ["answers"]:  # the answers are not timed, so they need not wait
+        wait_alone()
     torch.set_num_threads(4)
     tok = AutoTokenizer.from_pretrained(MODEL)
     model = AutoModelForCausalLM.from_pretrained(MODEL, dtype=torch.bfloat16).eval()
@@ -129,6 +133,55 @@ def main(parts):
             res["rows"].append({"q": int(q_ids.shape[1]), "cold": round(cold, 3), "warm": round(warm, 3), "same": a.tolist() == b.tolist()})
             print("cache", res["rows"][-1], flush=True)
         save("cache.json", res)
+
+    if "lean" in parts:
+        # Added after the runs, not part of the plan: parts 1 and 3's timings again, scoring only the last position
+        # (logits_to_keep=1, as generate does), since a plain forward pass scores the whole vocabulary at every position.
+        def lean_time(ids, past=None):
+            t0 = time.perf_counter()
+            with torch.no_grad():
+                model(input_ids=ids, past_key_values=past, use_cache=True, logits_to_keep=1)
+            return time.perf_counter() - t0
+
+        res = {"read": [], "cache": []}
+        for n in (250, 500, 1000, 2000, 4000):
+            lean_time(ids_of(n))
+            t = [lean_time(ids_of(n)) for _ in range(5)]
+            res["read"].append({"tokens": n, "median": round(statistics.median(t), 3), "min": round(min(t), 3), "max": round(max(t), 3)})
+            print("lean read", res["read"][-1], flush=True)
+        start = tok("You answer questions about the document below in a few words.\n\nDocument:\n", add_special_tokens=False)["input_ids"]
+        start = (start + words[8000 : 8000 + 2000 - len(start)])[:2000]
+        qs = [f"\n\nQuestion {i + 1}: What is said about the {w} in this document?\nAnswer:" for i, w in enumerate("garden house river letter money horse church dinner night door road friend mother king ship window fire book war school".split())]
+        start_ids = torch.tensor([start])
+        with torch.no_grad():
+            base = model(input_ids=start_ids, use_cache=True, logits_to_keep=1).past_key_values
+        for q in qs:
+            q_ids = torch.tensor([tok(q, add_special_tokens=False)["input_ids"]])
+            cold = lean_time(torch.cat([start_ids, q_ids], dim=1))
+            warm = lean_time(q_ids, copy.deepcopy(base))
+            res["cache"].append({"cold": round(cold, 3), "warm": round(warm, 3)})
+            print("lean cache", res["cache"][-1], flush=True)
+        save("lean.json", res)
+
+    if "answers" in parts:
+        # Added after the runs, not timed: the two answers to each cached-start question, as text, to see where they part.
+        start = tok("You answer questions about the document below in a few words.\n\nDocument:\n", add_special_tokens=False)["input_ids"]
+        start = (start + words[8000 : 8000 + 2000 - len(start)])[:2000]
+        qs = [f"\n\nQuestion {i + 1}: What is said about the {w} in this document?\nAnswer:" for i, w in enumerate("garden house river letter money horse church dinner night door road friend mother king ship window fire book war school".split())]
+        start_ids = torch.tensor([start])
+        with torch.no_grad():
+            base = model(input_ids=start_ids, use_cache=True).past_key_values
+        rows = []
+        for q in qs:
+            full = torch.cat([start_ids, torch.tensor([tok(q, add_special_tokens=False)["input_ids"]])], dim=1)
+            with torch.no_grad():
+                a = model.generate(input_ids=full, attention_mask=torch.ones_like(full), max_new_tokens=16, do_sample=False, pad_token_id=tok.eos_token_id)[0, full.shape[1] :]
+                b = model.generate(input_ids=full, attention_mask=torch.ones_like(full), past_key_values=copy.deepcopy(base), max_new_tokens=16, do_sample=False, pad_token_id=tok.eos_token_id)[0, full.shape[1] :]
+            a, b = a.tolist(), b.tolist()
+            at = next((i for i, (x, y) in enumerate(zip(a, b)) if x != y), None if len(a) == len(b) else min(len(a), len(b)))
+            rows.append({"cold": tok.decode(a), "warm": tok.decode(b), "parts_at": at})
+            print("answers", rows[-1], flush=True)
+        save("answers.json", rows)
 
 
 if __name__ == "__main__":

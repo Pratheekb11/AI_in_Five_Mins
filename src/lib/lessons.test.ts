@@ -73,7 +73,13 @@ describe("coming next", () => {
     expect(getLesson("traces")?.track).toBe("engineer");
   });
 
-  it("announces nothing after chapter 29 until a chapter 30 is on the way", () => {
+  it("announces nothing after chapter 30 either, now that chapter 31 is built", () => {
+    expect(comingNext("latency")).toBeUndefined();
+    expect(getLesson("latency")?.number).toBe(30);
+    expect(getLesson("latency")?.track).toBe("engineer");
+  });
+
+  it("announces nothing after chapter 29 either, now that chapter 30 is built", () => {
     expect(comingNext("prompt-injection")).toBeUndefined();
     expect(getLesson("prompt-injection")?.number).toBe(29);
     expect(getLesson("prompt-injection")?.track).toBe("engineer");

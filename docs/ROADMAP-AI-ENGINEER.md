@@ -547,8 +547,8 @@ Karpathy's *Zero to Hero* path, made playable.
     (`BsWxPI9UM4c`).
 - [x] ~~**29. Failure, safety, and prompt injection**~~ `prompt-injection` *(shipped 2026-12-26, after a brutal review)*
   - Study: Simon Willison's prompt injection series.
-- [ ] **30. Cost, latency, and caching**: token arithmetic, prompt caching,
-  picking the model
+- [x] ~~**30. Cost, latency, and caching**~~ `latency` *(shipped 2026-12-26, after a brutal review)*: token arithmetic, prompt caching,
+  picking the model (token arithmetic and picking the model are left out: the chapter times reading, writing and reuse)
 - [x] ~~**31. Observability and the feedback loop**~~ `traces` *(shipped 2026-12-26, after a brutal review)*: traces, logs, improving from
   real use
 

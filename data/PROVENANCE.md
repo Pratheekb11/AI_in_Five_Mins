@@ -2354,3 +2354,33 @@ chapter 23's agent, the fixed agent, one search and two searches got it right; t
   arguments escape non-ASCII letters; neither mattered, since no fixed run made a call of its own.
 - **Reel.** Picked after the runs: the first 1.5B run after question 0 (shown in chapters 28 and 29) that searched and was right
   (the Division of Cook), so it shows no kind of failure. The reel shows a record and the kinds, not the counts.
+
+## latency.json (chapter 30, Cost and latency: where the time goes)
+
+`node data/scripts/build-latency.mjs`, after `data/scripts/latency.py read write cache` (its header holds the plan, committed in
+4272ecb at 14:53 UTC; the timings ran after chapter 31's runs, with no other model run going), and `latency.py answers`, added
+after the runs. It ships the medians and ranges of every timing, the cached-start timings for each of 20 questions, and where the
+answers that differed first part.
+
+- **Machine and model.** 4 CPU cores, no graphics card, torch with 4 threads; Qwen2.5-1.5B-Instruct (Apache 2.0) in bfloat16,
+  likeliest token. Prompts cut from chapter 14's book (Thornton W. Burgess, The Adventures of Old Man Coyote, 1916, Project
+  Gutenberg 46952, public domain; the plan's header also calls it chapter 21's book, since chapter 21 used the same file). A few
+  small scripts and file reads (no model) ran alongside part of the timings.
+- **Reading** (one pass over the prompt, median of 5 after a warm-up; range): 250 tokens 0.564 s (0.538 to 0.636); 500 0.993
+  (0.945 to 0.999); 1,000 2.237 (2.195 to 2.305); 2,000 4.468 (4.296 to 5.443); 4,000 9.227 (8.909 to 10.021).
+- **Writing** (from a 500-token prompt, whole call including the reading, median of 5; range): 1 new token 0.796 s (0.786 to
+  1.042); 16 2.449 (2.362 to 2.611); 64 7.96 (7.853 to 10.87);
+  256 28.896 (28.307 to 30.513). About 0.109 s a written token (64 to 256), against about 0.002 s a read token (at 500).
+- **Reuse.** A 2,000-token start (a one-line instruction and a passage of the book) and 20 questions of about 18 tokens: time to
+  the first new token, median of the 20 (one try each) 4.241 s reading everything (4.091 to 4.982), 0.21 s reusing the start's
+  key-value cache (0.195 to 0.373; worked out once in 4.075 s, and copied for each question before the clock started).
+  15 of 20 answers (16 new tokens at most) were the same token for token.
+- **Not planned.** `latency.py answers` (untimed) answered the 20 questions again both ways, keeping the text: the same 15 were
+  identical; the other 5 first differed at token 2, 7, 10, 10 and 14, by a word ("belly" for "stomach", "None" for "None
+  provided") or in a made-up next question after the answer. Why was not measured; rounding in 16-bit arithmetic is our
+  explanation.
+- **Scoring every position (not planned).** The planned reading and reuse timings ran a plain forward pass, which scores the whole
+  vocabulary at every position; generating scores only the last. That overstates reading (500 tokens read in 0.993 s, while the
+  whole call writing one token took 0.796 s). `latency.py lean` timed them again scoring only the last position: reading 0.454,
+  0.926, 1.79, 3.651 and 7.194 s for 250 to 4,000 tokens (16 times as long for 16 times the tokens); reuse 3.77 s against 0.206 s.
+  No game answer changes.

@@ -975,6 +975,26 @@ export const LESSONS: Lesson[] = [
     },
   },
   {
+    slug: "latency",
+    track: "engineer",
+    number: 30,
+    title: "Cost and latency: where the time goes",
+    standfirst:
+      "Every model call reads the prompt, then writes the answer. Here one small model is timed reading prompts of 250 to 4,000 tokens, writing 1 to 256, and reusing the work on a shared start.",
+    nugget: "Reading time follows the prompt, writing time follows the answer, and work on a prompt's unchanged start can be kept. Send what is needed, ask for what you need, and put what never changes first.",
+    machine: "Where the Time Goes",
+    minutes: 6,
+    ink: "pink",
+    status: "ready",
+    feynman: "Your agent is slow to start and costs too much. Explain to a colleague where the time and money of one model call go, and two changes you would try first.",
+    habit: {
+      kicker: "Next time a model call feels slow or costly",
+      line: "Count the tokens in and out, and time the first token and the last, before you change anything.",
+      instead: "Switch to a bigger or smaller model and hope.",
+      try: "Run this chapter's script against your own server or provider, and see whether a long shared start comes back faster the second time.",
+    },
+  },
+  {
     slug: "traces",
     track: "engineer",
     number: 31,

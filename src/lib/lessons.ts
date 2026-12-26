@@ -894,6 +894,26 @@ export const LESSONS: Lesson[] = [
       try: "Take two of your own chats with an assistant, a week apart, write five questions about them, and ask a model with the whole history, with your notes, and with a keyword search over what you said.",
     },
   },
+  {
+    slug: "disclosure",
+    track: "engineer",
+    number: 26,
+    title: "Skills and tool menus: show the model less, then more",
+    standfirst:
+      "An agent with many tools reads every one of them in full on every request. Skills load only a name and a description until they are needed; your code can do the same with any tools. We tried three ways on 200 requests with 32 tools each.",
+    nugget: "Show the model a short menu of what it can use, and the full details only of what it picks. Write each menu line to say what the tool is for, and measure the picks and the calls on your own requests.",
+    machine: "The Short List",
+    minutes: 7,
+    ink: "teal",
+    status: "ready",
+    feynman: "Your agent has 50 tools and each request carries all their descriptions. How would you show it less, and how would you know the change did not make it pick worse?",
+    habit: {
+      kicker: "Next time your agent gets another tool",
+      line: "Before you add its full definition to every prompt: write its one-line menu entry, saying what it does and when to use it, and check on a hundred or more requests, some it should not touch, that the model picks it when it should and not when it should not.",
+      instead: "Paste every tool's full description into the system prompt and let the list grow.",
+      try: "Take the tools your agent has, write a one-line menu for them, and run the script from this chapter on fifty of your own requests: count right tools, the requests only one way got right, and prompt tokens both ways.",
+    },
+  },
 
 
   // --------------------------------------------------------- down the rabbit hole --

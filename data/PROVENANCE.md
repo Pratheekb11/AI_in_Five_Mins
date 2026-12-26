@@ -2199,3 +2199,35 @@ arm's answer, the notes written for one question, and the reel's lines.
   questions of each kind in the file; on them notes and search do better than over all 111.
 - **Right.** The normalised answer contains the normalised accepted answer (lower case, no punctuation or articles, number words
   as digits). It misses some fair answers ("Under the bed." for "under my bed") and credits some lists and guesses.
+
+## disclosure.json (chapter 26, Skills and tool menus: show the model less, then more)
+
+`node data/scripts/build-disclosure.mjs`, after `data/scripts/disclosure.py all names names3` (its header holds the plan,
+committed in 4272ecb at 14:53 UTC; the runs started about 16:01, from that code) and `disclosure.py requests` (no model; each
+request's words and its menu, for the reel). It ships one mark a request for each way (right call, right function chosen, a call
+made), mean prompt tokens, mean and median seconds, and one request with five lines of its menu, the model's pick and its call.
+
+- **Data.** Chapter 22's 200 "multiple" requests of the Berkeley Function Calling Leaderboard (Apache 2.0), each with its own two
+  to four functions and others from other requests added to make 32, the same lists as chapter 22 (seed 22). In this data 431 of
+  443 functions have a one-sentence description, so the menu line (name and first sentence) was nearly always the whole
+  description; what the menu held back was each function's parameters and their descriptions. The first-sentence cut stops at
+  any full stop, so a few descriptions were cut at "U.S." or "etc."; two requests had such a function on their menu.
+- **Ways.** Qwen2.5-1.5B-Instruct (Apache 2.0), likeliest token, one prompt at a time: every function in full in the tools list
+  153 right calls, the right function named 186, 4,432 prompt tokens, 22.1 s mean and 16.2 s median a request; a menu then the
+  named function in full 166, 185, 947 tokens, 7.1 and 6.6 s, every request naming a function on the menu; up to three
+  ("Which functions might you need for this request? Reply with the names of up to 3 functions, one a line, nothing else."),
+  then those in full in menu order, 168, 190 among them, 1,103 tokens, 9.8 and 9.7 s, 2.08 named on average, 2 naming none on
+  the menu. Names were matched to the menu exactly. Part of the up-front run overlapped other work on this computer (one request
+  took 517 s), so its mean seconds are inflated; the page shows medians. Tokens are prompt tokens; the menu way also writes a
+  short first answer. Chapter 22's 32-function arm, the same model and lists asked four prompts at a time, got 154.
+- **Pairs as planned** (exact McNemar, Newcombe's interval): menu against every function in full 23 against 10 (p 0.035, +7 in a
+  hundred, +1 to +12); up to three against every function in full 27 against 12 (p 0.024); up to three against one 10 against 8
+  (p 0.81). Three pairs, no correction for that; one request either way in the first would make it not clear.
+- **Not planned:** the right function named, menu against every function in full, 9 against 10 (measured differently: the call's
+  name up front, the first step's answer the menu way); on the 176 requests where both chose it, right calls 146 against 157
+  (3 against 14). The menu way differs in two things at once, a separate step to choose and fewer tools in view when writing the
+  call; we did not test them apart. Every request had a right tool; requests no tool fits were not tested.
+- **Right.** Chapter 22's rule: the right function with arguments the leaderboard accepts (simplified). One right call the menu
+  way leaves an optional argument empty, which the schema's list of values does not allow but the leaderboard accepts.
+- **Reel.** The first request, in file order, that both ways got right with the right function named, whose words pass the lists:
+  the triangle. Its menu shows the right line and the first four others.

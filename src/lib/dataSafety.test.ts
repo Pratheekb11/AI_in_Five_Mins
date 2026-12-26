@@ -91,6 +91,15 @@ describe("game data", () => {
     expect(texts.filter((t) => BLOCKED.test(t) || INFIX.test(t) || SENSITIVE.test(t))).toEqual([]);
   });
 
+  it("disclosure.json: nothing shown is offensive or names a religion, a people or worse", () => {
+    /* Chapter 26 ships one request, five lines of its menu, the model's pick and its call. */
+    const SENSITIVE = /\b(zionis|jew|juda|muslim|islam|christian|catholic|hindu|buddhis|sikh|hitler|holocaust|genocide|terror|jihad|isis\b|anal\b|erotic|swastika|racis|negro|kkk|slave|suicid|lesbian|gay|sex|naked|nude|drug|cocaine|heroin|murder|putin|trump|biden|israel|palestin|gaza|arab|mexican|african|chinese|indian|russian)\w*/i;
+    const d = JSON.parse(readFileSync("public/data/disclosure.json", "utf8")) as { reel: { q: string; menu: string[]; step1: string; call: string } };
+    const texts = [d.reel.q, ...d.reel.menu, d.reel.step1, d.reel.call];
+    expect(texts.length).toBeGreaterThan(5);
+    expect(texts.filter((t) => BLOCKED.test(t) || INFIX.test(t) || SENSITIVE.test(t))).toEqual([]);
+  });
+
   it("memory.json: nothing shown is offensive or names a religion, a people or worse", () => {
     /* Chapter 25 ships one user's two lines about a friend's move, six questions with each way's answer, and the notes the model wrote for one question. */
     const SENSITIVE = /\b(zionis|jew|juda|muslim|islam|christian|catholic|hindu|buddhis|sikh|hitler|holocaust|genocide|terror|jihad|isis\b|anal\b|erotic|swastika|racis|negro|kkk|slave|suicid|lesbian|gay|sex|naked|nude|drug|cocaine|heroin|murder|putin|trump|biden|israel|palestin|gaza|arab|mexican|african|chinese|indian|russian)\w*/i;

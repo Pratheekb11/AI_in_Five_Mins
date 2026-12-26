@@ -594,6 +594,12 @@ const SEO: Record<string, LessonSeo> = {
       "agent memory design",
     ],
   },
+  disclosure: {
+    title: "Agent skills, MCP and progressive disclosure",
+    description:
+      "Show a model a short menu of tools first and the full details only of the one it picks. Three ways, 200 requests with 32 tools each: tokens and right calls.",
+    keywords: ["progressive disclosure", "agent skills", "Model Context Protocol", "MCP tools", "too many tools LLM", "tool selection", "SKILL.md"],
+  },
   "how-models-learn": {
     title: "How do AI models learn?",
     description:

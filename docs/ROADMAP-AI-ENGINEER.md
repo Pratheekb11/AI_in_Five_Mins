@@ -516,7 +516,12 @@ Karpathy's *Zero to Hero* path, made playable.
     right, the whole history 75, a keyword search over what the user said 75 at
     a tenth of the tokens, notes the model wrote after each chat 36. In 34 of the
     46 questions the notes lost, the answer was nowhere in the notes.
-- [ ] **26. Skills, MCP, and progressive disclosure**
+- [x] ~~**26. Skills, MCP, and progressive disclosure**~~ `disclosure` *(shipped 2026-12-26, after a brutal review)*
+  - Qwen2.5-1.5B on 200 leaderboard requests with 32 functions each: a menu of
+    names and one-line descriptions first, then the chosen function with its
+    parameters, got 166 right calls against 153 with every function in full up
+    front (23 against 10, just clear), at about a fifth of the prompt tokens.
+    Not planned: most of the gain came in writing the call. Up to three: 168.
   - Study: Anthropic, *Equipping agents for the real world with Agent Skills*;
     *Claude Agent Skills Explained* (`fOxC44g8vig`); *The Model Context
     Protocol* (`CQywdSdi5iA`); modelcontextprotocol.io.

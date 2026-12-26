@@ -125,6 +125,17 @@ def main(arms):
         print(arm, "done", sum(x["right"] for x in rows), sum(x["hit"] for x in rows), flush=True)
 
 
+def requests():
+    """No model: each request's words and its 32 functions as the menu shows them, for the page."""
+    _, multiple, _ = tc.data()
+    plans = tc.plans_for(multiple)[32]
+    save("requests.json", [{"q": q["question"][0][-1]["content"], "want": next(iter(q["answer"][0])), "menu": [[f["name"], first_sentence(f.get("description"))] for f in funcs]} for q, funcs in zip(multiple, plans)])
+    print("requests done", flush=True)
+
+
 if __name__ == "__main__":
     os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
-    main(sys.argv[1:])
+    if sys.argv[1:] == ["requests"]:
+        requests()
+    else:
+        main(sys.argv[1:])

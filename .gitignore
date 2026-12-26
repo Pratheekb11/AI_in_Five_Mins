@@ -58,3 +58,6 @@ AGENTS.original.md
 /screenshots/
 /three-d-stage.js
 /Nimo the Fox Mascot.html
+
+# Python bytecode from the data scripts
+__pycache__/

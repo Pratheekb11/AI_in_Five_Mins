@@ -91,6 +91,15 @@ describe("game data", () => {
     expect(texts.filter((t) => BLOCKED.test(t) || INFIX.test(t) || SENSITIVE.test(t))).toEqual([]);
   });
 
+  it("retrieval.json: nothing shown is offensive or names a religion, a people or worse", () => {
+    /* Chapter 21 ships one stretch of one Wikipedia article, six questions with every answer the model gave, six questions written again, and one near miss. */
+    const SENSITIVE = /\b(zionis|jew|juda|muslim|islam|christian|catholic|hindu|buddhis|sikh|hitler|holocaust|genocide|terror|jihad|isis\b|anal\b|erotic|swastika|racis|negro|kkk|slave|suicid|lesbian|gay|sex|naked|nude|drug|cocaine|heroin|murder|putin|trump|biden|israel|palestin|gaza|arab|mexican|african|chinese|indian|russian)\w*/i;
+    const d = JSON.parse(readFileSync("public/data/retrieval.json", "utf8")) as { examples: Record<string, unknown>[]; show: { title: string; q: string; evidence: string; pieces: Record<string, { text: string }> }; nearMiss: { said: string; accepted: string }; reworded: { show: { was: string; now: string }[] } | null };
+    const texts = [...d.examples.flatMap((e) => Object.values(e).flat().filter((x): x is string => typeof x === "string")), d.show.title, d.show.q, d.show.evidence, ...Object.values(d.show.pieces).map((p) => p.text), d.nearMiss.said, d.nearMiss.accepted, ...(d.reworded?.show.flatMap((r) => [r.was, r.now]) ?? [])];
+    expect(texts.length).toBeGreaterThan(50);
+    expect(texts.filter((t) => BLOCKED.test(t) || INFIX.test(t) || SENSITIVE.test(t))).toEqual([]);
+  });
+
   it("context-engineering.json: nothing shown is offensive or names a religion, a people or worse", () => {
     /* Chapter 20 ships one invented chat about a cafe, three texts a model made of it, the topics of the others, and two invented messages to a shop. */
     const SENSITIVE = /\b(zionis|jew|juda|muslim|islam|christian|catholic|hindu|buddhis|sikh|hitler|holocaust|genocide|terror|jihad|isis\b|anal\b|erotic|swastika|racis|negro|kkk|slave|suicid|lesbian|gay|sex|naked|nude|drug|cocaine|heroin|murder|putin|trump|biden|israel|palestin|gaza|arab|mexican|african|chinese|indian|russian)\w*/i;

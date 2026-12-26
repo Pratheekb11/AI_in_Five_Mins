@@ -529,6 +529,19 @@ const SEO: Record<string, LessonSeo> = {
       "few-shot examples vs rules",
     ],
   },
+  retrieval: {
+    title: "Retrieval (RAG): chunk size, BM25, rerank",
+    description:
+      "How big to cut the chunks, keyword search or embeddings, what a reranker buys, and how to tell a failed search from a failed model, measured on 1,000 questions.",
+    keywords: [
+      "RAG chunk size",
+      "BM25 vs embeddings",
+      "hybrid search reciprocal rank fusion",
+      "cross-encoder reranker",
+      "recall@k retrieval evaluation",
+      "why is my RAG wrong",
+    ],
+  },
   "how-models-learn": {
     title: "How do AI models learn?",
     description:

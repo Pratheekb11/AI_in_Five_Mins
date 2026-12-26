@@ -794,6 +794,26 @@ export const LESSONS: Lesson[] = [
       try: "Take a real chat and write down ten facts it must not forget, one a line. The script from this chapter shortens the chat several ways and tells you which of the ten are still there. Read one of the shortened texts from start to end, too.",
     },
   },
+  {
+    slug: "retrieval",
+    track: "engineer",
+    number: 21,
+    title: "Retrieval: find the passage first",
+    standfirst:
+      "Before a model can answer from your documents, a search has to put the right passage in front of it. How big to cut the pieces, which search to use, whether to reorder, and how to tell a search that failed from a model that did.",
+    nugget: "Measure the search before the model: write questions whose answers you can point to, count how often the right passage reaches the prompt at your budget, and split the wrong answers into not found and found but missed.",
+    machine: "Cut and Search",
+    minutes: 7,
+    ink: "pink",
+    status: "ready",
+    feynman: "Your assistant answers questions from a company wiki and gets a third of them wrong. How would you find out whether the search or the model is to blame, and what would you try first for each?",
+    habit: {
+      kicker: "Next time a RAG answer is wrong",
+      line: "Before you change the model or the prompt: look at what the search put in front of it. If the right passage was not there, work on the cutting and the search; if it was, work on the prompt or the model.",
+      instead: "Switch to a bigger embedding model and hope.",
+      try: "Write 100 questions in your users' words, each with a short quote from your documents that answers it. The script from this chapter counts how often each piece size and search finds the quote within your budget. Then read ten of the misses.",
+    },
+  },
 
 
   // --------------------------------------------------------- down the rabbit hole --

@@ -2014,3 +2014,65 @@ texts a model made of it, and two invented messages. All people and shops are in
 - **Sources.** Opened on 25 December 2026; what was read of each paper is said on the page. OpenAI's documentation was blocked by the network here and
   is not quoted. The video was confirmed by YouTube's oEmbed and not watched.
 - **Not tested**: other languages, chats with tool results in part 1, longer chats, a budget other than a third, a large hosted model, a second pass over the summary.
+
+## retrieval.json (chapter 21, Retrieval: find the passage first)
+
+`node data/scripts/build-retrieval.mjs`, after `data/scripts/retrieval.py index`, `answer` and `reword` (its header
+holds the plan, written before any run that counts, the one check added later with its time, and the commands).
+Runs are cached in `data/raw/cache/retrieval/` (gitignored), each made once. The page and the tests read only the JSON.
+It ships ranks (the place of the first piece holding the answer, for every question, cutting and search), answer marks,
+counts, timings, one stretch of one harmless Wikipedia article, six questions with every answer the model gave, six
+questions written again, and one near miss; the build drops shown text that hits the site's word lists.
+
+- **Corpora.** A: SQuAD 1.1 validation (CC BY-SA 4.0), 48 articles, 253,780 words, 1,000 of its questions drawn with
+  seed 21; the evidence is the first given answer at the place it was marked. B: chapter 14's book (Gutenberg 46952,
+  public domain, cleaned as there), 15,610 words, its 43 questions; the evidence is each question's quote.
+- **Found** = one piece in the prompt holds the evidence's whole word range. At the budget = as many whole pieces as fit in
+  512 words. A range cut by a border is in no piece: at 32, 64, 128, 256, 512 words 67, 38, 23, 11, 9 of 1,000 (B: 18,
+  8, 5, 3, 3 of 43); with half overlap 0; whole sentences 10 (2).
+- **Searches.** BM25 written in the script (k1 1.2, b 0.75, lower case, no stop list, no stemming); all-MiniLM-L6-v2;
+  reciprocal rank fusion of the first 100 of each (k 60); ms-marco-MiniLM-L6-v2 reordering the first 30 of the fused list.
+  The meaning model reads 256 word pieces: longer were 8 of 2,007 pieces of 128 words, 979 of 1,016 of 256, 502 of 519 of 512.
+- **Found at the budget, A (of 1,000), keywords / meaning / both:** 32 words 722 / 743 / 777; 64: 815 / 794 / 853; 128: 833 /
+  748 / 828 (reordered 912; bge-small 744); 256: 834 / 584 / 760; 512: 744 / 382 / 565; half overlap 886 / 801 / 901;
+  sentences 846 / 760 / 848. **B (of 43):** 128 words 30 / 12 / 28, reordered 34. Reordering at 64 and 256 words ran on the
+  first 300 questions of A (and all of B), as planned.
+- **Pairs (points of 100, Newcombe's method 10, exact McNemar):** the best size by the plan's rule was 64 words; 64 - 32 +7.6
+  (5.4 to 9.9), 64 - 512 +28.8 (25.3 to 32.2), both clear, as the plan's pair 1 asks. 64 - 128 +2.5 (0.3 to 4.7), p 0.034; on the
+  book 128 did best (28 of 43, 64 words 26). The game offers 64, 32 and 512 in that order; the first draft offered 32, 128 and 512,
+  and a review pointed out that it rewarded 128 although 64 did best and that the middle option was guessable. Keywords - meaning +8.5 (5.7 to 11.3); both - keywords
+  -0.5 (-2.5 to 1.5), luck; both - meaning +8.0. Reordered - both +8.4 (6.6 to 10.3). Half overlap - none +7.3 (5.3 to 9.4).
+  Sentences - windows +2.0 (-0.5 to 4.5), luck. bge-small - MiniLM -0.4, luck.
+- **Check d, added after the review** (time in the script's header): the right paragraph with the three highest reordered pieces
+  that do not overlap it, at a place drawn with seed 21: 181 right (wider 203) against 218 alone (232): gold - crowd +12.3 points, clear; 749 tokens, about as many as the searched prompts.
+- **Answers**, Qwen2.5-0.5B-Instruct, first 300 questions of A, bfloat16, likeliest token, 24 new tokens. Right by the rule
+  (wider count, token F1 at least 0.5, in brackets): none 12 (26), gold paragraph 218 (232), keywords 146 (168), meaning
+  140 (160), both 153 (183), reordered 163 (184), both at 32 words 141 (161), both at 512 words 126 (146). Reordered - none
+  +50.3 (44.1 to 56.1); gold - reordered +18.3 (12.1 to 24.4); both at 128 - at 512 +9.0 (2.8 to 15.1); reordered - both
+  +3.3 (-1.5 to 8.1), luck; both at 128 - at 32 +4.0, luck (clear by the wider count). Wrong answers with the reordered search:
+  26 without the passage, 111 with it. The answers were not read one by one, against the plan: the wider count stands in for
+  reading, and it errs the other way (it takes some wrong answers). The reviewer's rough check of the 57 questions the reordered
+  search found and got wrong while the paragraph alone got them right: about 25 string-match another piece, 12 the right one, 20
+  neither (several of those marking errors). The page gives this as a rough check. Every comparison above has the same sign by both counts.
+- **Check c, added after the searches were seen** (time in the script's header): Qwen2.5-1.5B wrote the first 300 questions
+  again in other words; 4 rewrites that named the answer were not used. Question words also in the paragraph: 64% before,
+  55% after. Found at 128 words, as written / reworded: keywords 249 / 207, meaning 224 / 208, both 246 / 223, reordered 271 /
+  253. Reworded keywords - meaning -0.3 (-6.0 to 5.3), luck. The page treats it as a lean.
+- **Times**, 4 CPU cores, no graphics card: building the meaning index 13 to 76 s by cutting; reordering about 350, 650 and
+  1,230 ms a question for pieces of 64, 128 and 256 words; BM25 under 7 ms a question, one at a time, everything included. For
+  meaning search only the questions' encoding was timed, 64 at a time (under 2 ms each); the page says so.
+- **Whole sentences** held 112 words a piece on average, so four sent about 448 words, not 512; the page says so.
+- **Changed after the review** (all 23 findings were taken up): the size mission's options; missions 3 and 4 swapped, and the
+  "wrong answers" mission now uses the fused search, because the reordered search's found share gave its answer away; the reorder
+  mission's rule (it had called reordering cheap and preferable to a bigger model, which the answers do not show); the search reveal
+  now gives the reworded counts; the reel's reorder step no longer lights the answer more than the search step; the Monday card
+  (overlap, the ceiling, plain counts for the reworded check, a hundred questions); exercise 1 (its first split was not below one
+  in twenty); the unread-answers claim, replaced by check d; the download script (byte-order marks, every place a quote stands,
+  ties, the next best, budgets smaller than a piece, a demo that needs a search). The reviewer ran the build once; it was run again.
+- **Set or chosen after seeing results**: which comparisons became missions and the order of their options; the question the
+  reel shows (the first of the draw in a harmless article whose short answer every search put first); the drawing's piece size
+  in the reel (32 words, so that it names no option that won); the examples and the near miss (rules in the build script).
+- **Not tested**: a larger answering model, fewer pieces or the best piece last, contextual retrieval, other languages, a
+  graphics card, a vector database.
+- **Sources.** Opened on 26 December 2026. arXiv and YouTube were blocked by this computer's network; the papers were read
+  as abstracts on Hugging Face's paper pages, which the page links to. No video is cited.

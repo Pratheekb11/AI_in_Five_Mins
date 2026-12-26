@@ -6,7 +6,7 @@ have evaluated, in 32 chapters across six parts.
 Working rule: one chapter at a time, shipped whole. When a chapter is live,
 tick its box and strike its title, like this: `- [x] ~~Chapter title~~`.
 
-Last updated: 2026-12-25.
+Last updated: 2026-12-26.
 
 ---
 
@@ -464,9 +464,24 @@ Karpathy's *Zero to Hero* path, made playable.
     2025 (2508.21433); An 2026 (2601.00821); Woolford and Suzuki 2026 (2611.38421);
     Dennis et al. 2026 (2605.24657); *Hidden in Memory* 2026 (2605.15338), abstract;
     Lamis Mukta, AI DevCon (`TwSeuobsL7c`).
-- [ ] **21. Retrieval (RAG)**: chunking, embedding, search, rerank
-  - Real measurement: recall@k on a real corpus as chunk size changes.
-  - Study: Lewis et al. 2020 (2005.11401); IBM (`T-D1OfcDW1M`).
+- [x] ~~**21. Retrieval: find the passage first**~~ `retrieval` *(shipped 2026-12-26, after a brutal review)*
+  - Idea: 48 SQuAD articles and 1,000 of their questions, and chapter 14's book with its 43, cut at 32 to
+    512 words, with overlap and by sentences; BM25, all-MiniLM-L6-v2, both fused, and a cross-encoder
+    reordering the first 30; found means the answer is in what fits in 512 words. Qwen2.5-0.5B answers
+    300 of them nine ways. Plan written first; two checks added later, each with its time.
+  - Reel: one stretch of a real article as sixteen cells, cut, scored, reordered, sent.
+  - Game: *Cut and Search.* Pieces of 64 words found 853, 32 words 777, one of 512 words 565 (the book
+    preferred 128). Keywords 833 against meaning 748, but on 300 questions written again in other words
+    207 and 208. Of the fused search's wrong answers, 46 had no passage with the answer and 101 had it.
+    Reordering raised what was found from 828 to 912, the answers by a gap that could be luck.
+  - In the folds: overlap by half (828 to 901), the meaning model reading 256 tokens and missing answers
+    late in a long piece, recall at k, timings, the right paragraph alone (218 of 300) and among three
+    other pieces (181), the two ways of marking.
+  - Monday takeaway: a hundred questions with quotes, count at your budget, cut and overlap, keywords
+    then meaning, reorder and check the answers, measure the ceiling and split the wrong answers.
+  - Study: Rajpurkar et al. 2016 (1606.05250); Lewis et al. 2020 (2005.11401); Thakur et al. 2021
+    (2104.08663); Nogueira and Cho 2019 (1901.04085); Reimers and Gurevych 2019 (1908.10084);
+    Anthropic, *Introducing Contextual Retrieval*; IBM (`T-D1OfcDW1M`, not watched).
 - [ ] **22. Structured output and tool calling**: the model asks, your code acts
 - [ ] **23. What an agent is**: model + tools + loop + a reason to stop.
   Workflows vs agents.

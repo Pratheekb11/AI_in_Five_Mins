@@ -67,10 +67,15 @@ describe("coming next", () => {
     expect(comingNext("fine-tuning")).toBeUndefined();
   });
 
-  it("announces nothing after chapter 26 until a chapter 27 is on the way", () => {
+  it("announces nothing after chapter 27 until a chapter 28 is on the way", () => {
+    expect(comingNext("multi-agent")).toBeUndefined();
+    expect(getLesson("multi-agent")?.number).toBe(27);
+    expect(getLesson("multi-agent")?.track).toBe("engineer");
+  });
+
+  it("announces nothing after chapter 26 either, now that chapter 27 is built", () => {
     expect(comingNext("disclosure")).toBeUndefined();
     expect(getLesson("disclosure")?.number).toBe(26);
-    expect(getLesson("disclosure")?.track).toBe("engineer");
   });
 
   it("announces nothing after chapter 25 either, now that chapter 26 is built", () => {

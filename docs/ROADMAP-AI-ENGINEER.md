@@ -525,7 +525,13 @@ Karpathy's *Zero to Hero* path, made playable.
   - Study: Anthropic, *Equipping agents for the real world with Agent Skills*;
     *Claude Agent Skills Explained* (`fOxC44g8vig`); *The Model Context
     Protocol* (`CQywdSdi5iA`); modelcontextprotocol.io.
-- [ ] **27. Multi-agent systems**: when splitting the work helps, and what it costs
+- [x] ~~**27. Multi-agent systems**~~ `multi-agent` *(shipped 2026-12-26, after a brutal review)*: when splitting the work helps, and what it costs
+  - Qwen2.5-1.5B as a lead and two helpers, in fixed steps, on chapter 23's
+    first 100 questions: 33 right, 36 with the lead reading the helpers'
+    paragraphs, against 35 for a plain two-search workflow (no clear gap), at
+    about a third more tokens and five calls against two. Not planned: one
+    search got 29 (no clear gap either); one agent in a loop got 15, having
+    searched for only 32 questions.
 
 ## Part 5. Shipping it
 

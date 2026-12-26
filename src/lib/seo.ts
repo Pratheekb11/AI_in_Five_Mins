@@ -600,6 +600,12 @@ const SEO: Record<string, LessonSeo> = {
       "Show a model a short menu of tools first and the full details only of the one it picks. Three ways, 200 requests with 32 tools each: tokens and right calls.",
     keywords: ["progressive disclosure", "agent skills", "Model Context Protocol", "MCP tools", "too many tools LLM", "tool selection", "SKILL.md"],
   },
+  "multi-agent": {
+    title: "Multi-agent systems: when splitting pays",
+    description:
+      "A lead and helpers in fixed steps against one agent, one search and a two-search workflow, on 100 two-fact questions: right answers, calls and tokens.",
+    keywords: ["multi-agent system", "lead agent subagents", "orchestrator worker", "agent hand-off", "multi-agent vs single agent", "agent workflow"],
+  },
   "how-models-learn": {
     title: "How do AI models learn?",
     description:

@@ -2231,3 +2231,33 @@ made), mean prompt tokens, mean and median seconds, and one request with five li
   way leaves an optional argument empty, which the schema's list of values does not allow but the leaderboard accepts.
 - **Reel.** The first request, in file order, that both ways got right with the right function named, whose words pass the lists:
   the triangle. Its menu shows the right line and the first four others.
+
+## multi.json (chapter 27, Several agents: when splitting the work pays)
+
+`node data/scripts/build-multi.mjs`, after `data/scripts/multi-agent.py split splitplus` (its header holds the plan, committed in
+4272ecb at 14:53 UTC; the runs started at 18:12 from that code), with chapter 23's runs of the same model on the same questions
+read from `data/raw/cache/agents/`. It ships one mark a question for each way (right, both needed paragraphs seen), mean model
+calls and tokens read and written, median seconds, and one question with what the model wrote in each role.
+
+- **Data.** Chapter 23's first 100 HotpotQA bridge questions (CC BY-SA 4.0) and its library of 1,986 paragraphs.
+- **Ways.** Qwen2.5-1.5B-Instruct (Apache 2.0) in every role, likeliest token, one prompt at a time. The team, in steps the code
+  fixes (no role chooses a tool or loops, so it is a lead-and-helpers workflow, not free agents): a lead writes a first smaller
+  question, the code searches with it, 3 best paragraphs, and a helper answers; the lead writes a second from that answer, a second
+  helper answers it; the lead answers from the two questions and answers): 33 right, both needed paragraphs among the helpers'
+  43, 5 calls, 1,160 tokens. The same with the lead also reading the helpers' paragraphs: 36, 43, 5 calls, 1,622 tokens. Chapter
+  23, same model, same 100: one search (3 paragraphs) 29, 29, 1 call, 407 tokens; two searches in a fixed order (2 and 2) 35, 45,
+  2 calls, 851 tokens; one agent in a loop (2 paragraphs a search, up to 6) 15, 2, 1.3 calls, 416 tokens. Chapter 23's runs were
+  made earlier the same day with the same settings and marking. The ways see different numbers of paragraphs: the two helpers
+  3.9 distinct on average (their searches overlap; the second setup's lead reads those), the workflow 4, one search 3, the
+  agent 2 a search. Median seconds: team 9.2, workflow 4.4.
+- **Pairs as planned** (exact McNemar, Newcombe's interval): team against two searches 9 against 11 (p 0.82); team reading
+  paragraphs against two searches 10 against 9 (p 1); team reading paragraphs against the team 6 against 3 (p 0.51).
+  **Not planned:** team against one agent 19 against 1; team against one search 11 against 7 (p 0.48); team reading paragraphs
+  against one search 12 against 5 (p 0.14). The agent searched for 32 of the 100 questions and otherwise answered without
+  looking or said it did not know (11 of those right).
+- **Read after the runs** (`multi-agent.py seen`, no model; the searches are deterministic): the lead's second question was the
+  question itself in 9 runs; 33 first and 41 second questions repeated four in five of the question's words or more; in 37 of the
+  43 runs where the helpers found both needed paragraphs, one helper's search found both.
+- **Reel.** Picked after the runs to show a real split: the first question the team got right whose first smaller question repeats
+  under half of the question's words, whose second repeats under four in five and carries helper 1's answer, with text that
+  passes the lists (Abbe error, Ernst Abbe, Carl Zeiss AG).

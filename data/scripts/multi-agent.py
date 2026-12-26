@@ -34,6 +34,7 @@ Run (HF_HOME set, model and data downloaded):
 import importlib.util
 import json
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -102,6 +103,28 @@ def main(arms):
         print(arm, "done", sum(r["ok"] for r in rows), flush=True)
 
 
+def seen_check():
+    """No model, after the runs: from each run's two smaller questions, the paragraphs each helper read (the search is
+    deterministic), how many distinct paragraphs that makes, whether one helper alone saw both needed paragraphs, and how much
+    of the original question each smaller question repeats."""
+    qs, lib = ag.data()
+    bm = ag.BM25([f"{p['title']} {p['text']}" for p in lib])
+    words = lambda t: set(re.findall(r"[a-z0-9]+", t.lower()))
+    out = []
+    for q, r in zip(qs[:N], rows_for("arm-split.json")):
+        q1, _, q2, _ = r["trace"]
+        t1, t2 = bm.top(q1, 3), bm.top(q2, 3)
+        need = set(q["need"])
+        qw = words(q["q"])
+        out.append({"id": q["id"], "distinct": len(set(t1) | set(t2)), "oneHelperBoth": need <= set(t1) or need <= set(t2), "both": need <= set(t1) | set(t2),
+                    "q1Repeats": round(len(words(q1) & qw) / max(1, len(qw)), 2), "q2Repeats": round(len(words(q2) & qw) / max(1, len(qw)), 2), "q2Same": q2.strip().rstrip("?").lower() == q["q"].strip().rstrip("?").lower()})
+    save("seen.json", out)
+    print("seen done", flush=True)
+
+
 if __name__ == "__main__":
     os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
-    main(sys.argv[1:])
+    if sys.argv[1:] == ["seen"]:
+        seen_check()
+    else:
+        main(sys.argv[1:])

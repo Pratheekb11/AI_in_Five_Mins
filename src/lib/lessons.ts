@@ -914,6 +914,26 @@ export const LESSONS: Lesson[] = [
       try: "Take the tools your agent has, write a one-line menu for them, and run the script from this chapter on fifty of your own requests: count right tools, the requests only one way got right, and prompt tokens both ways.",
     },
   },
+  {
+    slug: "multi-agent",
+    track: "engineer",
+    number: 27,
+    title: "Several agents: when splitting the work pays",
+    standfirst:
+      "A lead splits a task and hands the parts to helpers, each with its own short prompt. We had one small model play all three roles, in fixed steps, on a hundred two-fact questions, and set it against one agent, one search and a plain two-search workflow.",
+    nugget: "A team of agents is a design to test, not a default. Measure it against one agent and against the simplest fixed steps, count what its hand-offs cost, and decide what each hand-off carries.",
+    machine: "Split the Work",
+    minutes: 7,
+    ink: "blue",
+    status: "ready",
+    feynman: "Someone proposes five agents for a task one agent does now. What would you measure before agreeing, and what kind of task would make you expect the team to win?",
+    habit: {
+      kicker: "Next time someone proposes a team of agents",
+      line: "Ask what the parts are and whether they can be done side by side. Then run the team, one agent and the simplest fixed steps on the same fifty questions, and compare right answers, model calls and tokens.",
+      instead: "Add agents because the diagram looks like how a team of people would work.",
+      try: "Run the script from this chapter on twenty of your own questions with a library of your own paragraphs, and count where the team and the fixed workflow each went wrong.",
+    },
+  },
 
 
   // --------------------------------------------------------- down the rabbit hole --
